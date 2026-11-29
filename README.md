@@ -7,6 +7,8 @@ Scrapes new building permits from Metro Atlanta permit portals and emails them t
 
 The list of sources and their status is tracked in the *Metro Atlanta permit sources to scrape* sheet.
 
+Screenshots of every page (desktop and phone) and of a sample digest email are in [`docs/screenshots/`](docs/screenshots/).
+
 ## How it fits together
 
 ```
