@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Digest settings · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<div class="card narrow">
+  <h1>Digest settings</h1>
+  <form method="post">{% csrf_token %}
+    {% include "_form.html" %}
+    <button type="submit" class="button">Save</button>
+    <a href="{% url 'account' %}">Cancel</a>
+  </form>
+</div>
+{% endblock %}

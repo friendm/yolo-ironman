@@ -30,7 +30,10 @@ def write(permits: Iterable[Permit], out_dir: Path, stem: str) -> tuple[Path, Pa
     partial = tuple(p.with_name(p.name + ".partial") for p in final)
     count = 0
     try:
-        with partial[0].open("w", newline="", encoding="utf-8") as cf, partial[1].open("w", encoding="utf-8") as jf:
+        with (
+            partial[0].open("w", newline="", encoding="utf-8") as cf,
+            partial[1].open("w", encoding="utf-8") as jf,
+        ):
             writer = csv.DictWriter(cf, fieldnames=FIELDS)
             writer.writeheader()
             for permit in permits:

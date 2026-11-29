@@ -30,4 +30,7 @@ def test_failure_midway_keeps_partial_files(tmp_path):
     with pytest.raises(output.PartialOutput) as info:
         output.write(permits_then_fail(2), tmp_path, "x")
     assert info.value.count == 2
-    assert sorted(p.name for p in tmp_path.iterdir()) == ["x.csv.partial", "x.jsonl.partial"]
+    assert sorted(p.name for p in tmp_path.iterdir()) == [
+        "x.csv.partial",
+        "x.jsonl.partial",
+    ]

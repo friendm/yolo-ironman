@@ -105,7 +105,11 @@ def _search_form_present(soup: BeautifulSoup) -> bool:
 
 
 def page_error(soup: BeautifulSoup) -> str | None:
-    for sel in (".ACA_Message_Error", ".ACA_Error_Label", "#ctl00_PlaceHolderMain_messageBar"):
+    for sel in (
+        ".ACA_Message_Error",
+        ".ACA_Error_Label",
+        "#ctl00_PlaceHolderMain_messageBar",
+    ):
         el = soup.select_one(sel)
         if el:
             text = el.get_text(" ", strip=True)
@@ -238,7 +242,13 @@ class AccelaClient:
             page = parse_results(soup, self.source.search_url)
             if not page.rows and err:
                 raise AccelaError(f"{self.source.agency}: {err}")
-            log.info("%s: page %d, %d rows (%s)", self.source.key, pages + 1, len(page.rows), page.total_text)
+            log.info(
+                "%s: page %d, %d rows (%s)",
+                self.source.key,
+                pages + 1,
+                len(page.rows),
+                page.total_text,
+            )
             yield page
             pages += 1
             if not page.next_target or (max_pages and pages >= max_pages):
@@ -255,7 +265,10 @@ class AccelaClient:
 
 
 def date_fields(start: date, end: date) -> dict[str, str]:
-    return {"txtGSStartDate": start.strftime(DATE_FORMAT), "txtGSEndDate": end.strftime(DATE_FORMAT)}
+    return {
+        "txtGSStartDate": start.strftime(DATE_FORMAT),
+        "txtGSEndDate": end.strftime(DATE_FORMAT),
+    }
 
 
 def _by_day(client: AccelaClient, since: date, until: date) -> Iterator[Permit]:

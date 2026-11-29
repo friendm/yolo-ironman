@@ -6,3 +6,7 @@ __pycache__/
 *.egg-info/
 # Scraped output
 data/
+# Django
+db.sqlite3
+staticfiles/
+.env

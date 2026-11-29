@@ -61,22 +61,37 @@ def test_to_permit_reads_gwinnett_column_names():
         "Status": "Issued",
     }
     permit = accela.to_permit(SOURCE, row, None)
-    assert (permit.record_id, permit.record_type, permit.name) == ("COMBLD2026-00001", "Building", "Example Church")
+    assert (permit.record_id, permit.record_type, permit.name) == (
+        "COMBLD2026-00001",
+        "Building",
+        "Example Church",
+    )
 
 
 def test_search_posts_dates_with_csrf_headers_and_follows_next(html):
     session = FakeSession(
-        [html("accela_search.html"), html("accela_results_page1.html"), html("accela_results_page2.html")]
+        [
+            html("accela_search.html"),
+            html("accela_results_page1.html"),
+            html("accela_results_page2.html"),
+        ]
     )
     client = AccelaClient(SOURCE, session)  # type: ignore[arg-type]
     permits = list(client.search(accela.date_fields(date(2026, 11, 25), date(2026, 11, 25))))
 
-    assert [p.record_id for p in permits] == ["BB-202699001", "BB-202699002", "BB-202699003"]
+    assert [p.record_id for p in permits] == [
+        "BB-202699001",
+        "BB-202699002",
+        "BB-202699003",
+    ]
     (_, _, first), (_, _, search), (_, _, nxt) = session.calls
     assert search["data"]["__EVENTTARGET"] == accela.SEARCH_BUTTON
     assert search["data"][accela.FORM + "txtGSStartDate"] == "11/25/2026"
     assert search["data"]["__VIEWSTATE"] == "VS-SEARCH"
-    assert search["headers"] == {"Referer": SOURCE.search_url, "Origin": "https://aca-prod.accela.com"}
+    assert search["headers"] == {
+        "Referer": SOURCE.search_url,
+        "Origin": "https://aca-prod.accela.com",
+    }
     # The next-page postback carries the results page's own view state.
     assert nxt["data"]["__EVENTTARGET"].endswith("$ctl14")
     assert nxt["data"]["__VIEWSTATE"] == "VS-PAGE1"
@@ -121,7 +136,11 @@ def test_fetch_by_type_stops_once_a_page_is_older_than_since(html):
     # Page 1 is dated 11/25 and links to page 2 (dated 11/24). With since=11/25 the 11/24 page is
     # out of range, so nothing from it is kept and no third request is made.
     session = FakeSession(
-        [html("accela_search.html"), html("accela_results_page1.html"), html("accela_results_page2.html")]
+        [
+            html("accela_search.html"),
+            html("accela_results_page1.html"),
+            html("accela_results_page2.html"),
+        ]
     )
     permits = list(accela.fetch(source, date(2026, 11, 25), date(2026, 11, 30), session=session))  # type: ignore[arg-type]
     assert [p.record_id for p in permits] == ["BB-202699001", "BB-202699002"]

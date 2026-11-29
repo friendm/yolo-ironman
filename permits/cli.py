@@ -25,11 +25,28 @@ def build_parser() -> argparse.ArgumentParser:
 
     fetch = sub.add_parser("fetch", help="Fetch permits from one source.")
     fetch.add_argument("source", choices=sorted(SOURCES))
-    fetch.add_argument("--since", type=_date, help="First opened date to include (YYYY-MM-DD). Default: 7 days ago.")
-    fetch.add_argument("--until", type=_date, help="Last opened date to include (YYYY-MM-DD). Default: today.")
-    fetch.add_argument("--all", action="store_true", help="ArcGIS sources only: fetch the whole layer, ignoring dates.")
+    fetch.add_argument(
+        "--since",
+        type=_date,
+        help="First opened date to include (YYYY-MM-DD). Default: 7 days ago.",
+    )
+    fetch.add_argument(
+        "--until",
+        type=_date,
+        help="Last opened date to include (YYYY-MM-DD). Default: today.",
+    )
+    fetch.add_argument(
+        "--all",
+        action="store_true",
+        help="ArcGIS sources only: fetch the whole layer, ignoring dates.",
+    )
     fetch.add_argument("--limit", type=int, help="Stop after this many permits.")
-    fetch.add_argument("--out", type=Path, default=Path("data"), help="Output directory (default: data/).")
+    fetch.add_argument(
+        "--out",
+        type=Path,
+        default=Path("data"),
+        help="Output directory (default: data/).",
+    )
     fetch.add_argument("-v", "--verbose", action="store_true")
     return parser
 
@@ -73,7 +90,10 @@ def main(argv: list[str] | None = None) -> int:
         print(f"{source.key}: {exc}", file=sys.stderr)
         return 1
     except output.PartialOutput as exc:
-        print(f"{source.key}: failed after {exc.count} permits ({exc.cause}); kept {exc.paths[0]}", file=sys.stderr)
+        print(
+            f"{source.key}: failed after {exc.count} permits ({exc.cause}); kept {exc.paths[0]}",
+            file=sys.stderr,
+        )
         return 1
     print(f"{count} permits -> {csv_path} and {jsonl_path}")
     return 0

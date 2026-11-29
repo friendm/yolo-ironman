@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Unsubscribe · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<div class="card narrow">
+  {% if invalid %}
+    <h1>Link not recognized</h1>
+    <p>This unsubscribe link isn't valid. You can turn the digest off from your <a href="{% url 'account' %}">account</a>.</p>
+  {% elif done %}
+    <h1>You're unsubscribed</h1>
+    <p>You won't get the digest any more. Your subscription itself is unchanged; manage billing from your <a href="{% url 'account' %}">account</a>.</p>
+  {% else %}
+    <h1>Stop the digest?</h1>
+    <p>Stop sending the permit digest to <strong>{{ email }}</strong>.</p>
+    <form method="post">{% csrf_token %}<button type="submit" class="button">Unsubscribe</button></form>
+  {% endif %}
+</div>
+{% endblock %}
