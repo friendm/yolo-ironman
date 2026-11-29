@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.venv/
+*.egg-info/
+# Scraped output
+data/
+# Django
+db.sqlite3
+staticfiles/
+.env

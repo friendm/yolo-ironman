@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Thanks · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<div class="card narrow">
+  {% if subscription and subscription.is_active %}
+    <h1>You're subscribed</h1>
+    <p>Your first digest goes out with the next morning's run. Choose your areas and keywords now so it's tailored from day one.</p>
+    <a class="button" href="{% url 'digests:preferences' %}">Set up your digest</a>
+  {% else %}
+    <h1>Payment received</h1>
+    <p>We're confirming your subscription with Stripe; this usually takes a few seconds. Reload this page or check your <a href="{% url 'account' %}">account</a>.</p>
+  {% endif %}
+</div>
+{% endblock %}

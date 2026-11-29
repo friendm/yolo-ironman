@@ -1,0 +1,11 @@
+{
+  "$schema": "https://railway.com/railway.schema.json",
+  "build": {
+    "builder": "RAILPACK"
+  },
+  "deploy": {
+    "startCommand": "sh -c 'python manage.py ingest_permits; status=$?; python manage.py send_digests && exit $status'",
+    "cronSchedule": "0 11 * * *",
+    "restartPolicyType": "NEVER"
+  }
+}

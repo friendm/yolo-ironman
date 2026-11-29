@@ -1,0 +1,113 @@
+"""Pick each subscriber's new permits and email them."""
+
+from __future__ import annotations
+
+import logging
+from datetime import timedelta
+from itertools import groupby
+
+from django.conf import settings
+from django.core import signing
+from django.core.mail import EmailMultiAlternatives
+from django.db.models import Q
+from django.template.loader import render_to_string
+from django.urls import reverse
+from django.utils import timezone
+
+from records.models import Permit
+
+from .models import DigestPreference
+
+log = logging.getLogger(__name__)
+
+UNSUBSCRIBE_SALT = "digests.unsubscribe"
+MAX_PERMITS = 500
+# Permits first seen since the last digest are new to us, but a backfill can add old ones;
+# leave out anything opened longer ago than this.
+MAX_AGE = timedelta(days=30)
+
+
+def unsubscribe_token(pref: DigestPreference) -> str:
+    return signing.dumps(pref.pk, salt=UNSUBSCRIBE_SALT)
+
+
+def preference_from_token(token: str) -> DigestPreference | None:
+    try:
+        pk = signing.loads(token, salt=UNSUBSCRIBE_SALT)
+    except signing.BadSignature:
+        return None
+    return DigestPreference.objects.filter(pk=pk).first()
+
+
+def permits_for(pref: DigestPreference, now):
+    since = pref.last_sent_at or pref.created_at
+    qs = Permit.objects.filter(first_seen_at__gt=since, first_seen_at__lte=now)
+    qs = qs.filter(Q(opened_date__isnull=True) | Q(opened_date__gte=(now - MAX_AGE).date()))
+    for word in settings.DIGEST_EXCLUDE_TYPE_WORDS:
+        qs = qs.exclude(record_type__icontains=word)
+    if not settings.DIGEST_INCLUDE_TEMPORARY:
+        qs = qs.exclude(record_id__contains="TMP-")
+    if pref.jurisdictions:
+        qs = qs.filter(jurisdiction__in=pref.jurisdictions)
+    if pref.keyword_list:
+        match = Q()
+        for kw in pref.keyword_list:
+            match |= Q(record_type__icontains=kw) | Q(name__icontains=kw) | Q(description__icontains=kw)
+        qs = qs.filter(match)
+    return qs.order_by("jurisdiction", "-opened_date", "record_id")
+
+
+def build_email(pref: DigestPreference, permits: list[Permit]) -> EmailMultiAlternatives:
+    unsubscribe_url = settings.SITE_URL + reverse("digests:unsubscribe", args=[unsubscribe_token(pref)])
+    shown = permits[:MAX_PERMITS]
+    context = {
+        "SITE_NAME": settings.SITE_NAME,
+        "count": len(permits),
+        "shown": len(shown),
+        "groups": [(j, list(ps)) for j, ps in groupby(shown, key=lambda p: p.jurisdiction)],
+        "account_url": settings.SITE_URL + reverse("account"),
+        "unsubscribe_url": unsubscribe_url,
+    }
+    subject = f"{len(permits)} new permit{'s' if len(permits) != 1 else ''} — {settings.SITE_NAME}"
+    msg = EmailMultiAlternatives(
+        subject=subject,
+        body=render_to_string("digests/email.txt", context),
+        to=[pref.user.email],
+        headers={
+            "List-Unsubscribe": f"<{unsubscribe_url}>",
+            "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+        },
+    )
+    msg.attach_alternative(render_to_string("digests/email.html", context), "text/html")
+    return msg
+
+
+def send_due(now=None, dry_run: bool = False) -> dict[str, int]:
+    """Email every enabled, paying subscriber whose digest is due. Nothing new means no email,
+    and the window stays open until there is something to send."""
+    now = now or timezone.now()
+    stats = {"sent": 0, "empty": 0, "not_due": 0, "failed": 0}
+    prefs = DigestPreference.objects.filter(
+        is_enabled=True, user__is_active=True, user__subscription__status__in=["active", "trialing"]
+    ).select_related("user")
+    for pref in prefs:
+        if not pref.is_due(now):
+            stats["not_due"] += 1
+            continue
+        permits = list(permits_for(pref, now))
+        if not permits:
+            stats["empty"] += 1
+            continue
+        if dry_run:
+            stats["sent"] += 1
+            continue
+        try:
+            build_email(pref, permits).send()
+        except Exception:
+            log.exception("digest to user %s failed", pref.user_id)
+            stats["failed"] += 1
+            continue
+        pref.last_sent_at = now
+        pref.save(update_fields=["last_sent_at"])
+        stats["sent"] += 1
+    return stats

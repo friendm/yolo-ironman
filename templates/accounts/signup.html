@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Sign up · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<div class="card narrow">
+  <h1>Create your account</h1>
+  <p>Next you'll pay {{ PRICE_DISPLAY }} securely through Stripe.</p>
+  <form method="post">{% csrf_token %}
+    {% include "_form.html" %}
+    <button type="submit" class="button">Continue to payment</button>
+  </form>
+  <p class="small">Already have an account? <a href="{% url 'login' %}">Sign in</a>.</p>
+</div>
+{% endblock %}

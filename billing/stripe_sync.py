@@ -1,0 +1,112 @@
+"""Calls to Stripe, kept in one place so views and tests have a single seam."""
+
+from __future__ import annotations
+
+import logging
+from datetime import UTC, datetime
+
+import stripe
+from django.conf import settings
+from django.urls import reverse
+
+from .models import Subscription
+
+log = logging.getLogger(__name__)
+
+
+class StripeNotConfigured(RuntimeError):
+    pass
+
+
+def _plain(obj) -> dict:
+    """Stripe objects are not dicts (stripe-python 13+); work with plain dicts everywhere."""
+    return obj.to_dict() if hasattr(obj, "to_dict") else obj
+
+
+def _key() -> str:
+    if not settings.STRIPE_SECRET_KEY or not settings.STRIPE_PRICE_ID:
+        raise StripeNotConfigured("Set STRIPE_SECRET_KEY and STRIPE_PRICE_ID")
+    return settings.STRIPE_SECRET_KEY
+
+
+def get_or_create_customer(user) -> Subscription:
+    sub = Subscription.objects.filter(user=user).first()
+    if sub:
+        return sub
+    customer = _plain(stripe.Customer.create(api_key=_key(), email=user.email, metadata={"user_id": str(user.pk)}))
+    return Subscription.objects.create(user=user, stripe_customer_id=customer["id"])
+
+
+def create_checkout_session(user) -> str:
+    """Start a Stripe Checkout session for the subscription and return its URL."""
+    sub = get_or_create_customer(user)
+    session = _plain(
+        stripe.checkout.Session.create(
+            api_key=_key(),
+            mode="subscription",
+            customer=sub.stripe_customer_id,
+            client_reference_id=str(user.pk),
+            line_items=[{"price": settings.STRIPE_PRICE_ID, "quantity": 1}],
+            success_url=settings.SITE_URL + reverse("billing:success") + "?session_id={CHECKOUT_SESSION_ID}",
+            cancel_url=settings.SITE_URL + reverse("billing:subscribe"),
+            allow_promotion_codes=True,
+        )
+    )
+    return session["url"]
+
+
+def create_portal_session(sub: Subscription) -> str:
+    session = _plain(
+        stripe.billing_portal.Session.create(
+            api_key=_key(), customer=sub.stripe_customer_id, return_url=settings.SITE_URL + reverse("account")
+        )
+    )
+    return session["url"]
+
+
+def _period_end(stripe_sub) -> datetime | None:
+    # Newer API versions keep the period on each subscription item; older ones on the subscription.
+    ts = stripe_sub.get("current_period_end")
+    if ts is None:
+        items = (stripe_sub.get("items") or {}).get("data") or []
+        ts = items[0].get("current_period_end") if items else None
+    return datetime.fromtimestamp(ts, UTC) if ts else None
+
+
+def apply_subscription(stripe_sub) -> Subscription | None:
+    """Copy a Stripe subscription object's state onto our Subscription row."""
+    stripe_sub = _plain(stripe_sub)
+    customer = stripe_sub["customer"]
+    customer_id = customer if isinstance(customer, str) else customer["id"]
+    sub = Subscription.objects.filter(stripe_customer_id=customer_id).first()
+    if not sub:
+        log.warning("Stripe subscription %s for unknown customer %s", stripe_sub["id"], customer_id)
+        return None
+    sub.stripe_subscription_id = stripe_sub["id"]
+    sub.status = stripe_sub["status"]
+    sub.current_period_end = _period_end(stripe_sub)
+    sub.cancel_at_period_end = bool(stripe_sub.get("cancel_at_period_end"))
+    sub.save()
+    return sub
+
+
+def refresh_subscription(subscription_id: str) -> Subscription | None:
+    """Fetch the subscription's current state from Stripe and store it.
+
+    Webhook events can arrive late or out of order, so handlers re-read Stripe rather than trusting
+    the event payload."""
+    return apply_subscription(stripe.Subscription.retrieve(subscription_id, api_key=_key()))
+
+
+def sync_checkout_session(session_id: str, user) -> Subscription | None:
+    session = _plain(stripe.checkout.Session.retrieve(session_id, api_key=_key()))
+    sub = Subscription.objects.filter(user=user).first()
+    if not sub or session.get("customer") != sub.stripe_customer_id or not session.get("subscription"):
+        return sub
+    return refresh_subscription(session["subscription"])
+
+
+def construct_event(payload: bytes, signature: str):
+    if not settings.STRIPE_WEBHOOK_SECRET:
+        raise StripeNotConfigured("Set STRIPE_WEBHOOK_SECRET")
+    return _plain(stripe.Webhook.construct_event(payload, signature, settings.STRIPE_WEBHOOK_SECRET))

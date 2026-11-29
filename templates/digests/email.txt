@@ -1,0 +1,16 @@
+{% autoescape off %}{{ count }} new permit{{ count|pluralize }}{% if shown < count %} (showing the first {{ shown }}){% endif %}
+{% for jurisdiction, permits in groups %}
+== {{ jurisdiction }} ({{ permits|length }}) ==
+{% for p in permits %}
+{{ p.record_id }} · {{ p.record_type|default:"—" }} · {{ p.status|default:"—" }}
+  Opened: {{ p.opened_date|date:"M j, Y"|default:"—" }}{% if p.address %}
+  Address: {{ p.address }}{% endif %}{% if p.name %}
+  Name: {{ p.name }}{% endif %}{% if p.description %}
+  {{ p.description|truncatechars:300 }}{% endif %}{% if p.job_value %}
+  Value: ${{ p.job_value|floatformat:"0g" }}{% endif %}{% if p.url %}
+  {{ p.url }}{% endif %}
+{% endfor %}{% endfor %}
+--
+Change areas, keywords or frequency: {{ account_url }}
+Unsubscribe: {{ unsubscribe_url }}
+{% endautoescape %}

@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Subscribe · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<div class="card narrow">
+  <h1>Subscribe</h1>
+  <p class="price">{{ PRICE_DISPLAY }}</p>
+  <ul>
+    <li>Daily or weekly email of new permits</li>
+    <li>City of Atlanta and unincorporated Gwinnett County</li>
+    <li>Filter by area and keyword</li>
+    <li>Cancel any time</li>
+  </ul>
+  <form method="post">{% csrf_token %}<button type="submit" class="button">Pay with Stripe</button></form>
+  <p class="small">You'll enter your card on Stripe's secure page; we never see your card number.</p>
+</div>
+{% endblock %}

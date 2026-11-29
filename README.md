@@ -1,0 +1,124 @@
+# Permit Digest
+
+Scrapes new building permits from Metro Atlanta permit portals and emails them to paying subscribers.
+
+- **`permits/`**: the scrapers, a plain Python package with its own CLI (`python -m permits`).
+- **The portal** (Django): sign-up, Stripe subscription, digest settings, and the daily ingest-and-email job.
+
+The list of sources and their status is tracked in the *Metro Atlanta permit sources to scrape* sheet.
+
+## How it fits together
+
+```
+cron (daily, 6–7 AM Eastern)
+  └─ manage.py ingest_permits   scrapers ──▶ records.Permit (Postgres)
+  └─ manage.py send_digests     new permits per subscriber ──▶ email
+web
+  /signup/ ─▶ /billing/subscribe/ ─▶ Stripe Checkout ─▶ /billing/success/
+  /billing/webhook/  ◀── Stripe (keeps billing.Subscription in sync)
+  /account/, /digest/settings/, /digest/unsubscribe/<token>/
+```
+
+| App | What it holds |
+| --- | --- |
+| `accounts` | `User`, signs in by email; sign-up, login, password reset |
+| `billing` | `Subscription` (Stripe customer, subscription status); Checkout, billing portal, webhook |
+| `records` | `Permit`, merged across sources by (jurisdiction, record number); `IngestRun` log; `ingest_permits` |
+| `digests` | `DigestPreference` (areas, keywords, daily/weekly, on/off); `send_digests`; unsubscribe |
+
+Only subscribers whose Stripe status is `active` or `trialing` get digests.
+A digest holds permits **first seen** since the last one was sent (opened in the last 30 days), so late postings
+still go out once. If nothing is new, no email is sent. Weekly digests go out on Mondays.
+
+Digests leave out records that aren't building permits (licenses, tree cases, complaints, open-records requests,
+impact fees) and Accela "TMP" draft applications. Both are configurable: `DIGEST_EXCLUDE_TYPE_WORDS` and
+`DIGEST_INCLUDE_TEMPORARY`. Everything is still stored in the database.
+
+## Sources
+
+| Key | Jurisdiction | How | Status |
+| --- | --- | --- | --- |
+| `atlanta_accela` | City of Atlanta | Accela Citizen Access search, one day per search | Working, current. Runs daily |
+| `gwinnett_accela` | Gwinnett County (unincorporated) | Accela search by commercial permit type, newest first, until past the start date | Working, current. Runs daily. No address in results |
+| `atlanta_arcgis` | City of Atlanta | ArcGIS REST query of `Building_Permit_latest` | Working, **historical only** (2022-09-20 to 2026-01-29; the layer stopped updating) |
+| `cobb_accela` | Cobb County (unincorporated) | Accela | **Blocked**: requires signing in to search |
+
+## Local development
+
+```bash
+python -m venv .venv && . .venv/bin/activate
+pip install -r requirements-dev.txt
+cp .env.example .env && set -a && . ./.env && set +a     # DJANGO_DEBUG=1, SQLite, console email
+python manage.py migrate
+python manage.py createsuperuser
+python manage.py runserver
+```
+
+Fill the database and preview a digest in the terminal:
+
+```bash
+python manage.py ingest_permits --since 2026-11-24 --until 2026-11-25
+python manage.py send_digests          # needs a user with an active Subscription; emails print to the console
+```
+
+To try payments, use Stripe test keys and forward webhooks with the Stripe CLI:
+`stripe listen --forward-to localhost:8000/billing/webhook/` (it prints the `STRIPE_WEBHOOK_SECRET` to use).
+
+### Scrapers on their own
+
+```bash
+python -m permits sources
+python -m permits fetch atlanta_accela --since 2026-11-01 --until 2026-11-15 -v
+python -m permits fetch atlanta_arcgis --all      # ~36k historical rows, ~20 s
+```
+
+Output goes to `data/` (ignored by git) as CSV and JSON Lines.
+
+## Checks
+
+```bash
+ruff check . && ruff format --check .
+pytest
+DJANGO_DEBUG=1 python manage.py makemigrations --check --dry-run
+```
+
+Tests run offline: the scrapers against synthetic copies of the portals' markup, Stripe through mocks and
+webhook payloads signed the way Stripe signs them.
+
+## Deploying to Railway
+
+Two services from this repo, plus Postgres.
+
+1. **Postgres**: add the Postgres plugin. Reference its `DATABASE_URL` in both services below.
+2. **Web service**: uses `railway.json` (migrations before each deploy, gunicorn, health check on `/healthz`).
+   Generate a public domain, then set:
+   - `DJANGO_SECRET_KEY`: `python -c "import secrets; print(secrets.token_urlsafe(50))"`
+   - `SITE_URL`: `https://<your domain>` (also the default `DJANGO_CSRF_TRUSTED_ORIGINS`)
+   - `DJANGO_ALLOWED_HOSTS`: your domain (the Railway domain is added automatically)
+   - `STRIPE_SECRET_KEY`, `STRIPE_PRICE_ID`, `STRIPE_WEBHOOK_SECRET`, `PRICE_DISPLAY`
+   - `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `DEFAULT_FROM_EMAIL`
+3. **Cron service**: a second service from the same repo with *Config-as-code path* set to `/railway.cron.json`
+   and the same variables (it only needs the database, email and `SITE_URL`). It runs
+   `ingest_permits` then `send_digests` daily at 11:00 UTC (6 AM EST / 7 AM EDT); digests still go out if a
+   scraper fails, and the run is marked failed.
+4. **Stripe**:
+   - Create a Product with a recurring Price; its ID is `STRIPE_PRICE_ID`.
+   - Add a webhook endpoint `https://<your domain>/billing/webhook/` for `checkout.session.completed` and
+     `customer.subscription.created`, `.updated`, `.deleted`, `.paused`, `.resumed`; its signing secret is
+     `STRIPE_WEBHOOK_SECRET`.
+   - Turn on the Customer portal (Settings → Billing → Customer portal) so subscribers can cancel and update cards.
+5. **Email**: any SMTP provider. Set up SPF/DKIM for the `DEFAULT_FROM_EMAIL` domain. Digests carry
+   `List-Unsubscribe` one-click headers.
+
+## How the Accela scraper works
+
+Accela Citizen Access is an ASP.NET WebForms site. A search posts the search form back with `__EVENTTARGET` set
+to the search button; results come back 10 to a page, and each next page is a postback to the grid's
+"Next >" link with the current page's view state. Postbacks must send `Referer` and `Origin` or ACA rejects
+them as cross-site request forgery. Requests are spaced 1.5 s apart (ArcGIS: 0.5 s), with retries and backoff.
+
+- **Atlanta** has Start/End date fields, so the scraper runs one search per day (~140 records, ~30 s a day).
+  Paging continues past the "100+" in the grid header.
+- **Gwinnett** has no date fields; the scraper searches each commercial permit type listed in
+  `permits/sources.py` and pages back until a whole page is older than the start date.
+- The grid's "Download results" export didn't return a file outside a browser, so the scraper reads the grid.

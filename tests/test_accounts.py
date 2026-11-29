@@ -1,0 +1,68 @@
+import pytest
+from django.urls import reverse
+
+from accounts.models import User
+from digests.models import DigestPreference
+
+from . import factories
+
+pytestmark = pytest.mark.django_db
+
+
+def test_signup_creates_user_and_digest_then_goes_to_payment(client):
+    resp = client.post(
+        reverse("signup"),
+        {
+            "email": "New@Example.com",
+            "company": "Acme",
+            "password1": "a-long-pass-phrase",
+            "password2": "a-long-pass-phrase",
+        },
+    )
+    assert resp.status_code == 302 and resp.url == reverse("billing:subscribe")
+    user = User.objects.get()
+    assert user.email == "new@example.com"
+    assert DigestPreference.objects.filter(user=user, is_enabled=True).exists()
+    assert client.get(reverse("account")).status_code == 200
+
+
+def test_signup_rejects_existing_email(client):
+    factories.user(email="pat@example.com")
+    resp = client.post(
+        reverse("signup"),
+        {"email": "PAT@example.com", "password1": "a-long-pass-phrase", "password2": "a-long-pass-phrase"},
+    )
+    assert resp.status_code == 200
+    assert "already exists" in resp.content.decode()
+    assert User.objects.count() == 1
+
+
+def test_login_with_email(client):
+    factories.user(email="pat@example.com", password="correct-horse-battery")
+    resp = client.post(reverse("login"), {"username": "pat@example.com", "password": "correct-horse-battery"})
+    assert resp.status_code == 302 and resp.url == reverse("account")
+
+
+def test_account_requires_login(client):
+    resp = client.get(reverse("account"))
+    assert resp.status_code == 302 and resp.url.startswith(reverse("login"))
+
+
+@pytest.mark.parametrize("name", ["home", "login", "signup", "password_reset"])
+def test_public_pages_render_without_inline_scripts_or_styles(client, name):
+    resp = client.get(reverse(name))
+    html = resp.content.decode()
+    assert resp.status_code == 200
+    assert "<script" not in html and "style=" not in html and "<style" not in html
+
+
+def test_account_shows_subscription_state(client):
+    u = factories.user(active=True)
+    client.force_login(u)
+    assert "Active" in client.get(reverse("account")).content.decode()
+
+
+def test_password_reset_sends_email(client, mailoutbox):
+    factories.user(email="pat@example.com")
+    client.post(reverse("password_reset"), {"email": "pat@example.com"})
+    assert len(mailoutbox) == 1 and "/password/reset/" in mailoutbox[0].body

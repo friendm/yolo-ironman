@@ -1,0 +1,28 @@
+[project]
+name = "permits"
+version = "0.1.0"
+description = "Metro Atlanta building permit scrapers and the subscriber portal that emails them"
+requires-python = ">=3.11"
+dependencies = [
+  "requests>=2.32", "beautifulsoup4>=4.12", "lxml>=5.0",
+  "django>=5.2,<6", "stripe>=11", "dj-database-url>=2.2", "psycopg[binary]>=3.2", "whitenoise>=6.7", "gunicorn>=23",
+]
+
+[project.scripts]
+permits = "permits.cli:main"
+
+[tool.setuptools]
+packages = ["permits"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+extend-exclude = ["*/migrations/*"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+DJANGO_SETTINGS_MODULE = "config.settings_test"
+filterwarnings = ["ignore:No directory at:UserWarning"]

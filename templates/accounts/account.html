@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Account · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<h1>Your account</h1>
+<div class="grid">
+  <section class="card">
+    <h2>Subscription</h2>
+    {% if subscription and subscription.is_active %}
+      <p><span class="badge ok">Active</span>
+      {% if subscription.current_period_end %}
+        {% if subscription.cancel_at_period_end %}Ends{% else %}Renews{% endif %} {{ subscription.current_period_end|date:"M j, Y" }}.
+      {% endif %}</p>
+      <form method="post" action="{% url 'billing:portal' %}">{% csrf_token %}<button type="submit" class="button secondary">Manage billing</button></form>
+    {% elif subscription and subscription.status == "past_due" %}
+      <p><span class="badge warn">Payment due</span> Your last payment didn't go through, so digests are paused.</p>
+      <form method="post" action="{% url 'billing:portal' %}">{% csrf_token %}<button type="submit" class="button">Update payment method</button></form>
+    {% else %}
+      <p><span class="badge">Not subscribed</span> Subscribe to start receiving the digest.</p>
+      <a class="button" href="{% url 'billing:subscribe' %}">Subscribe — {{ PRICE_DISPLAY }}</a>
+    {% endif %}
+  </section>
+  <section class="card">
+    <h2>Digest</h2>
+    {% if preference.is_enabled %}
+      <p>{{ preference.get_frequency_display }} to <strong>{{ user.email }}</strong>.</p>
+      <p>Areas: {% if preference.jurisdictions %}{{ preference.jurisdictions|join:", " }}{% else %}all{% endif %}</p>
+      {% if preference.keyword_list %}<p>Keywords: {{ preference.keyword_list|join:", " }}</p>{% endif %}
+      {% if preference.last_sent_at %}<p class="small">Last sent {{ preference.last_sent_at|date:"M j, Y g:i A" }}.</p>{% endif %}
+    {% else %}
+      <p>Turned off.</p>
+    {% endif %}
+    <a class="button secondary" href="{% url 'digests:preferences' %}">Change digest settings</a>
+  </section>
+  <section class="card">
+    <h2>Sign-in</h2>
+    <p>{{ user.email }}</p>
+    <a href="{% url 'password_change' %}">Change password</a>
+  </section>
+</div>
+{% endblock %}
