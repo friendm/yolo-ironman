@@ -9,3 +9,5 @@ dj-database-url>=2.2
 psycopg[binary]>=3.2
 whitenoise>=6.7
 gunicorn>=23
+django-axes>=7
+django-otp>=1.5

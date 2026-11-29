@@ -37,6 +37,20 @@ if os.environ.get("RAILWAY_ENVIRONMENT"):
     ALLOWED_HOSTS.append("healthcheck.railway.app")  # Railway's deploy health check
 CSRF_TRUSTED_ORIGINS = env_list("DJANGO_CSRF_TRUSTED_ORIGINS", SITE_URL)
 
+# The admin lives at a secret path in production (e.g. "manage-7f3k9q"), so /admin/ is a 404.
+ADMIN_URL = os.environ.get("ADMIN_URL", "admin" if DEBUG else "").strip("/")
+if not ADMIN_URL:
+    raise ImproperlyConfigured(
+        'Set ADMIN_URL to a hard-to-guess path, e.g. python -c "import secrets; print(secrets.token_urlsafe(9))"'
+    )
+ADMIN_URL += "/"
+# Staff must enter a code from an authenticator app to sign in to the admin.
+ADMIN_REQUIRE_2FA = env_bool("ADMIN_REQUIRE_2FA", True)
+
+# How many proxies in front of the app append to X-Forwarded-For. Railway's edge is one.
+# Used to find the visitor's real IP for login lockouts and rate limits; 0 trusts only the socket.
+TRUSTED_PROXY_COUNT = int(os.environ.get("TRUSTED_PROXY_COUNT", "1" if os.environ.get("RAILWAY_ENVIRONMENT") else "0"))
+
 INSTALLED_APPS = [
     "django.contrib.admin",
     "django.contrib.auth",
@@ -44,6 +58,10 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "django_otp",
+    "django_otp.plugins.otp_totp",
+    "django_otp.plugins.otp_static",
+    "axes",
     "accounts",
     "billing",
     "records",
@@ -52,13 +70,17 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "config.middleware.SecurityHeadersMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "django_otp.middleware.OTPMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    # Last, per django-axes: turns a locked-out sign-in into the lockout page.
+    "axes.middleware.AxesMiddleware",
 ]
 
 ROOT_URLCONF = "config.urls"
@@ -97,6 +119,11 @@ AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
     {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
 ]
+AUTHENTICATION_BACKENDS = [
+    # First, so a locked-out username/IP is refused before its password is checked.
+    "axes.backends.AxesStandaloneBackend",
+    "django.contrib.auth.backends.ModelBackend",
+]
 LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "account"
 LOGOUT_REDIRECT_URL = "home"
@@ -121,6 +148,16 @@ STORAGES = {
 }
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+# A database cache so rate-limit counters are shared by every web worker (create it with
+# `manage.py createcachetable`, which the Railway pre-deploy step runs). Local development uses memory.
+CACHES = {
+    "default": (
+        {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}
+        if DEBUG
+        else {"BACKEND": "django.core.cache.backends.db.DatabaseCache", "LOCATION": "django_cache"}
+    )
+}
 
 # Email: SMTP when EMAIL_HOST is set, otherwise print to the console.
 EMAIL_HOST = os.environ.get("EMAIL_HOST", "")
@@ -151,6 +188,45 @@ DIGEST_EXCLUDE_TYPE_WORDS = env_list(
 # Accela "TMP" records are applications started online but not yet submitted; they usually come
 # back under a permanent number, so they are left out unless this is on.
 DIGEST_INCLUDE_TEMPORARY = env_bool("DIGEST_INCLUDE_TEMPORARY", False)
+
+# Sign-in lockout (django-axes): 5 failures for one username from one IP locks that pair for 30 minutes.
+# Counting the pair, not the username alone, means nobody can lock a customer out from elsewhere.
+AXES_FAILURE_LIMIT = int(os.environ.get("AXES_FAILURE_LIMIT", "5"))
+AXES_COOLOFF_TIME = float(os.environ.get("AXES_COOLOFF_HOURS", "0.5"))
+AXES_LOCKOUT_PARAMETERS = [["username", "ip_address"]]
+AXES_RESET_ON_SUCCESS = True
+AXES_LOCKOUT_TEMPLATE = "accounts/locked_out.html"
+AXES_CLIENT_IP_CALLABLE = "config.net.client_ip"
+AXES_USERNAME_FORM_FIELD = "username"
+AXES_VERBOSE = False
+
+# Per-IP limits on forms that send email or create accounts: (requests, seconds).
+RATE_LIMITS = {
+    "signup": (10, 3600),
+    "password_reset": (5, 3600),
+}
+
+# Authenticator codes for the admin (django-otp)
+OTP_TOTP_ISSUER = SITE_NAME
+
+# Content-Security-Policy. Pages use no inline scripts or styles, so everything is 'self'. Stripe's
+# hosts are allowed as form targets because subscribe and billing forms redirect to them.
+CONTENT_SECURITY_POLICY = "; ".join(
+    [
+        "default-src 'self'",
+        "script-src 'self'",
+        "style-src 'self'",
+        "img-src 'self' data:",
+        "font-src 'self'",
+        "connect-src 'self'",
+        "object-src 'none'",
+        "base-uri 'none'",
+        "frame-ancestors 'none'",
+        "form-action 'self' https://checkout.stripe.com https://billing.stripe.com",
+    ]
+    + ([] if DEBUG else ["upgrade-insecure-requests"])
+)
+PERMISSIONS_POLICY = "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()"
 
 # Security
 SESSION_COOKIE_HTTPONLY = True

@@ -50,3 +50,15 @@ def fixture_text(name: str) -> str:
 @pytest.fixture
 def html():
     return lambda name: FakeResponse(fixture_text(name))
+
+
+@pytest.fixture(autouse=True)
+def _clear_cache():
+    """Rate-limit counters live in the cache; start every test with none."""
+    try:
+        from django.core.cache import cache
+    except Exception:  # Django not configured (scraper-only runs)
+        yield
+        return
+    cache.clear()
+    yield

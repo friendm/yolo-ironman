@@ -7,6 +7,8 @@ Scrapes new building permits from Metro Atlanta permit portals and emails them t
 
 The list of sources and their status is tracked in the *Metro Atlanta permit sources to scrape* sheet.
 
+Screenshots of every page (desktop and phone) and of a sample digest email are in [`docs/screenshots/`](docs/screenshots/).
+
 ## How it fits together
 
 ```
@@ -43,6 +45,17 @@ impact fees) and Accela "TMP" draft applications. Both are configurable: `DIGEST
 | `atlanta_arcgis` | City of Atlanta | ArcGIS REST query of `Building_Permit_latest` | Working, **historical only** (2022-09-20 to 2026-01-29; the layer stopped updating) |
 | `cobb_accela` | Cobb County (unincorporated) | Accela | **Blocked**: requires signing in to search |
 
+## Security
+
+| What | How |
+| --- | --- |
+| Sign-in lockout | `django-axes`: 5 wrong passwords for one email from one IP locks that pair for 30 minutes (customer and admin sign-in). Locking the pair, not the email alone, means nobody can lock a customer out from elsewhere. Clear a lock with `python manage.py axes_reset_username <email>`. |
+| Rate limits | Sign-up: 10 per IP per hour. Password reset: 5 per IP per hour. Counters are kept in a database cache table shared by all web workers. |
+| Admin two-factor | `django-otp`: the admin sign-in asks for a 6-digit authenticator code or a one-time backup code. Set one up with `python manage.py setup_admin_2fa <email>` (staff only; running it again replaces the old key and codes). |
+| Secret admin URL | The admin is at `/<ADMIN_URL>/`; `/admin/` is a 404. `ADMIN_URL` is required in production. |
+| Headers | A strict Content-Security-Policy (`'self'` only, no inline scripts or styles; Stripe allowed as a form target), Permissions-Policy, HSTS, `X-Frame-Options: DENY`, `Referrer-Policy: same-origin`, `Cross-Origin-Opener-Policy`. |
+| Real client IP | Lockouts and rate limits use the address the last trusted proxy saw (`TRUSTED_PROXY_COUNT`, 1 on Railway); addresses a visitor adds to `X-Forwarded-For` are ignored. |
+
 ## Local development
 
 ```bash
@@ -51,7 +64,8 @@ pip install -r requirements-dev.txt
 cp .env.example .env && set -a && . ./.env && set +a     # DJANGO_DEBUG=1, SQLite, console email
 python manage.py migrate
 python manage.py createsuperuser
-python manage.py runserver
+python manage.py setup_admin_2fa you@example.com   # prints a setup key for your authenticator app
+python manage.py runserver                          # admin at http://localhost:8000/admin/ in debug
 ```
 
 Fill the database and preview a digest in the terminal:
@@ -90,15 +104,17 @@ webhook payloads signed the way Stripe signs them.
 Two services from this repo, plus Postgres.
 
 1. **Postgres**: add the Postgres plugin. Reference its `DATABASE_URL` in both services below.
-2. **Web service**: uses `railway.json` (migrations before each deploy, gunicorn, health check on `/healthz`).
-   Generate a public domain, then set:
+2. **Web service**: uses `railway.json` (migrations and the cache table before each deploy, gunicorn, health check
+   on `/healthz`). Generate a public domain, then set:
    - `DJANGO_SECRET_KEY`: `python -c "import secrets; print(secrets.token_urlsafe(50))"`
+   - `ADMIN_URL`: a secret path for the admin, e.g. `python -c "import secrets; print(secrets.token_urlsafe(9))"`
    - `SITE_URL`: `https://<your domain>` (also the default `DJANGO_CSRF_TRUSTED_ORIGINS`)
    - `DJANGO_ALLOWED_HOSTS`: your domain (the Railway domain is added automatically)
    - `STRIPE_SECRET_KEY`, `STRIPE_PRICE_ID`, `STRIPE_WEBHOOK_SECRET`, `PRICE_DISPLAY`
    - `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `DEFAULT_FROM_EMAIL`
 3. **Cron service**: a second service from the same repo with *Config-as-code path* set to `/railway.cron.json`
-   and the same variables (it only needs the database, email and `SITE_URL`). It runs
+   and the same variables (at least `DATABASE_URL`, `DJANGO_SECRET_KEY`, `ADMIN_URL`, `SITE_URL` and the email
+   settings; Railway's shared variables make this easy). It runs
    `ingest_permits` then `send_digests` daily at 11:00 UTC (6 AM EST / 7 AM EDT); digests still go out if a
    scraper fails, and the run is marked failed.
 4. **Stripe**:
@@ -107,7 +123,10 @@ Two services from this repo, plus Postgres.
      `customer.subscription.created`, `.updated`, `.deleted`, `.paused`, `.resumed`; its signing secret is
      `STRIPE_WEBHOOK_SECRET`.
    - Turn on the Customer portal (Settings → Billing → Customer portal) so subscribers can cancel and update cards.
-5. **Email**: any SMTP provider. Set up SPF/DKIM for the `DEFAULT_FROM_EMAIL` domain. Digests carry
+5. **First admin**: from the web service's shell (`railway ssh` or `railway run`), run
+   `python manage.py createsuperuser` and then `python manage.py setup_admin_2fa <email>`; add the setup key
+   to an authenticator app and keep the backup codes somewhere safe.
+6. **Email**: any SMTP provider. Set up SPF/DKIM for the `DEFAULT_FROM_EMAIL` domain. Digests carry
    `List-Unsubscribe` one-click headers.
 
 ## How the Accela scraper works
