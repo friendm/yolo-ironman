@@ -1,0 +1,22 @@
+[project]
+name = "permits"
+version = "0.1.0"
+description = "Scrapers for Metro Atlanta building permit sources"
+requires-python = ">=3.11"
+dependencies = ["requests>=2.32", "beautifulsoup4>=4.12", "lxml>=5.0"]
+
+[project.scripts]
+permits = "permits.cli:main"
+
+[tool.setuptools]
+packages = ["permits"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
