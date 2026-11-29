@@ -1,7 +1,0 @@
--r requirements.txt
-ruff
-black
-pytest
-pytest-django
-playwright
-pytest-playwright
