@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Too many attempts · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<div class="card narrow">
+  <h1>Too many sign-in attempts</h1>
+  <p>For your security, sign-in for this account is paused for 30 minutes after several wrong passwords.</p>
+  <p>If you've forgotten your password, <a href="{% url 'password_reset' %}">reset it</a> instead.</p>
+</div>
+{% endblock %}

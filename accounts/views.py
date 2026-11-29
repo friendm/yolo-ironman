@@ -2,11 +2,13 @@ from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
 
+from config.ratelimit import limit_posts
 from digests.models import DigestPreference
 
 from .forms import SignupForm
 
 
+@limit_posts("signup")
 def signup(request):
     if request.user.is_authenticated:
         return redirect("account")

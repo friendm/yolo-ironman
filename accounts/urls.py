@@ -1,6 +1,8 @@
 from django.contrib.auth import views as auth_views
 from django.urls import path
 
+from config.ratelimit import limit_posts
+
 from . import views
 
 urlpatterns = [
@@ -8,7 +10,9 @@ urlpatterns = [
     path("account/", views.account, name="account"),
     path("login/", auth_views.LoginView.as_view(redirect_authenticated_user=True), name="login"),
     path("logout/", auth_views.LogoutView.as_view(), name="logout"),
-    path("password/reset/", auth_views.PasswordResetView.as_view(), name="password_reset"),
+    path(
+        "password/reset/", limit_posts("password_reset")(auth_views.PasswordResetView.as_view()), name="password_reset"
+    ),
     path("password/reset/sent/", auth_views.PasswordResetDoneView.as_view(), name="password_reset_done"),
     path(
         "password/reset/<uidb64>/<token>/",

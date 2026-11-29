@@ -1,0 +1,33 @@
+{% extends "admin/login.html" %}
+{% load i18n %}
+{% block content %}
+{% if form.errors and not form.non_field_errors %}
+<p class="errornote">Please correct the errors below.</p>
+{% endif %}
+{% for error in form.non_field_errors %}<p class="errornote">{{ error }}</p>{% endfor %}
+<div id="content-main">
+{% if user.is_authenticated %}
+<p class="errornote">You're signed in as {{ username }}, but that account can't use the admin. Sign in as a different account?</p>
+{% endif %}
+<form action="{{ app_path }}" method="post" id="login-form">{% csrf_token %}
+  <div class="form-row">
+    {{ form.username.errors }}
+    {{ form.username.label_tag }} {{ form.username }}
+  </div>
+  <div class="form-row">
+    {{ form.password.errors }}
+    {{ form.password.label_tag }} {{ form.password }}
+    <input type="hidden" name="next" value="{{ next }}">
+  </div>
+  <div class="form-row">
+    {{ form.otp_token.errors }}
+    <label for="id_otp_token" class="required">Code:</label>
+    <input type="text" name="otp_token" id="id_otp_token" autocomplete="one-time-code" required>
+  </div>
+  <p class="help">The 6-digit code from your authenticator app, or one of your backup codes.</p>
+  <div class="submit-row">
+    <input type="submit" value="{% translate 'Log in' %}">
+  </div>
+</form>
+</div>
+{% endblock %}
