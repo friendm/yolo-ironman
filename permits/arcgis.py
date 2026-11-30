@@ -54,6 +54,10 @@ class ArcGISSource:
     address_parts: tuple[str, ...] = ()
     # An attribute naming each row's jurisdiction, for regional layers; overrides `jurisdiction` when set.
     jurisdiction_field: str | None = None
+    # Raw jurisdiction_field values -> names (e.g. "CHARLOTTE" -> "City of Charlotte"); others are title-cased.
+    jurisdiction_names: tuple[tuple[str, str], ...] = ()
+    # Request only these attributes (e.g. to leave out owner phone numbers and emails); empty means all.
+    out_fields: tuple[str, ...] = ()
     # Layers that run behind are always fetched at least this far back by the daily ingest.
     min_lookback_days: int = 0
     # Some layers keep dates as text; give its strftime format (e.g. "%m/%d/%Y") to filter by exact strings.
@@ -126,8 +130,12 @@ def to_permit(source: ArcGISSource, attrs: dict[str, Any]) -> Permit:
         joined = " ".join(str(attrs.get(p) or "").strip() for p in source.address_parts)
         address = " ".join(joined.split()) or address
     jurisdiction = source.jurisdiction
-    if source.jurisdiction_field and _to_str(attrs.get(source.jurisdiction_field)):
-        jurisdiction = f"{_to_str(attrs.get(source.jurisdiction_field))}, {source.jurisdiction}"
+    raw_jurisdiction = _to_str(attrs.get(source.jurisdiction_field)) if source.jurisdiction_field else None
+    if raw_jurisdiction:
+        if source.jurisdiction_names:
+            names = dict(source.jurisdiction_names)
+            raw_jurisdiction = names.get(raw_jurisdiction.upper(), raw_jurisdiction.title())
+        jurisdiction = f"{raw_jurisdiction}, {source.jurisdiction}"
     return Permit(
         source=source.key,
         jurisdiction=jurisdiction,
@@ -176,7 +184,7 @@ def _fetch_layer(source: ArcGISSource, layer_url: str, where: str, session: Poli
     while True:
         params = {
             "where": where,
-            "outFields": "*",
+            "outFields": ",".join(source.out_fields) or "*",
             "returnGeometry": "false",
             "orderByFields": source.order_field,
             "resultOffset": offset,
