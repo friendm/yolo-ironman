@@ -9,6 +9,7 @@ from __future__ import annotations
 from .accela import AccelaSource
 from .arcgis import ArcGISSource, FieldMap
 from .ckan import CkanSource
+from .csvfile import CsvSource
 from .socrata import SocrataSource
 
 SOCRATA_SOURCES = (
@@ -820,6 +821,31 @@ CKAN_SOURCES = (
             description=("WORKDESCRIPTION", "FOLDERNAME"),
             job_value="PERMITVALUATION",
             parcel="ASSESSORS_PARCEL_NUMBER",
+        ),
+    ),
+)
+
+
+CSV_SOURCES = (
+    CsvSource(
+        key="sandiego_csv",
+        jurisdiction="City of San Diego, CA",
+        # Development Services "approvals issued" files, one per year, refreshed daily.
+        url_template="https://seshat.datasd.org/development_permits/approvals_issued_{year}_datasd.csv",
+        date_field="APPROVAL_ISSUE_DATE",
+        fields=FieldMap(
+            record_id="APPROVAL_ID",
+            record_type="APPROVAL_TYPE",
+            status="APPROVAL_STATUS",
+            opened_date="APPROVAL_CREATE_DATE",
+            status_date="APPROVAL_ISSUE_DATE",
+            address="GIS_ADDRESS",
+            name=("PROJECT_TITLE", "APPROVAL_PERMIT_HOLDER"),
+            description=("APPROVAL_SCOPE", "PROJECT_SCOPE"),
+            job_value="APPROVAL_VALUATION",
+            parcel="GIS_APN",
+            latitude="GIS_LATITUDE",
+            longitude="GIS_LONGITUDE",
         ),
     ),
 )

@@ -55,3 +55,18 @@ def test_ckan_error_raises():
     session = FakeSession([FakeResponse(payload={"success": False, "error": {"message": "bad sql"}})])
     with pytest.raises(RuntimeError, match="bad sql"):
         list(ckan.fetch(SOURCES["boston_ckan"], date(2026, 11, 1), date(2026, 11, 2), session=session))  # type: ignore[arg-type]
+
+
+def test_csv_source_downloads_each_year_and_filters_by_date():
+    from permits import csvfile
+
+    src = SOURCES["sandiego_csv"]
+    body = (
+        "APPROVAL_ID,APPROVAL_TYPE,APPROVAL_ISSUE_DATE,GIS_ADDRESS,APPROVAL_VALUATION\n"
+        'PMT-1,Building Permit,2026-11-25,"1 Main St, San Diego, CA",125000\n'
+        "PMT-2,Building Permit,2026-10-01,2 Main St,\n"
+    )
+    session = FakeSession([FakeResponse(body)])
+    permits = list(csvfile.fetch(src, date(2026, 11, 20), date(2026, 11, 26), session=session))  # type: ignore[arg-type]
+    assert [(p.record_id, p.address, p.job_value) for p in permits] == [("PMT-1", "1 Main St, San Diego, CA", 125000.0)]
+    assert session.calls[0][1].endswith("approvals_issued_2026_datasd.csv")
