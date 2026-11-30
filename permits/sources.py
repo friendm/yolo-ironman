@@ -5,9 +5,10 @@ from __future__ import annotations
 from collections.abc import Iterator
 from datetime import date
 
-from . import accela, arcgis, pdfreports, socrata
+from . import accela, arcgis, ckan, pdfreports, socrata
 from .accela import AccelaSource
 from .arcgis import ArcGISSource, FieldMap
+from .ckan import CkanSource
 from .models import Permit
 from .pdfreports import PdfReportSource
 from .socrata import SocrataSource
@@ -164,9 +165,10 @@ SOURCES: dict[str, ArcGISSource | AccelaSource | PdfReportSource | SocrataSource
 # National sources live in sources_us.py; imported here (below the Atlanta ones) so there's one registry.
 from .sources_us import ACCELA_SOURCES as _US_ACCELA  # noqa: E402
 from .sources_us import ARCGIS_SOURCES as _US_ARCGIS  # noqa: E402
+from .sources_us import CKAN_SOURCES as _US_CKAN  # noqa: E402
 from .sources_us import SOCRATA_SOURCES as _US_SOCRATA  # noqa: E402
 
-for _s in (*_US_SOCRATA, *_US_ARCGIS, *_US_ACCELA):
+for _s in (*_US_SOCRATA, *_US_ARCGIS, *_US_ACCELA, *_US_CKAN):
     assert _s.key not in SOURCES, _s.key
     SOURCES[_s.key] = _s
 
@@ -184,13 +186,12 @@ def state_of(jurisdiction: str) -> str:
     return jurisdiction.rsplit(",", 1)[-1].strip() if "," in jurisdiction else ""
 
 
-Source = ArcGISSource | AccelaSource | PdfReportSource | SocrataSource
+Source = ArcGISSource | AccelaSource | PdfReportSource | SocrataSource | CkanSource
 
 
 def kind(source: Source) -> str:
-    return {AccelaSource: "accela", ArcGISSource: "arcgis", PdfReportSource: "pdf", SocrataSource: "socrata"}[
-        type(source)
-    ]
+    kinds = {AccelaSource: "accela", ArcGISSource: "arcgis", PdfReportSource: "pdf", SocrataSource: "socrata"}
+    return {**kinds, CkanSource: "ckan"}[type(source)]
 
 
 def fetch(source: Source, since: date | None, until: date | None, limit: int | None = None) -> Iterator[Permit]:
@@ -203,4 +204,6 @@ def fetch(source: Source, since: date | None, until: date | None, limit: int | N
         raise ValueError(f"{source.key} needs a date range")
     if isinstance(source, AccelaSource):
         return accela.fetch(source, since, until, limit=limit)
+    if isinstance(source, CkanSource):
+        return ckan.fetch(source, since, until, limit=limit)
     return pdfreports.fetch(source, since, until, limit=limit)

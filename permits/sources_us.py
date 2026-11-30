@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from .accela import AccelaSource
 from .arcgis import ArcGISSource, FieldMap
+from .ckan import CkanSource
 from .socrata import SocrataSource
 
 SOCRATA_SOURCES = (
@@ -642,4 +643,84 @@ ARCGIS_SOURCES = (
 ACCELA_SOURCES = (
     AccelaSource(key="tampa_accela", jurisdiction="City of Tampa, FL", agency="TAMPA"),
     AccelaSource(key="milwaukee_accela", jurisdiction="City of Milwaukee, WI", agency="Milwaukee"),
+)
+
+
+CKAN_SOURCES = (
+    CkanSource(
+        key="boston_ckan",
+        jurisdiction="City of Boston, MA",
+        host="data.boston.gov",
+        resource_id="6ddcd912-32a0-43df-9908-63574f8c7e77",  # Approved Building Permits
+        date_field="issued_date",
+        address_parts=("address", "city"),
+        fields=FieldMap(
+            record_id="permitnumber",
+            record_type=("permittypedescr", "worktype"),
+            status="status",
+            status_date="issued_date",
+            description=("description", "comments"),
+            job_value="declared_valuation",
+            parcel="parcel_id",
+            latitude="y_latitude",
+            longitude="x_longitude",
+        ),
+    ),
+    CkanSource(
+        key="sanantonio_ckan",
+        jurisdiction="City of San Antonio, TX",
+        host="data.sanantonio.gov",
+        resource_id="c21106f9-3ef5-4f3a-8604-f992b4db7512",  # PERMITS ISSUED (current)
+        date_field="DATE ISSUED",  # ISO text, so it sorts
+        min_lookback_days=21,  # runs about 9 days behind
+        fields=FieldMap(
+            record_id="PERMIT #",
+            record_type=("PERMIT TYPE", "WORK TYPE"),
+            opened_date="DATE SUBMITTED",
+            status_date="DATE ISSUED",
+            address="ADDRESS",
+            name="PROJECT NAME",
+            description="WORK TYPE",
+            job_value="DECLARED VALUATION",
+        ),
+    ),
+    CkanSource(
+        key="pittsburgh_ckan",
+        jurisdiction="City of Pittsburgh, PA",
+        host="data.wprdc.org",
+        resource_id="f4d1177a-f597-4c32-8cbf-7885f56253f6",  # PLI Permits
+        date_field="issue_date",
+        fields=FieldMap(
+            record_id="permit_id",
+            record_type=("permit_type", "work_type"),
+            status="status",
+            status_date="issue_date",
+            address="address",
+            name="contractor_name",
+            description="work_description",
+            job_value="total_project_value",
+            parcel="parcel_num",
+            latitude="latitude",
+            longitude="longitude",
+        ),
+    ),
+    CkanSource(
+        key="sanjose_ckan",
+        jurisdiction="City of San Jose, CA",
+        host="data.sanjoseca.gov",
+        resource_id="045b3678-e923-4002-b696-300955bc6d06",  # Last 30 days building permits
+        date_field="ISSUEDATE",
+        date_text_format="%m/%d/%Y %I:%M:%S %p",  # "9/1/2026 12:00:00 AM": filtered client-side
+        fields=FieldMap(
+            record_id="FOLDERNUMBER",
+            record_type=("SUBTYPEDESCRIPTION", "FOLDERDESC"),
+            status="Status",
+            status_date="ISSUEDATE",
+            address="gx_location",
+            name=("CONTRACTOR", "FOLDERNAME"),
+            description=("WORKDESCRIPTION", "FOLDERNAME"),
+            job_value="PERMITVALUATION",
+            parcel="ASSESSORS_PARCEL_NUMBER",
+        ),
+    ),
 )
