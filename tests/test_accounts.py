@@ -66,3 +66,11 @@ def test_password_reset_sends_email(client, mailoutbox):
     factories.user(email="pat@example.com")
     client.post(reverse("password_reset"), {"email": "pat@example.com"})
     assert len(mailoutbox) == 1 and "/password/reset/" in mailoutbox[0].body
+
+
+def test_home_page_states_coverage_from_the_sources(client):
+    from config.context_processors import coverage
+
+    c = coverage()
+    assert c["jurisdictions"] > 40 and c["states"] >= 20
+    assert f"{c['jurisdictions']}+ cities and counties across {c['states']} states" in client.get("/").content.decode()

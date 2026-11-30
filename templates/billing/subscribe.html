@@ -6,7 +6,7 @@
   <p class="price">{{ PRICE_DISPLAY }}</p>
   <ul>
     <li>Daily or weekly email of new permits</li>
-    <li>45 cities and counties across 21 states</li>
+    <li>{{ COVERAGE.jurisdictions }}+ cities and counties across {{ COVERAGE.states }} states{% if COVERAGE.dc %} and DC{% endif %}</li>
     <li>Filter by area and keyword</li>
     <li>Cancel any time</li>
   </ul>
