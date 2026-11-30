@@ -50,17 +50,32 @@ class ArcGISSource:
     extra_layer_urls: tuple[str, ...] = ()
     # When the layer gives no record type, name it from the record number's prefix (the part before "-").
     type_by_prefix: tuple[tuple[str, str], ...] = ()
+    # Attributes joined with spaces to make the address, when the layer splits it up.
+    address_parts: tuple[str, ...] = ()
+    # An attribute naming each row's jurisdiction, for regional layers; overrides `jurisdiction` when set.
+    jurisdiction_field: str | None = None
+    # Layers that run behind are always fetched at least this far back by the daily ingest.
+    min_lookback_days: int = 0
+    # Some layers keep dates as text; give its strftime format (e.g. "%m/%d/%Y") to filter by exact strings.
+    date_text_format: str | None = None
 
     @property
     def layer_urls(self) -> tuple[str, ...]:
         return (self.layer_url, *self.extra_layer_urls)
 
 
-def _to_date(value: Any) -> date | None:
+def _to_date(value: Any, text_format: str | None = None) -> date | None:
     if value in (None, ""):
         return None
     if isinstance(value, int | float):  # esriFieldTypeDate: epoch milliseconds, UTC
         return datetime.fromtimestamp(value / 1000, UTC).date()
+    if isinstance(value, str):  # esriFieldTypeDateOnly ("2026-11-27") or a text date in `text_format`
+        try:
+            if text_format:
+                return datetime.strptime(value.strip(), text_format).date()
+            return date.fromisoformat(value[:10])
+        except ValueError:
+            return None
     return None
 
 
@@ -106,15 +121,22 @@ def to_permit(source: ArcGISSource, attrs: dict[str, Any]) -> Permit:
     record_type = _to_str(get(f.record_type))
     if not record_type and source.type_by_prefix:
         record_type = dict(source.type_by_prefix).get(record_id.split("-", 1)[0].upper())
+    address = _to_str(get(f.address))
+    if source.address_parts:
+        joined = " ".join(str(attrs.get(p) or "").strip() for p in source.address_parts)
+        address = " ".join(joined.split()) or address
+    jurisdiction = source.jurisdiction
+    if source.jurisdiction_field and _to_str(attrs.get(source.jurisdiction_field)):
+        jurisdiction = f"{_to_str(attrs.get(source.jurisdiction_field))}, {source.jurisdiction}"
     return Permit(
         source=source.key,
-        jurisdiction=source.jurisdiction,
+        jurisdiction=jurisdiction,
         record_id=record_id,
         record_type=record_type,
         status=_to_str(get(f.status)),
-        opened_date=_to_date(get(f.opened_date)),
-        status_date=_to_date(get(f.status_date)),
-        address=_to_str(get(f.address)),
+        opened_date=_to_date(get(f.opened_date), source.date_text_format),
+        status_date=_to_date(get(f.status_date), source.date_text_format),
+        address=address,
         name=_to_str(get(f.name)),
         description=_to_str(get(f.description)),
         job_value=_to_float(get(f.job_value)),
@@ -135,7 +157,11 @@ def fetch(
 ) -> Iterator[Permit]:
     """Yield every permit in the source's layers within the date window, paging with resultOffset."""
     session = session or PoliteSession(delay=0.5)
-    where = build_where(source.date_field, since, until)
+    if source.date_text_format and since and until:
+        days = [date.fromordinal(d) for d in range(since.toordinal(), until.toordinal() + 1)]
+        where = f"{source.date_field} IN ({', '.join(repr(d.strftime(source.date_text_format)) for d in days)})"
+    else:
+        where = build_where(source.date_field, since, until)
     seen = 0
     for layer_url in source.layer_urls:
         for permit in _fetch_layer(source, layer_url, where, session):

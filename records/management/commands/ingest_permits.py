@@ -3,19 +3,10 @@ from datetime import date, timedelta
 from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
 
-from permits.sources import SOURCES
+from permits.sources import SOURCES, daily_sources
 from records import ingest
 
-# Sources that hold current permits. atlanta_arcgis is historical (see permits/sources.py) and
-# cobb_accela needs a login, so neither runs by default.
-DEFAULT_SOURCES = [
-    "atlanta_accela",
-    "gwinnett_accela",
-    "alpharetta_arcgis",
-    "johnscreek_arcgis",
-    "gwinnett_pdf",
-    "dekalb_pdf",
-]
+DEFAULT_SOURCES = daily_sources()
 
 
 class Command(BaseCommand):

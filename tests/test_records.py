@@ -7,6 +7,7 @@ from django.core.management import CommandError, call_command
 
 from permits.models import Permit as Scraped
 from records import ingest
+from records.management.commands.ingest_permits import DEFAULT_SOURCES
 from records.models import IngestRun, Permit
 
 pytestmark = pytest.mark.django_db
@@ -44,14 +45,10 @@ def test_ingest_command_runs_default_sources_and_records_runs():
     with mock.patch("records.ingest.fetch", side_effect=fake_fetch):
         call_command("ingest_permits", "--since", "2026-11-20", "--until", "2026-11-22")
     runs = IngestRun.objects.order_by("source")
-    assert [(r.source, r.since, r.created, r.error) for r in runs] == [
-        ("alpharetta_arcgis", date(2026, 11, 20), 1, ""),
-        ("atlanta_accela", date(2026, 11, 20), 1, ""),
-        ("dekalb_pdf", date(2026, 11, 20), 1, ""),
-        ("gwinnett_accela", date(2026, 11, 20), 1, ""),
-        ("gwinnett_pdf", date(2026, 11, 20), 1, ""),  # explicit --since wins over its 21-day lookback
-        ("johnscreek_arcgis", date(2026, 11, 20), 1, ""),
-    ]
+    assert [r.source for r in runs] == sorted(DEFAULT_SOURCES)
+    assert all(r.created == 1 and r.error == "" for r in runs)
+    # An explicit --since wins over every source's minimum lookback.
+    assert {r.since for r in runs} == {date(2026, 11, 20)}
 
 
 def test_ingest_command_reports_a_failed_source_and_keeps_going():
@@ -68,22 +65,16 @@ def test_ingest_command_reports_a_failed_source_and_keeps_going():
         pytest.raises(CommandError, match="atlanta_accela"),
     ):
         call_command("ingest_permits", "--days", "1")
-    assert calls == [
-        "atlanta_accela",
-        "gwinnett_accela",
-        "alpharetta_arcgis",
-        "johnscreek_arcgis",
-        "gwinnett_pdf",
-        "dekalb_pdf",
-    ]
+    assert calls == DEFAULT_SOURCES
     assert IngestRun.objects.get(source="atlanta_accela").error == "RuntimeError: portal down"
     assert Permit.objects.filter(record_id="G-1").exists()
 
 
-def test_new_arcgis_sources_run_by_default():
-    from records.management.commands.ingest_permits import DEFAULT_SOURCES
-
-    assert {"alpharetta_arcgis", "johnscreek_arcgis", "gwinnett_pdf", "dekalb_pdf"} <= set(DEFAULT_SOURCES)
+def test_every_current_source_runs_by_default():
+    assert {"alpharetta_arcgis", "gwinnett_pdf", "nyc_socrata", "philadelphia_arcgis", "tampa_accela"} <= set(
+        DEFAULT_SOURCES
+    )
+    assert "atlanta_arcgis" not in DEFAULT_SOURCES and "cobb_accela" not in DEFAULT_SOURCES
 
 
 def test_late_posted_sources_look_back_further():

@@ -99,3 +99,24 @@ def test_fetch_reads_every_layer_of_a_source():
     permits = list(arcgis.fetch(source, session=session))  # type: ignore[arg-type]
     assert [p.record_id for p in permits] == ["BB-202600038", "BB-9"]
     assert session.calls[1][1] == "https://example.test/FeatureServer/3/query"
+
+
+def test_date_only_fields_address_parts_and_row_jurisdiction():
+    from permits.sources import SOURCES
+
+    baltimore = SOURCES["baltimore_region_arcgis"]
+    p = arcgis.to_permit(baltimore, {"permit_no": "B1", "issue_dt": "2026-09-30", "jurisdiction": "Howard County"})
+    assert p.status_date == date(2026, 9, 30) and p.jurisdiction == "Howard County, MD"
+    lv = SOURCES["lasvegas_arcgis"]
+    p = arcgis.to_permit(lv, {"APNO": "R1", "STNO": 5333, "PREDIR": None, "STNAME": "WHITE COYOTE", "SUFFIX": "PL"})
+    assert p.address == "5333 WHITE COYOTE PL"
+
+
+def test_text_date_layers_filter_by_exact_strings():
+    from permits.sources import SOURCES
+
+    sac = SOURCES["sacramento_arcgis"]
+    session = FakeSession([page([{"Application": "RES-1", "Status_Date": "10/25/2026", "OBJECTID": 1}], more=False)])
+    permits = list(arcgis.fetch(sac, date(2026, 10, 24), date(2026, 10, 25), session=session))  # type: ignore[arg-type]
+    assert permits[0].status_date == date(2026, 10, 25)
+    assert session.calls[0][2]["params"]["where"] == "Status_Date IN ('10/24/2026', '10/25/2026')"

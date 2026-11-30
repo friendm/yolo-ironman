@@ -23,7 +23,7 @@
     <h2>Digest</h2>
     {% if preference.is_enabled %}
       <p>{{ preference.get_frequency_display }} to <strong>{{ user.email }}</strong>.</p>
-      <p>Areas: {% if preference.jurisdictions %}{{ preference.jurisdictions|join:", " }}{% else %}all{% endif %}</p>
+      {% if preference.jurisdictions %}<p>Areas: {{ preference.jurisdictions|join:"; " }}</p>{% else %}<p><span class="badge warn">No areas chosen</span> Pick the cities and counties you cover to start getting the digest.</p>{% endif %}
       {% if preference.keyword_list %}<p>Keywords: {{ preference.keyword_list|join:", " }}</p>{% endif %}
       {% if preference.last_sent_at %}<p class="small">Last sent {{ preference.last_sent_at|date:"M j, Y g:i A" }}.</p>{% endif %}
     {% else %}

@@ -124,12 +124,16 @@ def test_preferences_form_saves_own_settings(client):
     client.force_login(u)
     resp = client.post(
         reverse("digests:preferences"),
-        {"is_enabled": "on", "frequency": "weekly", "jurisdictions": ["City of Atlanta"], "keywords": "retail"},
+        {"is_enabled": "on", "frequency": "weekly", "jurisdictions": ["City of Atlanta, GA"], "keywords": "retail"},
     )
     assert resp.status_code == 302
     u.digest.refresh_from_db()
     other.digest.refresh_from_db()
-    assert (u.digest.frequency, u.digest.jurisdictions, u.digest.keywords) == ("weekly", ["City of Atlanta"], "retail")
+    assert (u.digest.frequency, u.digest.jurisdictions, u.digest.keywords) == (
+        "weekly",
+        ["City of Atlanta, GA"],
+        "retail",
+    )
     assert other.digest.frequency == "daily"
 
 
@@ -151,3 +155,28 @@ def test_issue_date_counts_as_recent_when_opened_long_ago():
     factories.permit("ONLY-ISSUE", opened_date=None, status_date=date.today())
     factories.permit("STALE", opened_date=long_ago, status_date=long_ago)
     assert sorted(p.record_id for p in digest.permits_for(pref, timezone.now())) == ["ISSUED-NOW", "ONLY-ISSUE"]
+
+
+def test_no_areas_chosen_means_no_digest(mailoutbox):
+    u = factories.user(jurisdictions=[])
+    backdate(u.digest, timezone.now() - timedelta(days=1))
+    factories.permit()
+    assert list(digest.permits_for(u.digest, timezone.now())) == []
+    assert digest.send_due()["empty"] == 1 and not mailoutbox
+
+
+def test_area_choices_are_grouped_by_state():
+    from digests.models import jurisdiction_choices
+
+    factories.permit(jurisdiction="Howard County, MD")  # regional sources add areas from the data
+    groups = dict(jurisdiction_choices())
+    assert ("City of Atlanta, GA", "City of Atlanta") in groups["Georgia"]
+    assert ("New York City, NY", "New York City") in groups["New York"]
+    assert ("Howard County, MD", "Howard County") in groups["Maryland"]
+    assert ("District of Columbia, DC", "District of Columbia") in groups["District of Columbia"]
+
+
+def test_preferences_require_an_area(client):
+    client.force_login(factories.user())
+    resp = client.post(reverse("digests:preferences"), {"is_enabled": "on", "frequency": "daily", "keywords": ""})
+    assert resp.status_code == 200 and "Pick at least one area." in resp.content.decode()
