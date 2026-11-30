@@ -38,19 +38,17 @@ def test_merge_in_batches():
 
 
 def test_ingest_command_runs_default_sources_and_records_runs():
-    def fake_fetch(source, since, until):
+    def fake_fetch(source, since, until, limit=None):
         yield scraped(f"{source.key}-1", source=source.key, opened_date=until)
 
-    with (
-        mock.patch("records.ingest.accela.fetch", side_effect=fake_fetch),
-        mock.patch("records.ingest.arcgis.fetch", side_effect=fake_fetch),
-    ):
+    with mock.patch("records.ingest.fetch", side_effect=fake_fetch):
         call_command("ingest_permits", "--since", "2026-11-20", "--until", "2026-11-22")
     runs = IngestRun.objects.order_by("source")
     assert [(r.source, r.since, r.created, r.error) for r in runs] == [
         ("alpharetta_arcgis", date(2026, 11, 20), 1, ""),
         ("atlanta_accela", date(2026, 11, 20), 1, ""),
         ("gwinnett_accela", date(2026, 11, 20), 1, ""),
+        ("gwinnett_pdf", date(2026, 11, 20), 1, ""),  # explicit --since wins over its 21-day lookback
         ("johnscreek_arcgis", date(2026, 11, 20), 1, ""),
     ]
 
@@ -58,19 +56,18 @@ def test_ingest_command_runs_default_sources_and_records_runs():
 def test_ingest_command_reports_a_failed_source_and_keeps_going():
     calls = []
 
-    def fake_fetch(source, since, until):
+    def fake_fetch(source, since, until, limit=None):
         calls.append(source.key)
         if source.key == "atlanta_accela":
             raise RuntimeError("portal down")
         yield scraped("G-1", source=source.key)
 
     with (
-        mock.patch("records.ingest.accela.fetch", side_effect=fake_fetch),
-        mock.patch("records.ingest.arcgis.fetch", side_effect=fake_fetch),
+        mock.patch("records.ingest.fetch", side_effect=fake_fetch),
         pytest.raises(CommandError, match="atlanta_accela"),
     ):
         call_command("ingest_permits", "--days", "1")
-    assert calls == ["atlanta_accela", "gwinnett_accela", "alpharetta_arcgis", "johnscreek_arcgis"]
+    assert calls == ["atlanta_accela", "gwinnett_accela", "alpharetta_arcgis", "johnscreek_arcgis", "gwinnett_pdf"]
     assert IngestRun.objects.get(source="atlanta_accela").error == "RuntimeError: portal down"
     assert Permit.objects.filter(record_id="G-1").exists()
 
@@ -78,4 +75,23 @@ def test_ingest_command_reports_a_failed_source_and_keeps_going():
 def test_new_arcgis_sources_run_by_default():
     from records.management.commands.ingest_permits import DEFAULT_SOURCES
 
-    assert {"alpharetta_arcgis", "johnscreek_arcgis"} <= set(DEFAULT_SOURCES)
+    assert {"alpharetta_arcgis", "johnscreek_arcgis", "gwinnett_pdf"} <= set(DEFAULT_SOURCES)
+
+
+def test_late_posted_sources_look_back_further():
+    seen = {}
+
+    def fake_fetch(source, since, until, limit=None):
+        seen[source.key] = (since, until)
+        return iter(())
+
+    with mock.patch("records.ingest.fetch", side_effect=fake_fetch):
+        call_command(
+            "ingest_permits", "--until", "2026-11-30", "--source", "gwinnett_pdf", "--source", "atlanta_accela"
+        )
+    assert seen["gwinnett_pdf"] == (date(2026, 11, 9), date(2026, 11, 30))  # 21-day minimum
+    assert seen["atlanta_accela"] == (date(2026, 11, 27), date(2026, 11, 30))  # default 3 days
+
+    with mock.patch("records.ingest.fetch", side_effect=fake_fetch):
+        call_command("ingest_permits", "--since", "2026-11-29", "--until", "2026-11-30", "--source", "gwinnett_pdf")
+    assert seen["gwinnett_pdf"] == (date(2026, 11, 29), date(2026, 11, 30))  # explicit --since wins

@@ -8,9 +8,9 @@ import sys
 from datetime import date, timedelta
 from pathlib import Path
 
-from . import accela, arcgis, output
-from .accela import AccelaError, AccelaSource
-from .sources import SOURCES
+from . import output
+from .accela import AccelaError
+from .sources import SOURCES, fetch, kind
 
 
 def _date(text: str) -> date:
@@ -60,8 +60,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "sources":
         for key, src in sorted(SOURCES.items()):
-            kind = "accela" if isinstance(src, AccelaSource) else "arcgis"
-            print(f"{key:20} {kind:7} {src.jurisdiction}")
+            print(f"{key:20} {kind(src):7} {src.jurisdiction}")
         return 0
 
     source = SOURCES[args.source]
@@ -71,17 +70,14 @@ def main(argv: list[str] | None = None) -> int:
         print("--since is after --until", file=sys.stderr)
         return 2
 
-    if isinstance(source, AccelaSource):
-        if args.all:
+    if args.all:
+        if kind(source) != "arcgis":
             print("--all only applies to ArcGIS sources", file=sys.stderr)
             return 2
-        permits = accela.fetch(source, since, until, limit=args.limit)
-        stem = f"{source.key}_{since}_{until}"
-    elif args.all:
-        permits = arcgis.fetch(source, limit=args.limit)
+        permits = fetch(source, None, None, limit=args.limit)
         stem = f"{source.key}_all"
     else:
-        permits = arcgis.fetch(source, since, until, limit=args.limit)
+        permits = fetch(source, since, until, limit=args.limit)
         stem = f"{source.key}_{since}_{until}"
 
     try:

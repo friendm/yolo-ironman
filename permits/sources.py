@@ -2,8 +2,14 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+from datetime import date
+
+from . import accela, arcgis, pdfreports
 from .accela import AccelaSource
 from .arcgis import ArcGISSource, FieldMap
+from .models import Permit
+from .pdfreports import WeeklyPdfSource
 
 ATLANTA_ARCGIS = ArcGISSource(
     key="atlanta_arcgis",
@@ -114,7 +120,45 @@ JOHNSCREEK_ARCGIS = ArcGISSource(
     ),
 )
 
-SOURCES: dict[str, ArcGISSource | AccelaSource] = {
+# Gwinnett's weekly "Building Permits Issued" PDFs: every building permit the county issued that week,
+# residential and commercial, with contractor, estimated cost and parcel. Posted about a week late.
+GWINNETT_PDF = WeeklyPdfSource(
+    key="gwinnett_pdf",
+    jurisdiction="Gwinnett County (unincorporated)",
+    index_url=(
+        "https://www.gwinnettcounty.com/government/departments/planning-development/building-services/"
+        "building-permits-issued/"
+    ),
+    link_pattern=r"/documents/d/gwinnett-county/[^\"]*permits-issued",
+)
+
+SOURCES: dict[str, ArcGISSource | AccelaSource | WeeklyPdfSource] = {
     s.key: s
-    for s in (ATLANTA_ARCGIS, ATLANTA_ACCELA, GWINNETT_ACCELA, COBB_ACCELA, ALPHARETTA_ARCGIS, JOHNSCREEK_ARCGIS)
+    for s in (
+        ATLANTA_ARCGIS,
+        ATLANTA_ACCELA,
+        GWINNETT_ACCELA,
+        COBB_ACCELA,
+        ALPHARETTA_ARCGIS,
+        JOHNSCREEK_ARCGIS,
+        GWINNETT_PDF,
+    )
 }
+
+
+Source = ArcGISSource | AccelaSource | WeeklyPdfSource
+
+
+def kind(source: Source) -> str:
+    return {AccelaSource: "accela", ArcGISSource: "arcgis", WeeklyPdfSource: "pdf"}[type(source)]
+
+
+def fetch(source: Source, since: date | None, until: date | None, limit: int | None = None) -> Iterator[Permit]:
+    """Run whichever scraper the source needs. Only ArcGIS sources accept no dates (the whole layer)."""
+    if isinstance(source, ArcGISSource):
+        return arcgis.fetch(source, since, until, limit=limit)
+    if since is None or until is None:
+        raise ValueError(f"{source.key} needs a date range")
+    if isinstance(source, AccelaSource):
+        return accela.fetch(source, since, until, limit=limit)
+    return pdfreports.fetch(source, since, until, limit=limit)

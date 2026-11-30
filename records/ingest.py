@@ -10,10 +10,9 @@ from decimal import Decimal
 from django.db import transaction
 from django.utils import timezone
 
-from permits import accela, arcgis
-from permits.accela import AccelaSource
+from permits import accela, arcgis  # noqa: F401  (tests patch accela.fetch / arcgis.fetch through here)
 from permits.models import Permit as ScrapedPermit
-from permits.sources import SOURCES
+from permits.sources import SOURCES, fetch
 
 from .models import IngestRun, Permit
 
@@ -80,10 +79,7 @@ def run(source_key: str, since: date, until: date) -> IngestRun:
     source = SOURCES[source_key]
     record = IngestRun.objects.create(source=source_key, since=since, until=until)
     try:
-        if isinstance(source, AccelaSource):
-            scraped = accela.fetch(source, since, until)
-        else:
-            scraped = arcgis.fetch(source, since, until)
+        scraped = fetch(source, since, until)
         record.fetched, record.created = merge(scraped)
     except Exception as exc:  # recorded on the run, then re-raised for the caller
         record.error = f"{type(exc).__name__}: {exc}"

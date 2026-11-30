@@ -15,6 +15,10 @@ class FakeResponse:
         self.status_code = status_code
         self._payload = payload
 
+    @property
+    def content(self) -> bytes:
+        return self.text.encode()
+
     def json(self) -> Any:
         return self._payload if self._payload is not None else json.loads(self.text)
 

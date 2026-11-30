@@ -1,0 +1,26 @@
+                                     GWINNETT COUNTY
+                        DEPARTMENT OF PLANNING AND DEVELOPMENT
+                  PERMITS ISSUED BETWEEN 11/16/2026 AND 11/20/2026
+CASE NUMBER BLD2026-09001 PARCEL # 5232 462 ISSUED ON 11/19/2026 PROJECT: Example Subdivision 060/C
+        CENSUS CODE: 434 Alterations(Res), Deck, Porch, Remodel CONTRACTOR: EXAMPLE BUILDERS, INC. ZONING DISTRICT:
+        CENSUS TRACT:                                      1 EXAMPLE DR.       NO. OF UNITS:
+              LOT: 060                                                           ESTIMATED COST: $13,500.00
+            BLOCK: C                              Sewer/Septic: LAWRENCEVILLE, GA 30043 HEATED AREA: 250
+      ST ADDRESS, CITY: 100 SAMPLE PT, LAWRENCEVILLE    TENANT:                        Sewer/Septic: Sewer
+          COMM/RES: Residential                        USE:
+                                                 TYPE OF WORK:                         ONLY):
+        USE OF CONST.:
+       TOTAL PERMITS ISSUED:             3
+REPORT: BUILDING PERMITS ISSUED                                          PRINTED ON: 11/23/2026
+CASE NUMBER COMBLD2025- PARCEL # 7125 015 ISSUED ON 11/18/2026 PROJECT: SAMPLE TENANT
+02616
+        CENSUS CODE: 437 Alterations (Non-Res), Interior Finish CONTRACTOR: SAMPLE ELECTRIC ZONING DISTRICT: M1
+              LOT:                                                               ESTIMATED COST: $23,250.00
+      ST ADDRESS, CITY: 200 TEST PKWY, SUWANEE        TENANT: SAMPLE TENANT       Sewer/Septic:
+          COMM/RES: Commercial                        USE: Industrial Factory
+                                                 TYPE OF WORK: Interior Finish        ONLY):
+CASE NUMBER RESBLD2026-00077 PARCEL # 6125 389 ISSUED ON 11/12/2026 PROJECT: Long Project Name That
+                                                       Wraps To A Second Line
+        CENSUS CODE: 101 Single Family - Detatched CONTRACTOR: ZONING DISTRICT: R100
+      ST ADDRESS, CITY: 300 OLD RD, LILBURN          TENANT:
+          COMM/RES: Residential                        USE: Single Family House
