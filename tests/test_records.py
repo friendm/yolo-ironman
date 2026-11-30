@@ -47,6 +47,7 @@ def test_ingest_command_runs_default_sources_and_records_runs():
     assert [(r.source, r.since, r.created, r.error) for r in runs] == [
         ("alpharetta_arcgis", date(2026, 11, 20), 1, ""),
         ("atlanta_accela", date(2026, 11, 20), 1, ""),
+        ("dekalb_pdf", date(2026, 11, 20), 1, ""),
         ("gwinnett_accela", date(2026, 11, 20), 1, ""),
         ("gwinnett_pdf", date(2026, 11, 20), 1, ""),  # explicit --since wins over its 21-day lookback
         ("johnscreek_arcgis", date(2026, 11, 20), 1, ""),
@@ -67,7 +68,14 @@ def test_ingest_command_reports_a_failed_source_and_keeps_going():
         pytest.raises(CommandError, match="atlanta_accela"),
     ):
         call_command("ingest_permits", "--days", "1")
-    assert calls == ["atlanta_accela", "gwinnett_accela", "alpharetta_arcgis", "johnscreek_arcgis", "gwinnett_pdf"]
+    assert calls == [
+        "atlanta_accela",
+        "gwinnett_accela",
+        "alpharetta_arcgis",
+        "johnscreek_arcgis",
+        "gwinnett_pdf",
+        "dekalb_pdf",
+    ]
     assert IngestRun.objects.get(source="atlanta_accela").error == "RuntimeError: portal down"
     assert Permit.objects.filter(record_id="G-1").exists()
 
@@ -75,7 +83,7 @@ def test_ingest_command_reports_a_failed_source_and_keeps_going():
 def test_new_arcgis_sources_run_by_default():
     from records.management.commands.ingest_permits import DEFAULT_SOURCES
 
-    assert {"alpharetta_arcgis", "johnscreek_arcgis", "gwinnett_pdf"} <= set(DEFAULT_SOURCES)
+    assert {"alpharetta_arcgis", "johnscreek_arcgis", "gwinnett_pdf", "dekalb_pdf"} <= set(DEFAULT_SOURCES)
 
 
 def test_late_posted_sources_look_back_further():

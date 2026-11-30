@@ -9,7 +9,7 @@ from . import accela, arcgis, pdfreports
 from .accela import AccelaSource
 from .arcgis import ArcGISSource, FieldMap
 from .models import Permit
-from .pdfreports import WeeklyPdfSource
+from .pdfreports import PdfReportSource
 
 ATLANTA_ARCGIS = ArcGISSource(
     key="atlanta_arcgis",
@@ -122,7 +122,7 @@ JOHNSCREEK_ARCGIS = ArcGISSource(
 
 # Gwinnett's weekly "Building Permits Issued" PDFs: every building permit the county issued that week,
 # residential and commercial, with contractor, estimated cost and parcel. Posted about a week late.
-GWINNETT_PDF = WeeklyPdfSource(
+GWINNETT_PDF = PdfReportSource(
     key="gwinnett_pdf",
     jurisdiction="Gwinnett County (unincorporated)",
     index_url=(
@@ -130,9 +130,23 @@ GWINNETT_PDF = WeeklyPdfSource(
         "building-permits-issued/"
     ),
     link_pattern=r"/documents/d/gwinnett-county/[^\"]*permits-issued",
+    report_format="gwinnett",
 )
 
-SOURCES: dict[str, ArcGISSource | AccelaSource | WeeklyPdfSource] = {
+# DeKalb's monthly "Permits Issued" PDFs for unincorporated DeKalb: permit number, address, issue date,
+# structure and work type, square footage, declared value and contractor. Posted 4-6 weeks after the
+# month ends, so the ingest looks back 75 days. Owner names are dropped.
+DEKALB_PDF = PdfReportSource(
+    key="dekalb_pdf",
+    jurisdiction="DeKalb County (unincorporated)",
+    index_url="https://dekalbcountyga.gov/planning-and-sustainability/issued-building-permits",
+    link_pattern=r"/sites/default/files/[^\"]*[Pp]ermits%20[Ii]ssued[^\"]*\.pdf",
+    report_format="dekalb",
+    min_lookback_days=75,
+    newest_first=False,
+)
+
+SOURCES: dict[str, ArcGISSource | AccelaSource | PdfReportSource] = {
     s.key: s
     for s in (
         ATLANTA_ARCGIS,
@@ -142,15 +156,16 @@ SOURCES: dict[str, ArcGISSource | AccelaSource | WeeklyPdfSource] = {
         ALPHARETTA_ARCGIS,
         JOHNSCREEK_ARCGIS,
         GWINNETT_PDF,
+        DEKALB_PDF,
     )
 }
 
 
-Source = ArcGISSource | AccelaSource | WeeklyPdfSource
+Source = ArcGISSource | AccelaSource | PdfReportSource
 
 
 def kind(source: Source) -> str:
-    return {AccelaSource: "accela", ArcGISSource: "arcgis", WeeklyPdfSource: "pdf"}[type(source)]
+    return {AccelaSource: "accela", ArcGISSource: "arcgis", PdfReportSource: "pdf"}[type(source)]
 
 
 def fetch(source: Source, since: date | None, until: date | None, limit: int | None = None) -> Iterator[Permit]:

@@ -8,7 +8,7 @@ from .conftest import FakeResponse, FakeSession, fixture_text
 
 
 def parsed():
-    return pdfreports.parse_report(fixture_text("gwinnett_report.txt"))
+    return pdfreports.parse_gwinnett(fixture_text("gwinnett_report.txt"))
 
 
 def test_parse_report_period_and_records():
@@ -31,7 +31,7 @@ def test_wrapped_case_number_and_project_name():
 
 def test_to_permit_normalizes():
     _, _, records = parsed()
-    p = pdfreports.to_permit(GWINNETT_PDF, records[1], "https://example.test/r.pdf")
+    p = pdfreports.gwinnett_to_permit(GWINNETT_PDF, records[1], "https://example.test/r.pdf")
     assert p.record_id == "COMBLD2025-02616"
     assert p.record_type == "Alterations (Non-Res), Interior Finish"
     assert p.status_date == date(2026, 11, 18) and p.status == "Issued"
@@ -74,3 +74,22 @@ def test_fetch_reads_newest_first_and_stops_after_two_older_reports():
         permits = list(pdfreports.fetch(GWINNETT_PDF, date(2026, 11, 10), date(2026, 11, 18), session=session))  # type: ignore[arg-type]
     assert [p.record_id for p in permits] == ["BLD-A", "BLD-C"]  # BLD-B is after until; BLD-D.. before since
     assert len(session.calls) == 1 + 4  # index, then reports until two ended before since
+
+
+def test_parse_dekalb_report_drops_owner_and_joins_address():
+    from permits.sources import DEKALB_PDF
+
+    start, end, records = pdfreports.parse_dekalb(fixture_text("dekalb_report.txt"))
+    assert (start, end) == (date(2026, 9, 1), date(2026, 9, 30))
+    assert [r["APNO"] for r in records] == ["3100001", "3100002"]
+    assert records[0]["Site Property"] == "100 EXAMPLE CT, ATLANTA, GA 30329"
+    assert all("Owner" not in r for r in records)
+    assert "PRIVATE PERSON" not in str(records)
+
+    first = pdfreports.dekalb_to_permit(DEKALB_PDF, records[0], "https://example.test/sep.pdf")
+    assert first.record_type == "Triplex - Alteration to Existing Structure"
+    assert first.status_date == date(2026, 9, 21) and first.job_value == 15000.0
+    assert first.description == "Class: Residential; 450 sq ft; Contractor: EXAMPLE CONTRACTING INC"
+    second = pdfreports.dekalb_to_permit(DEKALB_PDF, records[1], "https://example.test/sep.pdf")
+    assert second.job_value == 82500.0  # falls back to the calculated value
+    assert second.name is None and second.description == "Class: Commercial; Contractor: TEST BUILD LLC"

@@ -10,6 +10,7 @@ JURISDICTIONS = [
     ("Gwinnett County (unincorporated)", "Gwinnett County (unincorporated)"),
     ("Alpharetta", "Alpharetta"),
     ("Johns Creek", "Johns Creek"),
+    ("DeKalb County (unincorporated)", "DeKalb County (unincorporated)"),
 ]
 
 

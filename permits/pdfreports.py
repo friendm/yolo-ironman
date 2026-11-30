@@ -1,9 +1,8 @@
-"""Scraper for permit reports a county posts as PDFs, one per week (Gwinnett's "Building Permits Issued").
+"""Scraper for "permits issued" reports a county posts as PDFs (Gwinnett weekly, DeKalb monthly).
 
-The index page links each week's PDF. A report starts "PERMITS ISSUED BETWEEN <start> AND <end>" and
-lists one block per permit, each opening with "CASE NUMBER ... ISSUED ON ... PROJECT: ...", then
-labelled fields in three columns. The text is split on those labels, which works however the columns
-are spaced.
+An index page links each period's PDF. Each report states its period and lists one block per permit
+in labelled columns. Lines are split on the report's own labels, which works however the columns are
+spaced. Each county's layout has its own parser below.
 """
 
 from __future__ import annotations
@@ -25,13 +24,16 @@ log = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
-class WeeklyPdfSource:
+class PdfReportSource:
     key: str
     jurisdiction: str
     index_url: str
-    link_pattern: str  # regex an <a href> must match to be a weekly report
-    # Reports are posted days after the week they cover, so always look back at least this far.
+    link_pattern: str  # regex an <a href> must match to be a report
+    report_format: str  # key into FORMATS: "gwinnett" or "dekalb"
+    # Reports are posted after the period they cover, so always look back at least this far.
     min_lookback_days: int = 21
+    # Whether the index lists the newest report first (the scan reads newest first either way).
+    newest_first: bool = True
 
 
 PERIOD = re.compile(r"PERMITS ISSUED BETWEEN\s+(\d{1,2}/\d{1,2}/\d{4})\s+AND\s+(\d{1,2}/\d{1,2}/\d{4})")
@@ -101,7 +103,7 @@ def report_text(pdf_bytes: bytes) -> str:
         return "\n".join(page.extract_text(layout=True) or "" for page in pdf.pages)
 
 
-def parse_report(text: str) -> tuple[date | None, date | None, list[dict[str, str]]]:
+def parse_gwinnett(text: str) -> tuple[date | None, date | None, list[dict[str, str]]]:
     """Return the report's period and one dict of fields per permit."""
     period = PERIOD.search(text)
     start, end = (_date(period.group(1)), _date(period.group(2))) if period else (None, None)
@@ -147,7 +149,7 @@ def parse_report(text: str) -> tuple[date | None, date | None, list[dict[str, st
     return start, end, records
 
 
-def to_permit(source: WeeklyPdfSource, rec: dict[str, str], url: str) -> Permit:
+def gwinnett_to_permit(source: PdfReportSource, rec: dict[str, str], url: str) -> Permit:
     census = rec.get("CENSUS CODE", "")
     record_type = re.sub(r"^\S+\s+", "", census).strip() if re.match(r"^\S+\s", census) else census
     comm_res = rec.get("COMM/RES")
@@ -172,7 +174,106 @@ def to_permit(source: WeeklyPdfSource, rec: dict[str, str], url: str) -> Permit:
     )
 
 
-def report_links(source: WeeklyPdfSource, html: str) -> list[str]:
+# DeKalb: "Date Range Between 9/1/2026 And 9/30/2026", then blocks starting "APNO:".
+DK_PERIOD = re.compile(r"Date Range Between\s+(\d{1,2}/\d{1,2}/\d{4})\s+And\s+(\d{1,2}/\d{1,2}/\d{4})")
+DK_LABELS = [
+    "APNO:",
+    "Site Property:",
+    "Issue Date:",
+    "Subdivision:",
+    "Sq. Ft:",
+    "Structure Type:",
+    "Landlot District:",
+    "Work Type:",
+    "Declared Value:",
+    "Property Type:",
+    "Calculated Value:",
+    "Owner:",
+    "Contractor:",
+    "AP Type:",
+    "Type of residence:",
+]
+DK_LABEL_RE = re.compile("|".join(re.escape(label) for label in DK_LABELS))
+DK_NOISE = re.compile(r"Print Date:|Page \d+ of \d+|Department of Planning|^Permits Issued$|Date Range Between")
+# Owners are often private individuals; their names and mailing addresses aren't kept.
+DK_DROP = {"Owner"}
+
+
+def parse_dekalb(text: str) -> tuple[date | None, date | None, list[dict[str, str]]]:
+    period = DK_PERIOD.search(text)
+    start, end = (_date(period.group(1)), _date(period.group(2))) if period else (None, None)
+    records: list[dict[str, str]] = []
+    current: dict[str, str] | None = None
+    ap_type = ""
+    after_site = False  # the line after "Site Property:" holds the city, state and ZIP
+    for raw_line in text.splitlines():
+        line = raw_line.strip()
+        if not line or DK_NOISE.search(line):
+            continue
+        matches = list(DK_LABEL_RE.finditer(line))
+        if not matches:
+            if current is not None and after_site:
+                current["Site Property"] = f"{current.get('Site Property', '')}, {line.rstrip('-').strip()}".strip(", ")
+            after_site = False
+            continue
+        after_site = False
+        for i, m in enumerate(matches):
+            label = m.group(0).rstrip(":")
+            value = line[m.end() : matches[i + 1].start() if i + 1 < len(matches) else len(line)].strip()
+            if label == "AP Type":
+                ap_type = value
+                continue
+            if label == "APNO":
+                current = {"APNO": value, "AP Type": ap_type}
+                records.append(current)
+                continue
+            if current is None or label in DK_DROP or not value or current.get(label):
+                continue
+            current[label] = value
+            if label == "Site Property":
+                after_site = True
+    return start, end, records
+
+
+def dekalb_to_permit(source: PdfReportSource, rec: dict[str, str], url: str) -> Permit:
+    work = rec.get("Work Type")
+    structure = rec.get("Structure Type")
+    record_type = " - ".join(v for v in (structure, work) if v) or None
+    declared = _money(rec.get("Declared Value"))
+    calculated = _money(rec.get("Calculated Value"))
+    sqft = rec.get("Sq. Ft")
+    description = "; ".join(
+        v
+        for v in (
+            rec.get("Property Type") and f"Class: {rec['Property Type']}",
+            sqft and sqft != "0" and f"{sqft} sq ft",
+            rec.get("Contractor") and f"Contractor: {rec['Contractor']}",
+        )
+        if v
+    )
+    return Permit(
+        source=source.key,
+        jurisdiction=source.jurisdiction,
+        record_id=rec["APNO"],
+        record_type=record_type,
+        status="Issued",
+        status_date=_date(rec.get("Issue Date")),
+        address=rec.get("Site Property") or None,
+        name=rec.get("Subdivision") or None,
+        description=description or None,
+        job_value=declared or calculated or None,
+        url=url,
+        raw=rec,
+    )
+
+
+FORMATS = {
+    "gwinnett": (parse_gwinnett, gwinnett_to_permit),
+    "dekalb": (parse_dekalb, dekalb_to_permit),
+}
+
+
+def report_links(source: PdfReportSource, html: str) -> list[str]:
     seen: dict[str, None] = {}
     for href in re.findall(r'href="([^"]+)"', html):
         href = href.replace("&amp;", "&")
@@ -183,7 +284,7 @@ def report_links(source: WeeklyPdfSource, html: str) -> list[str]:
 
 
 def fetch(
-    source: WeeklyPdfSource,
+    source: PdfReportSource,
     since: date,
     until: date,
     session: PoliteSession | None = None,
@@ -192,18 +293,21 @@ def fetch(
     """Yield permits issued in [since, until] from every linked report whose period overlaps it.
 
     Link names follow no fixed pattern, so each report is downloaded and its period read from the text.
-    The index lists reports newest first, so the scan stops after two reports that end before `since`."""
+    Reports are read newest first, and the scan stops after two that end before `since`."""
+    parse, to_permit = FORMATS[source.report_format]
     session = session or PoliteSession(delay=1.0)
     resp = session.get(source.index_url)
     resp.raise_for_status()
     links = report_links(source, resp.text)
+    if not source.newest_first:
+        links.reverse()
     log.info("%s: %d report links", source.key, len(links))
     count = 0
     older = 0
     for url in links:
         pdf = session.get(url)
         pdf.raise_for_status()
-        start, end, records = parse_report(report_text(pdf.content))
+        start, end, records = parse(report_text(pdf.content))
         log.info("%s: %s covers %s..%s, %d permits", source.key, url.rsplit("/", 1)[-1], start, end, len(records))
         if end and end < since:
             older += 1
