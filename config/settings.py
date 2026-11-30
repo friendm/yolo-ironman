@@ -183,7 +183,8 @@ PRICE_DISPLAY = os.environ.get("PRICE_DISPLAY", "$49/month")
 # Building search also returns licenses, tree cases, complaints and the like.
 DIGEST_EXCLUDE_TYPE_WORDS = env_list(
     "DIGEST_EXCLUDE_TYPE_WORDS",
-    "License,Arborist,Open Record Request,Zoning Verification,Complaint,Impact Fees,Garage Sale",
+    "License,Arborist,Open Record Request,Zoning Verification,Complaint,Impact Fees,Garage Sale,"
+    "Traffic Control,Noise,Transportation Permit",
 )
 # Accela "TMP" records are applications started online but not yet submitted; they usually come
 # back under a permanent number, so they are left out unless this is on.

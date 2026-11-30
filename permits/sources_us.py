@@ -9,7 +9,9 @@ from __future__ import annotations
 from .accela import AccelaSource
 from .arcgis import ArcGISSource, FieldMap
 from .ckan import CkanSource
+from .csvfile import CsvSource
 from .socrata import SocrataSource
+from .xlsxreports import XlsxReportSource
 
 SOCRATA_SOURCES = (
     SocrataSource(
@@ -428,6 +430,70 @@ SOCRATA_SOURCES = (
 
 _AGO = "arcgis/rest/services"
 
+
+def _cambridge(key: str, dataset: str, kind: str, cost: str, description: tuple[str, ...], name: tuple[str, ...]):
+    return SocrataSource(
+        key=key,
+        jurisdiction="City of Cambridge, MA",
+        domain="data.cambridgema.gov",
+        dataset=dataset,
+        date_field="issue_date",
+        record_type=kind,
+        fields=FieldMap(
+            record_id="id",
+            record_type="permit_type",
+            status="status",
+            opened_date="applicant_submit_date",
+            status_date="issue_date",
+            address="full_address",
+            name=name,
+            description=("isd_approved_description", *description),
+            job_value=cost,
+            parcel="mbl",
+            latitude="latitude",
+            longitude="longitude",
+        ),
+    )
+
+
+# Cambridge publishes each permit kind as its own dataset (45 of them, refreshed daily). These are the
+# building ones; trade, street-occupancy and license datasets are left out.
+SOCRATA_SOURCES = (
+    *SOCRATA_SOURCES,
+    _cambridge(
+        "cambridge_newconstruction_socrata",
+        "9qm7-wbdc",
+        "Building: New Construction",
+        "total_cost_of_construction",
+        ("description_of_work",),
+        ("licensed_name", "architect_firm"),
+    ),
+    _cambridge(
+        "cambridge_alteration_socrata",
+        "qu2z-8suj",
+        "Building: Addition/Alteration",
+        "total_cost",
+        ("detailed_description_of_work",),
+        ("firm_name", "licensed_name"),
+    ),
+    _cambridge(
+        "cambridge_shortform_socrata",
+        "ex75-8iwq",
+        "Building: Short Form",
+        "total_cost_of_construction",
+        ("description_of_work",),
+        ("licensed_firm_name", "licensed_name"),
+    ),
+    _cambridge(
+        "cambridge_demolition_socrata",
+        "kcfi-ackv",
+        "Demolition",
+        "demolition_cost",
+        ("description", "demolition_description"),
+        ("dba",),
+    ),
+)
+
 ARCGIS_SOURCES = (
     ArcGISSource(
         key="philadelphia_arcgis",
@@ -633,6 +699,91 @@ ARCGIS_SOURCES = (
         ),
     ),
     ArcGISSource(
+        key="miami_arcgis",
+        jurisdiction="City of Miami, FL",
+        # "Building Permits Since 2014", refreshed daily from the city's permitting system.
+        layer_url=f"https://services1.arcgis.com/CvuPhqcTQpZPT9qY/{_AGO}/Building_Permits_Since_2014/FeatureServer/0",
+        date_field="IssuedDate",
+        order_field="ObjectId",
+        fields=FieldMap(
+            record_id="PermitNumber",
+            record_type=("ScopeofWork", "PropertyType"),
+            status="BuildingPermitStatusDescription",
+            opened_date="PlanCreatedDate",
+            status_date="IssuedDate",
+            address="DeliveryAddress",
+            name="CompanyName",
+            description="WorkItems",
+            job_value="TotalCost",
+            latitude="Latitude",
+            longitude="Longitude",
+        ),
+    ),
+    ArcGISSource(
+        key="overlandpark_arcgis",
+        jurisdiction="City of Overland Park, KS",
+        # "Building Permit Report", the city's EnerGov permits, refreshed daily (Kansas City metro).
+        layer_url=f"https://services1.arcgis.com/YQsWDBr0DjMtoTQo/{_AGO}/Building_Permits/FeatureServer/0",
+        date_field="IssueDate",
+        order_field="OBJECTID",
+        address_parts=("MainAddressLine1", "MainAddressLine2"),
+        fields=FieldMap(
+            record_id="CaseNumber",
+            record_type=("WorkClass", "PermitType"),
+            status="PermitStatus",
+            opened_date="ApplyDate",
+            status_date="IssueDate",
+            description="Description",
+            job_value="Valuation",
+            parcel="MainParcelNumber",
+            url="More_Info",
+        ),
+    ),
+    ArcGISSource(
+        key="hillsborough_arcgis",
+        jurisdiction="Hillsborough County (unincorporated), FL",
+        # Issued permits from the county's Accela dashboard layer, refreshed daily.
+        layer_url=(
+            f"https://services.arcgis.com/apTfC6SUmnNfnxuF/{_AGO}/AccelaDashBoard_MapService20211019/FeatureServer/4"
+        ),
+        date_field="ISSUED_DATE",
+        order_field="OBJECTID",
+        min_lookback_days=30,  # rebuilt every week or two
+        address_parts=("ADDRESS", "CITY"),
+        fields=FieldMap(
+            record_id="PERMIT__",
+            record_type="TYPE",
+            status="STATUS",
+            status_date="ISSUED_DATE",
+            description="DESCRIPTION",
+            job_value="Value",
+            parcel="FOLIO",
+        ),
+    ),
+    ArcGISSource(
+        key="hartford_arcgis",
+        jurisdiction="City of Hartford, CT",
+        # "Building Permits 20200101 to Current", the city's Accela permits; refreshed about monthly.
+        layer_url=(
+            "https://utility.arcgis.com/usrsvcs/servers/d595ae995fb049d3ac54919ebf24b1ac/rest/services/"
+            "HartfordOpenDataTables/FeatureServer/0"
+        ),
+        date_field="DateIssued",
+        order_field="OBJECTID",
+        min_lookback_days=45,
+        fields=FieldMap(
+            record_id="RECORD_ID",
+            record_type=("B1_APP_TYPE_ALIAS", "RECORD_TYPE_TYPE"),
+            status="RECORD_STATUS",
+            opened_date="DATE_OPENED",
+            status_date="DateIssued",
+            address="PROPERTY_ADDRESS",
+            description="DESCRIPTION",
+            job_value="Total_Construction_Cost",
+            parcel="PARCEL_ID",
+        ),
+    ),
+    ArcGISSource(
         key="cleveland_arcgis",
         jurisdiction="City of Cleveland, OH",
         layer_url=f"https://services3.arcgis.com/dty2kHktVXHrqO8i/{_AGO}/Building_Permits/FeatureServer/0",
@@ -669,6 +820,26 @@ ARCGIS_SOURCES = (
             address="FullStreetAddress",
             description="PermitDescription",
             parcel="APNDash",
+        ),
+    ),
+    ArcGISSource(
+        key="mecklenburg_arcgis",
+        jurisdiction="Mecklenburg County (incl. Charlotte), NC",
+        # County Code Enforcement (LUESA) permits for Charlotte and the county towns. Partial: only work that
+        # needs a certificate of occupancy (new buildings, major alterations), about 100 a month.
+        layer_url="https://meckgis.mecklenburgcountync.gov/server/rest/services/BuildingPermits/FeatureServer/0",
+        date_field="issuedate",
+        order_field="objectid",
+        fields=FieldMap(
+            record_id="permitnum",
+            record_type=("permittype", "prmtfeetype"),
+            status="permitstat",
+            status_date="issuedate",
+            address="projadd",
+            name="projname",
+            description=("workdesc", "worktype", "usdcdesc"),
+            job_value="bldgcost",
+            parcel="parcelnum",
         ),
     ),
     ArcGISSource(
@@ -821,5 +992,73 @@ CKAN_SOURCES = (
             job_value="PERMITVALUATION",
             parcel="ASSESSORS_PARCEL_NUMBER",
         ),
+    ),
+)
+
+
+CSV_SOURCES = (
+    CsvSource(
+        key="stlouis_csv",
+        jurisdiction="City of St. Louis, MO",
+        # The city's "Building Permits in the Last 30 Days" export. It has no permit number, so the id is a
+        # hash of address, application date, issue date and description.
+        url_template=(
+            "https://www.stlouis-mo.gov/customcf/endpoints/building-permits/building-permits-30-days-export.cfm"
+            "?permitType=all&dataType=csv"
+        ),
+        date_field="ISSUEDATE",
+        date_text_format="%Y-%m-%d %H:%M:%S.%f",
+        id_parts=("ADDRESS", "APPLICATIONDATE", "ISSUEDATE", "APPLICATIONDESCRIPTION"),
+        id_prefix="STL-",
+        fields=FieldMap(
+            record_id="ADDRESS",
+            record_type="PROJECTTYPE",
+            opened_date="APPLICATIONDATE",
+            status_date="ISSUEDATE",
+            address="ADDRESS",
+            description="APPLICATIONDESCRIPTION",
+            job_value="ESTPROJECTCOST",
+        ),
+    ),
+    CsvSource(
+        key="sandiego_csv",
+        jurisdiction="City of San Diego, CA",
+        # Development Services "approvals issued" files, one per year, refreshed daily.
+        url_template="https://seshat.datasd.org/development_permits/approvals_issued_{year}_datasd.csv",
+        date_field="APPROVAL_ISSUE_DATE",
+        fields=FieldMap(
+            record_id="APPROVAL_ID",
+            record_type="APPROVAL_TYPE",
+            status="APPROVAL_STATUS",
+            opened_date="APPROVAL_CREATE_DATE",
+            status_date="APPROVAL_ISSUE_DATE",
+            address="GIS_ADDRESS",
+            name=("PROJECT_TITLE", "APPROVAL_PERMIT_HOLDER"),
+            description=("APPROVAL_SCOPE", "PROJECT_SCOPE"),
+            job_value="APPROVAL_VALUATION",
+            parcel="GIS_APN",
+            latitude="GIS_LATITUDE",
+            longitude="GIS_LONGITUDE",
+        ),
+    ),
+)
+
+XLSX_SOURCES = (
+    # Houston Permitting Center's weekly "Sold Permits" eReports: every building, demolition and
+    # occupancy permit sold that week, with project number, address and scope. Posted a few days late.
+    XlsxReportSource(
+        key="houston_xlsx",
+        jurisdiction="City of Houston, TX",
+        index_url="https://www.houstonpermittingcenter.org/sold-permits-search",
+        header_first="Zip Code",
+        columns={
+            "Zip Code": "zip",
+            "Permit Date": "status_date",
+            "Permit Type": "record_type",
+            "Project No": "record_id",
+            "Address": "address",
+            "Comments": "description",
+        },
+        city_state="HOUSTON, TX",
     ),
 )

@@ -5,13 +5,15 @@ from __future__ import annotations
 from collections.abc import Iterator
 from datetime import date
 
-from . import accela, arcgis, ckan, pdfreports, socrata
+from . import accela, arcgis, ckan, csvfile, pdfreports, socrata, xlsxreports
 from .accela import AccelaSource
 from .arcgis import ArcGISSource, FieldMap
 from .ckan import CkanSource
+from .csvfile import CsvSource
 from .models import Permit
 from .pdfreports import PdfReportSource
 from .socrata import SocrataSource
+from .xlsxreports import XlsxReportSource
 
 ATLANTA_ARCGIS = ArcGISSource(
     key="atlanta_arcgis",
@@ -166,9 +168,11 @@ SOURCES: dict[str, ArcGISSource | AccelaSource | PdfReportSource | SocrataSource
 from .sources_us import ACCELA_SOURCES as _US_ACCELA  # noqa: E402
 from .sources_us import ARCGIS_SOURCES as _US_ARCGIS  # noqa: E402
 from .sources_us import CKAN_SOURCES as _US_CKAN  # noqa: E402
+from .sources_us import CSV_SOURCES as _US_CSV  # noqa: E402
 from .sources_us import SOCRATA_SOURCES as _US_SOCRATA  # noqa: E402
+from .sources_us import XLSX_SOURCES as _US_XLSX  # noqa: E402
 
-for _s in (*_US_SOCRATA, *_US_ARCGIS, *_US_ACCELA, *_US_CKAN):
+for _s in (*_US_SOCRATA, *_US_ARCGIS, *_US_ACCELA, *_US_CKAN, *_US_CSV, *_US_XLSX):
     assert _s.key not in SOURCES, _s.key
     SOURCES[_s.key] = _s
 
@@ -182,16 +186,18 @@ def daily_sources() -> list[str]:
 
 
 def state_of(jurisdiction: str) -> str:
-    """'City of Tampa, FL' -> 'FL'."""
-    return jurisdiction.rsplit(",", 1)[-1].strip() if "," in jurisdiction else ""
+    """'City of Tampa, FL' -> 'FL'; a bare 'MD' (a regional source's default) -> 'MD'."""
+    if "," in jurisdiction:
+        return jurisdiction.rsplit(",", 1)[-1].strip()
+    return jurisdiction if len(jurisdiction) == 2 and jurisdiction.isupper() else ""
 
 
-Source = ArcGISSource | AccelaSource | PdfReportSource | SocrataSource | CkanSource
+Source = ArcGISSource | AccelaSource | PdfReportSource | SocrataSource | CkanSource | CsvSource | XlsxReportSource
 
 
 def kind(source: Source) -> str:
     kinds = {AccelaSource: "accela", ArcGISSource: "arcgis", PdfReportSource: "pdf", SocrataSource: "socrata"}
-    return {**kinds, CkanSource: "ckan"}[type(source)]
+    return {**kinds, CkanSource: "ckan", CsvSource: "csv", XlsxReportSource: "xlsx"}[type(source)]
 
 
 def fetch(source: Source, since: date | None, until: date | None, limit: int | None = None) -> Iterator[Permit]:
@@ -206,4 +212,8 @@ def fetch(source: Source, since: date | None, until: date | None, limit: int | N
         return accela.fetch(source, since, until, limit=limit)
     if isinstance(source, CkanSource):
         return ckan.fetch(source, since, until, limit=limit)
+    if isinstance(source, CsvSource):
+        return csvfile.fetch(source, since, until, limit=limit)
+    if isinstance(source, XlsxReportSource):
+        return xlsxreports.fetch(source, since, until, limit=limit)
     return pdfreports.fetch(source, since, until, limit=limit)
