@@ -430,6 +430,70 @@ SOCRATA_SOURCES = (
 
 _AGO = "arcgis/rest/services"
 
+
+def _cambridge(key: str, dataset: str, kind: str, cost: str, description: tuple[str, ...], name: tuple[str, ...]):
+    return SocrataSource(
+        key=key,
+        jurisdiction="City of Cambridge, MA",
+        domain="data.cambridgema.gov",
+        dataset=dataset,
+        date_field="issue_date",
+        record_type=kind,
+        fields=FieldMap(
+            record_id="id",
+            record_type="permit_type",
+            status="status",
+            opened_date="applicant_submit_date",
+            status_date="issue_date",
+            address="full_address",
+            name=name,
+            description=("isd_approved_description", *description),
+            job_value=cost,
+            parcel="mbl",
+            latitude="latitude",
+            longitude="longitude",
+        ),
+    )
+
+
+# Cambridge publishes each permit kind as its own dataset (45 of them, refreshed daily). These are the
+# building ones; trade, street-occupancy and license datasets are left out.
+SOCRATA_SOURCES = (
+    *SOCRATA_SOURCES,
+    _cambridge(
+        "cambridge_newconstruction_socrata",
+        "9qm7-wbdc",
+        "Building: New Construction",
+        "total_cost_of_construction",
+        ("description_of_work",),
+        ("licensed_name", "architect_firm"),
+    ),
+    _cambridge(
+        "cambridge_alteration_socrata",
+        "qu2z-8suj",
+        "Building: Addition/Alteration",
+        "total_cost",
+        ("detailed_description_of_work",),
+        ("firm_name", "licensed_name"),
+    ),
+    _cambridge(
+        "cambridge_shortform_socrata",
+        "ex75-8iwq",
+        "Building: Short Form",
+        "total_cost_of_construction",
+        ("description_of_work",),
+        ("licensed_firm_name", "licensed_name"),
+    ),
+    _cambridge(
+        "cambridge_demolition_socrata",
+        "kcfi-ackv",
+        "Demolition",
+        "demolition_cost",
+        ("description", "demolition_description"),
+        ("dba",),
+    ),
+)
+
 ARCGIS_SOURCES = (
     ArcGISSource(
         key="philadelphia_arcgis",

@@ -36,6 +36,8 @@ class SocrataSource:
     page_size: int = 5000
     # Datasets that run behind are always fetched at least this far back by the daily ingest.
     min_lookback_days: int = 0
+    # For datasets that each hold one kind of permit: the type to use when a row has none.
+    record_type: str | None = None
 
     @property
     def resource_url(self) -> str:
@@ -94,7 +96,7 @@ def to_permit(source: SocrataSource, row: dict[str, Any]) -> Permit | None:
         source=source.key,
         jurisdiction=source.jurisdiction,
         record_id=record_id,
-        record_type=_str(_value(row, f.record_type)),
+        record_type=_str(_value(row, f.record_type)) or source.record_type,
         status=_str(_value(row, f.status)),
         opened_date=_date(_value(row, f.opened_date), source.date_text_format),
         status_date=_date(_value(row, f.status_date), source.date_text_format),

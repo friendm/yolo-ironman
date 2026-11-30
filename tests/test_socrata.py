@@ -79,3 +79,19 @@ def test_soda_error_payload_raises():
     session = FakeSession([FakeResponse(payload={"error": True, "message": "bad column"})])
     with pytest.raises(RuntimeError, match="bad column"):
         list(socrata.fetch(SRC, session=session))  # type: ignore[arg-type]
+
+
+def test_single_kind_datasets_fall_back_to_their_type():
+    from permits import socrata
+    from permits.sources import SOURCES
+
+    demo = SOURCES["cambridge_demolition_socrata"]
+    row = {"id": "140847", "issue_date": "2026-11-20T00:00:00.000", "description": "Demo rear bump out", "dba": "Acme"}
+    p = socrata.to_permit(demo, row)
+    assert (p.record_type, p.description, p.name, p.jurisdiction) == (
+        "Demolition",
+        "Demo rear bump out",
+        "Acme",
+        "City of Cambridge, MA",
+    )
+    assert socrata.to_permit(demo, {**row, "permit_type": "Demolition: Partial"}).record_type == "Demolition: Partial"
