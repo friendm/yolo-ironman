@@ -25,7 +25,7 @@ web
 | --- | --- |
 | `accounts` | `User`, signs in by email; sign-up, login, password reset |
 | `billing` | `Subscription` (Stripe customer, subscription status); Checkout, billing portal, webhook |
-| `records` | `Permit`, merged across sources by (jurisdiction, record number); `IngestRun` log; `ingest_permits` |
+| `records` | `Permit`, merged across sources by (jurisdiction, record number), so Gwinnett's Accela and PDF copies of a permit become one; `IngestRun` log; `ingest_permits` |
 | `digests` | `DigestPreference` (areas, keywords, daily/weekly, on/off); `send_digests`; unsubscribe |
 
 Only subscribers whose Stripe status is `active` or `trialing` get digests.
@@ -44,6 +44,23 @@ impact fees) and Accela "TMP" draft applications. Both are configurable: `DIGEST
 | `gwinnett_accela` | Gwinnett County (unincorporated) | Accela search by commercial permit type, newest first, until past the start date | Working, current. Runs daily. No address in results |
 | `atlanta_arcgis` | City of Atlanta | ArcGIS REST query of `Building_Permit_latest` | Working, **historical only** (2022-09-20 to 2026-01-29; the layer stopped updating) |
 | `cobb_accela` | Cobb County (unincorporated) | Accela | **Blocked**: requires signing in to search |
+| `alpharetta_arcgis` | Alpharetta | The city's open-data ArcGIS layers (Commercial, Residential, Land Disturbance permits) | Working, issued permits, rebuilt daily. Runs daily |
+| `johnscreek_arcgis` | Johns Creek | "Building Permits Issued" layer on ArcGIS Online | Working, issue dates only, updated daily. Runs daily |
+| `gwinnett_pdf` | Gwinnett County (unincorporated) | Weekly "Building Permits Issued" PDFs | Working, about a week late, with contractor and cost. Runs daily, looking back 21 days |
+| `dekalb_pdf` | DeKalb County (unincorporated) | Monthly "Permits Issued" PDFs | Working, 4–6 weeks late, with contractor and value. Runs daily, looking back 75 days. Owner names dropped |
+
+**Checked and blocked** (details in the sheet's Notes): Sandy Springs and Smyrna (OpenGov, public search
+switched off), Brookhaven (Cityworks, login), Roswell (Tyler-hosted EnerGov, firewall rejects scrapers),
+Marietta and South Fulton (SagesGov, CAPTCHA), Dunwoody and Decatur (city sites refuse cloud networks),
+Mableton (Cloudpermit, login), Fulton County (no online records). Shovels (an aggregator API) needs an API key.
+
+### PDF reports
+
+`permits/pdfreports.py` downloads each report linked from the county's index page, reads its period
+from the text, and keeps the permits issued in the requested window. Lines are split on the report's
+own labels ("CONTRACTOR:", "ESTIMATED COST:" ...), so it doesn't depend on column spacing. Each county
+layout has its own parser (`FORMATS`). Reports are read newest first, and the scan stops after two that
+end before the window.
 
 ## Security
 
