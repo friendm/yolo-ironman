@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Metro Atlanta building permit scrapers and the subscriber portal that emails them"
 requires-python = ">=3.11"
 dependencies = [
-  "requests>=2.32", "beautifulsoup4>=4.12", "lxml>=5.0", "pdfplumber>=0.11",
+  "requests>=2.32", "beautifulsoup4>=4.12", "lxml>=5.0", "pdfplumber>=0.11", "openpyxl>=3.1",
   "django>=5.2,<6", "stripe>=11", "dj-database-url>=2.2", "psycopg[binary]>=3.2", "whitenoise>=6.7", "gunicorn>=23",
   "django-axes>=7", "django-otp>=1.5",
 ]

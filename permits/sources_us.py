@@ -11,6 +11,7 @@ from .arcgis import ArcGISSource, FieldMap
 from .ckan import CkanSource
 from .csvfile import CsvSource
 from .socrata import SocrataSource
+from .xlsxreports import XlsxReportSource
 
 SOCRATA_SOURCES = (
     SocrataSource(
@@ -890,5 +891,25 @@ CSV_SOURCES = (
             latitude="GIS_LATITUDE",
             longitude="GIS_LONGITUDE",
         ),
+    ),
+)
+
+XLSX_SOURCES = (
+    # Houston Permitting Center's weekly "Sold Permits" eReports: every building, demolition and
+    # occupancy permit sold that week, with project number, address and scope. Posted a few days late.
+    XlsxReportSource(
+        key="houston_xlsx",
+        jurisdiction="City of Houston, TX",
+        index_url="https://www.houstonpermittingcenter.org/sold-permits-search",
+        header_first="Zip Code",
+        columns={
+            "Zip Code": "zip",
+            "Permit Date": "status_date",
+            "Permit Type": "record_type",
+            "Project No": "record_id",
+            "Address": "address",
+            "Comments": "description",
+        },
+        city_state="HOUSTON, TX",
     ),
 )

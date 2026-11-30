@@ -10,14 +10,15 @@ FIXTURES = Path(__file__).parent / "fixtures"
 
 
 class FakeResponse:
-    def __init__(self, text: str = "", status_code: int = 200, payload: Any = None):
+    def __init__(self, text: str = "", status_code: int = 200, payload: Any = None, content: bytes | None = None):
         self.text = text
         self.status_code = status_code
         self._payload = payload
+        self._content = content
 
     @property
     def content(self) -> bytes:
-        return self.text.encode()
+        return self._content if self._content is not None else self.text.encode()
 
     def json(self) -> Any:
         return self._payload if self._payload is not None else json.loads(self.text)

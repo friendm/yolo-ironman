@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 from datetime import date
 
-from . import accela, arcgis, ckan, csvfile, pdfreports, socrata
+from . import accela, arcgis, ckan, csvfile, pdfreports, socrata, xlsxreports
 from .accela import AccelaSource
 from .arcgis import ArcGISSource, FieldMap
 from .ckan import CkanSource
@@ -13,6 +13,7 @@ from .csvfile import CsvSource
 from .models import Permit
 from .pdfreports import PdfReportSource
 from .socrata import SocrataSource
+from .xlsxreports import XlsxReportSource
 
 ATLANTA_ARCGIS = ArcGISSource(
     key="atlanta_arcgis",
@@ -169,8 +170,9 @@ from .sources_us import ARCGIS_SOURCES as _US_ARCGIS  # noqa: E402
 from .sources_us import CKAN_SOURCES as _US_CKAN  # noqa: E402
 from .sources_us import CSV_SOURCES as _US_CSV  # noqa: E402
 from .sources_us import SOCRATA_SOURCES as _US_SOCRATA  # noqa: E402
+from .sources_us import XLSX_SOURCES as _US_XLSX  # noqa: E402
 
-for _s in (*_US_SOCRATA, *_US_ARCGIS, *_US_ACCELA, *_US_CKAN, *_US_CSV):
+for _s in (*_US_SOCRATA, *_US_ARCGIS, *_US_ACCELA, *_US_CKAN, *_US_CSV, *_US_XLSX):
     assert _s.key not in SOURCES, _s.key
     SOURCES[_s.key] = _s
 
@@ -188,12 +190,12 @@ def state_of(jurisdiction: str) -> str:
     return jurisdiction.rsplit(",", 1)[-1].strip() if "," in jurisdiction else ""
 
 
-Source = ArcGISSource | AccelaSource | PdfReportSource | SocrataSource | CkanSource | CsvSource
+Source = ArcGISSource | AccelaSource | PdfReportSource | SocrataSource | CkanSource | CsvSource | XlsxReportSource
 
 
 def kind(source: Source) -> str:
     kinds = {AccelaSource: "accela", ArcGISSource: "arcgis", PdfReportSource: "pdf", SocrataSource: "socrata"}
-    return {**kinds, CkanSource: "ckan", CsvSource: "csv"}[type(source)]
+    return {**kinds, CkanSource: "ckan", CsvSource: "csv", XlsxReportSource: "xlsx"}[type(source)]
 
 
 def fetch(source: Source, since: date | None, until: date | None, limit: int | None = None) -> Iterator[Permit]:
@@ -210,4 +212,6 @@ def fetch(source: Source, since: date | None, until: date | None, limit: int | N
         return ckan.fetch(source, since, until, limit=limit)
     if isinstance(source, CsvSource):
         return csvfile.fetch(source, since, until, limit=limit)
+    if isinstance(source, XlsxReportSource):
+        return xlsxreports.fetch(source, since, until, limit=limit)
     return pdfreports.fetch(source, since, until, limit=limit)
