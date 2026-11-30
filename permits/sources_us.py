@@ -673,6 +673,26 @@ ARCGIS_SOURCES = (
         ),
     ),
     ArcGISSource(
+        key="mecklenburg_arcgis",
+        jurisdiction="Mecklenburg County (incl. Charlotte), NC",
+        # County Code Enforcement (LUESA) permits for Charlotte and the county towns. Partial: only work that
+        # needs a certificate of occupancy (new buildings, major alterations), about 100 a month.
+        layer_url="https://meckgis.mecklenburgcountync.gov/server/rest/services/BuildingPermits/FeatureServer/0",
+        date_field="issuedate",
+        order_field="objectid",
+        fields=FieldMap(
+            record_id="permitnum",
+            record_type=("permittype", "prmtfeetype"),
+            status="permitstat",
+            status_date="issuedate",
+            address="projadd",
+            name="projname",
+            description=("workdesc", "worktype", "usdcdesc"),
+            job_value="bldgcost",
+            parcel="parcelnum",
+        ),
+    ),
+    ArcGISSource(
         key="sacramento_arcgis",
         jurisdiction="City of Sacramento, CA",
         # Issued permits for the current year, published monthly; Status_Date is text like 01/01/2026.
