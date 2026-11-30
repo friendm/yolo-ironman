@@ -699,6 +699,68 @@ ARCGIS_SOURCES = (
         ),
     ),
     ArcGISSource(
+        key="miami_arcgis",
+        jurisdiction="City of Miami, FL",
+        # "Building Permits Since 2014", refreshed daily from the city's permitting system.
+        layer_url=f"https://services1.arcgis.com/CvuPhqcTQpZPT9qY/{_AGO}/Building_Permits_Since_2014/FeatureServer/0",
+        date_field="IssuedDate",
+        order_field="ObjectId",
+        fields=FieldMap(
+            record_id="PermitNumber",
+            record_type=("ScopeofWork", "PropertyType"),
+            status="BuildingPermitStatusDescription",
+            opened_date="PlanCreatedDate",
+            status_date="IssuedDate",
+            address="DeliveryAddress",
+            name="CompanyName",
+            description="WorkItems",
+            job_value="TotalCost",
+            latitude="Latitude",
+            longitude="Longitude",
+        ),
+    ),
+    ArcGISSource(
+        key="overlandpark_arcgis",
+        jurisdiction="City of Overland Park, KS",
+        # "Building Permit Report", the city's EnerGov permits, refreshed daily (Kansas City metro).
+        layer_url=f"https://services1.arcgis.com/YQsWDBr0DjMtoTQo/{_AGO}/Building_Permits/FeatureServer/0",
+        date_field="IssueDate",
+        order_field="OBJECTID",
+        address_parts=("MainAddressLine1", "MainAddressLine2"),
+        fields=FieldMap(
+            record_id="CaseNumber",
+            record_type=("WorkClass", "PermitType"),
+            status="PermitStatus",
+            opened_date="ApplyDate",
+            status_date="IssueDate",
+            description="Description",
+            job_value="Valuation",
+            parcel="MainParcelNumber",
+            url="More_Info",
+        ),
+    ),
+    ArcGISSource(
+        key="hillsborough_arcgis",
+        jurisdiction="Hillsborough County (unincorporated), FL",
+        # Issued permits from the county's Accela dashboard layer, refreshed daily.
+        layer_url=(
+            f"https://services.arcgis.com/apTfC6SUmnNfnxuF/{_AGO}/AccelaDashBoard_MapService20211019/FeatureServer/4"
+        ),
+        date_field="ISSUED_DATE",
+        order_field="OBJECTID",
+        min_lookback_days=30,  # rebuilt every week or two
+        address_parts=("ADDRESS", "CITY"),
+        fields=FieldMap(
+            record_id="PERMIT__",
+            record_type="TYPE",
+            status="STATUS",
+            status_date="ISSUED_DATE",
+            description="DESCRIPTION",
+            job_value="Value",
+            parcel="FOLIO",
+        ),
+    ),
+    ArcGISSource(
         key="cleveland_arcgis",
         jurisdiction="City of Cleveland, OH",
         layer_url=f"https://services3.arcgis.com/dty2kHktVXHrqO8i/{_AGO}/Building_Permits/FeatureServer/0",

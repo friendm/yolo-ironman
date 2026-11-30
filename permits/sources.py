@@ -186,8 +186,10 @@ def daily_sources() -> list[str]:
 
 
 def state_of(jurisdiction: str) -> str:
-    """'City of Tampa, FL' -> 'FL'."""
-    return jurisdiction.rsplit(",", 1)[-1].strip() if "," in jurisdiction else ""
+    """'City of Tampa, FL' -> 'FL'; a bare 'MD' (a regional source's default) -> 'MD'."""
+    if "," in jurisdiction:
+        return jurisdiction.rsplit(",", 1)[-1].strip()
+    return jurisdiction if len(jurisdiction) == 2 and jurisdiction.isupper() else ""
 
 
 Source = ArcGISSource | AccelaSource | PdfReportSource | SocrataSource | CkanSource | CsvSource | XlsxReportSource
