@@ -10,6 +10,7 @@ from .accela import AccelaSource
 from .arcgis import ArcGISSource, FieldMap
 from .ckan import CkanSource
 from .csvfile import CsvSource
+from .odata import ODataSource
 from .socrata import SocrataSource
 from .xlsxreports import XlsxReportSource
 
@@ -1060,5 +1061,31 @@ XLSX_SOURCES = (
             "Comments": "description",
         },
         city_state="HOUSTON, TX",
+    ),
+)
+
+ODATA_SOURCES = (
+    # Arlington County's open-data permits API (OData), refreshed daily: every permit with type,
+    # value, holder, contractor and coordinates. Issued permits only (issuedDate is null until issue).
+    ODataSource(
+        key="arlington_odata",
+        jurisdiction="Arlington County, VA",
+        url="https://datahub-v2.arlingtonva.us/api/Permit/Permit",
+        date_field="issuedDate",
+        order_field="permitNbr",
+        fields=FieldMap(
+            record_id="permitNbr",
+            record_type="permitTypeCode",
+            status="permitStatusCode",
+            opened_date="appliedDate",
+            status_date="issuedDate",
+            address="streetAddressText",
+            name=("contractorName", "permitHolderName"),
+            description="permitDescriptionText",
+            job_value="permitValueAmt",
+            parcel="realEstatePropertyCode",
+            latitude="latitudeCrd",
+            longitude="longitudeCrd",
+        ),
     ),
 )
