@@ -11,10 +11,11 @@ from django.db import transaction
 from django.utils import timezone
 
 from permits import accela, arcgis  # noqa: F401  (tests patch accela.fetch / arcgis.fetch through here)
+from permits.contractors import clean_phone, display_name, match_key
 from permits.models import Permit as ScrapedPermit
-from permits.sources import SOURCES, fetch
+from permits.sources import SOURCES, fetch, state_of
 
-from .models import IngestRun, Permit
+from .models import Contractor, IngestRun, Permit
 
 log = logging.getLogger(__name__)
 
@@ -29,6 +30,34 @@ def _values(p: ScrapedPermit) -> dict:
     return values
 
 
+def _contractor(p: ScrapedPermit, cache: dict[tuple[str, str], Contractor]) -> Contractor | None:
+    """The Contractor row for a scraped permit's contractor, created on first sight; None if it names none."""
+    key = match_key(p.contractor)
+    if not key:
+        return None
+    state = state_of(p.jurisdiction)[:2]
+    contractor = cache.get((state, key))
+    if contractor is None:
+        name = (display_name(p.contractor) or key)[: Contractor._meta.get_field("name").max_length]
+        contractor, _ = Contractor.objects.get_or_create(
+            state=state, match_key=key[: Contractor._meta.get_field("match_key").max_length], defaults={"name": name}
+        )
+        cache[(state, key)] = contractor
+    changed = False
+    phone = clean_phone(p.contractor_phone)
+    if phone and not contractor.phone:
+        contractor.phone, changed = phone, True
+    license_number = (p.contractor_license or "").strip()[:100]
+    if license_number and not contractor.license_number:
+        contractor.license_number, changed = license_number, True
+    when = p.status_date or p.opened_date
+    if when and (contractor.last_permit_date is None or when > contractor.last_permit_date):
+        contractor.last_permit_date, changed = when, True
+    if changed:
+        contractor.save(update_fields=["phone", "license_number", "last_permit_date"])
+    return contractor
+
+
 def merge(permits: Iterable[ScrapedPermit], batch_size: int = 200) -> tuple[int, int]:
     """Upsert scraped permits. Returns (fetched, created).
 
@@ -36,10 +65,12 @@ def merge(permits: Iterable[ScrapedPermit], batch_size: int = 200) -> tuple[int,
     (Accela has no job value, Gwinnett no address) never erases what another source supplied."""
     fetched = created = 0
     batch: list[ScrapedPermit] = []
+    contractors: dict[tuple[str, str], Contractor] = {}
 
     def flush():
         nonlocal created
         keys = [(p.jurisdiction, p.record_id) for p in batch]
+        touched: set[int] = set()
         with transaction.atomic():
             existing = {
                 (e.jurisdiction, e.record_id): e
@@ -49,6 +80,10 @@ def merge(permits: Iterable[ScrapedPermit], batch_size: int = 200) -> tuple[int,
             }
             for p in batch:
                 values = _values(p)
+                contractor = _contractor(p, contractors)
+                if contractor is not None:
+                    values["contractor"] = contractor
+                    touched.add(contractor.pk)
                 row = existing.get((p.jurisdiction, p.record_id))
                 if row is None:
                     row = Permit.objects.create(
@@ -63,6 +98,9 @@ def merge(permits: Iterable[ScrapedPermit], batch_size: int = 200) -> tuple[int,
                 row.source = p.source
                 row.raw = {**row.raw, **p.raw}
                 row.save()
+            for contractor_id in touched:
+                count = Permit.objects.filter(contractor_id=contractor_id).count()
+                Contractor.objects.filter(pk=contractor_id).update(permit_count=count)
         batch.clear()
 
     for p in permits:

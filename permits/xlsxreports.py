@@ -116,6 +116,7 @@ def to_permit(source: XlsxReportSource, row: dict[str, object], url: str) -> Per
         address=address,
         description=_text(vals.get("description")),
         url=url,
+        contractor=_text(vals.get("contractor")),
         raw={
             k: (v.isoformat() if isinstance(v, (date, datetime)) else v) for k, v in row.items() if v not in (None, "")
         },

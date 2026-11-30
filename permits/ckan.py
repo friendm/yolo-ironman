@@ -64,6 +64,9 @@ def to_permit(source: CkanSource, row: dict) -> Permit | None:
         latitude=_float(_value(row, f.latitude)),
         longitude=_float(_value(row, f.longitude)),
         url=_str(_value(row, f.url)),
+        contractor=_str(_value(row, f.contractor)),
+        contractor_phone=_str(_value(row, f.contractor_phone)),
+        contractor_license=_str(_value(row, f.contractor_license)),
         raw={k: v for k, v in row.items() if k != "_full_text"},
     )
 
