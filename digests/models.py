@@ -8,6 +8,8 @@ from django.utils import timezone
 JURISDICTIONS = [
     ("City of Atlanta", "City of Atlanta"),
     ("Gwinnett County (unincorporated)", "Gwinnett County (unincorporated)"),
+    ("Alpharetta", "Alpharetta"),
+    ("Johns Creek", "Johns Creek"),
 ]
 
 

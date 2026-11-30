@@ -58,6 +58,63 @@ COBB_ACCELA = AccelaSource(
     agency="COBBCO",
 )
 
+# Alpharetta's open-data permit layers, rebuilt daily from its Cityworks system. Each row is one
+# permit's "issue permit" step, so the layers hold issued permits; ACTUAL_END_DATE is the issue date.
+# (Its PublicAccess portal, permits.alpharetta.ga.us, refuses connections from cloud networks.)
+_ALPHARETTA = "https://alphagis.alpharetta.ga.us/arcgis/rest/services/OpenData/OpenData_PCE_Full/FeatureServer"
+ALPHARETTA_ARCGIS = ArcGISSource(
+    key="alpharetta_arcgis",
+    jurisdiction="Alpharetta",
+    layer_url=f"{_ALPHARETTA}/1",  # Commercial Permits
+    extra_layer_urls=(f"{_ALPHARETTA}/3", f"{_ALPHARETTA}/2"),  # Residential, Land Disturbance
+    fields=FieldMap(
+        record_id="CASE_NUMBER",
+        record_type="CASE_TYPE_DESC",
+        status="RESULT_DISPLAY",
+        opened_date="DATE_ENTERED",
+        status_date="ACTUAL_END_DATE",
+        address="Location",
+        name="CASE_NAME",
+    ),
+    date_field="ACTUAL_END_DATE",
+    order_field="CA_OBJECT_ID",
+)
+
+# Johns Creek's "Building Permits Issued" layer on ArcGIS Online, updated daily from its EnerGov system.
+# It has issue dates only, no application dates. (The EnerGov portal's permit search returns nothing
+# without signing in.)
+JOHNSCREEK_ARCGIS = ArcGISSource(
+    key="johnscreek_arcgis",
+    jurisdiction="Johns Creek",
+    layer_url=(
+        "https://services1.arcgis.com/bqfNVPUK3HOnCFmA/arcgis/rest/services/Building_Permits_Issued/FeatureServer/0"
+    ),
+    fields=FieldMap(
+        record_id="JobID",
+        record_type=("JobTypeDescription", "JobTypeDescription_Original"),
+        status=("JobStatus", "JobStatus_original"),
+        status_date="ISSUE_DATE",
+        address="JobAddress",
+        parcel="AddrLocationID",
+    ),
+    date_field="ISSUE_DATE",
+    order_field="OBJECTID",
+    # Trade permits come with no type; their numbers say what they are (e.g. MECH-26-0767).
+    type_by_prefix=(
+        ("MECH", "Mechanical"),
+        ("PLMB", "Plumbing"),
+        ("ELCT", "Electrical"),
+        ("FIRE", "Fire"),
+        ("DEMO", "Demolition"),
+        ("RET", "Retaining Wall"),
+        ("REV", "Revision"),
+        ("BLDB", "Residential - Block Permit"),
+        ("BLDR", "Residential"),
+        ("BLDC", "Commercial"),
+    ),
+)
+
 SOURCES: dict[str, ArcGISSource | AccelaSource] = {
-    s.key: s for s in (ATLANTA_ARCGIS, ATLANTA_ACCELA, GWINNETT_ACCELA, COBB_ACCELA)
+    s.key: s
+    for s in (ATLANTA_ARCGIS, ATLANTA_ACCELA, GWINNETT_ACCELA, COBB_ACCELA, ALPHARETTA_ARCGIS, JOHNSCREEK_ARCGIS)
 }

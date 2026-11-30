@@ -42,7 +42,12 @@ def preference_from_token(token: str) -> DigestPreference | None:
 def permits_for(pref: DigestPreference, now):
     since = pref.last_sent_at or pref.created_at
     qs = Permit.objects.filter(first_seen_at__gt=since, first_seen_at__lte=now)
-    qs = qs.filter(Q(opened_date__isnull=True) | Q(opened_date__gte=(now - MAX_AGE).date()))
+    # Recent by either date: some sources give only an issue date, and a permit can be issued
+    # months after it was applied for.
+    cutoff = (now - MAX_AGE).date()
+    qs = qs.filter(
+        Q(opened_date__isnull=True, status_date__isnull=True) | Q(opened_date__gte=cutoff) | Q(status_date__gte=cutoff)
+    )
     for word in settings.DIGEST_EXCLUDE_TYPE_WORDS:
         qs = qs.exclude(record_type__icontains=word)
     if not settings.DIGEST_INCLUDE_TEMPORARY:

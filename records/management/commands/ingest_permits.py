@@ -8,7 +8,7 @@ from records import ingest
 
 # Sources that hold current permits. atlanta_arcgis is historical (see permits/sources.py) and
 # cobb_accela needs a login, so neither runs by default.
-DEFAULT_SOURCES = ["atlanta_accela", "gwinnett_accela"]
+DEFAULT_SOURCES = ["atlanta_accela", "gwinnett_accela", "alpharetta_arcgis", "johnscreek_arcgis"]
 
 
 class Command(BaseCommand):

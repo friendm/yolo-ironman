@@ -71,3 +71,31 @@ def test_fetch_raises_on_arcgis_error_payload():
     session = FakeSession([FakeResponse(payload={"error": {"code": 400, "message": "Invalid query"}})])
     with pytest.raises(RuntimeError, match="Invalid query"):
         list(arcgis.fetch(ATLANTA_ARCGIS, session=session))  # type: ignore[arg-type]
+
+
+def test_fallback_attribute_names_and_type_from_prefix():
+    from permits.sources import JOHNSCREEK_ARCGIS
+
+    attrs = {
+        "JobID": "MECH-26-0767",
+        "JobTypeDescription": None,
+        "JobStatus": None,
+        "JobStatus_original": "Issued",
+        "ISSUE_DATE": 1794873600000,
+        "JobAddress": "10 Example Rd",
+        "OBJECTID": 1,
+    }
+    permit = arcgis.to_permit(JOHNSCREEK_ARCGIS, attrs)
+    assert (permit.record_type, permit.status) == ("Mechanical", "Issued")
+    attrs["JobTypeDescription_Original"] = "HVAC Replacement"
+    assert arcgis.to_permit(JOHNSCREEK_ARCGIS, attrs).record_type == "HVAC Replacement"
+
+
+def test_fetch_reads_every_layer_of_a_source():
+    from dataclasses import replace
+
+    source = replace(ATLANTA_ARCGIS, extra_layer_urls=("https://example.test/FeatureServer/3",))
+    session = FakeSession([page([ATTRS], more=False), page([{**ATTRS, "RecordID": "BB-9"}], more=False)])
+    permits = list(arcgis.fetch(source, session=session))  # type: ignore[arg-type]
+    assert [p.record_id for p in permits] == ["BB-202600038", "BB-9"]
+    assert session.calls[1][1] == "https://example.test/FeatureServer/3/query"

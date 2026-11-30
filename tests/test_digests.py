@@ -141,3 +141,13 @@ def test_send_digests_command(mailoutbox):
     assert not mailoutbox
     call_command("send_digests")
     assert len(mailoutbox) == 1
+
+
+def test_issue_date_counts_as_recent_when_opened_long_ago():
+    pref = factories.user().digest
+    backdate(pref, timezone.now() - timedelta(days=1))
+    long_ago = date.today() - timedelta(days=200)
+    factories.permit("ISSUED-NOW", opened_date=long_ago, status_date=date.today(), status="ISSUED")
+    factories.permit("ONLY-ISSUE", opened_date=None, status_date=date.today())
+    factories.permit("STALE", opened_date=long_ago, status_date=long_ago)
+    assert sorted(p.record_id for p in digest.permits_for(pref, timezone.now())) == ["ISSUED-NOW", "ONLY-ISSUE"]
