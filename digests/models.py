@@ -8,6 +8,7 @@ STATE_NAMES = {
     "AZ": "Arizona",
     "CA": "California",
     "CO": "Colorado",
+    "CT": "Connecticut",
     "DC": "District of Columbia",
     "FL": "Florida",
     "GA": "Georgia",

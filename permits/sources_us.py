@@ -761,6 +761,29 @@ ARCGIS_SOURCES = (
         ),
     ),
     ArcGISSource(
+        key="hartford_arcgis",
+        jurisdiction="City of Hartford, CT",
+        # "Building Permits 20200101 to Current", the city's Accela permits; refreshed about monthly.
+        layer_url=(
+            "https://utility.arcgis.com/usrsvcs/servers/d595ae995fb049d3ac54919ebf24b1ac/rest/services/"
+            "HartfordOpenDataTables/FeatureServer/0"
+        ),
+        date_field="DateIssued",
+        order_field="OBJECTID",
+        min_lookback_days=45,
+        fields=FieldMap(
+            record_id="RECORD_ID",
+            record_type=("B1_APP_TYPE_ALIAS", "RECORD_TYPE_TYPE"),
+            status="RECORD_STATUS",
+            opened_date="DATE_OPENED",
+            status_date="DateIssued",
+            address="PROPERTY_ADDRESS",
+            description="DESCRIPTION",
+            job_value="Total_Construction_Cost",
+            parcel="PARCEL_ID",
+        ),
+    ),
+    ArcGISSource(
         key="cleveland_arcgis",
         jurisdiction="City of Cleveland, OH",
         layer_url=f"https://services3.arcgis.com/dty2kHktVXHrqO8i/{_AGO}/Building_Permits/FeatureServer/0",
