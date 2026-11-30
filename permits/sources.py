@@ -5,15 +5,16 @@ from __future__ import annotations
 from collections.abc import Iterator
 from datetime import date
 
-from . import accela, arcgis, pdfreports
+from . import accela, arcgis, pdfreports, socrata
 from .accela import AccelaSource
 from .arcgis import ArcGISSource, FieldMap
 from .models import Permit
 from .pdfreports import PdfReportSource
+from .socrata import SocrataSource
 
 ATLANTA_ARCGIS = ArcGISSource(
     key="atlanta_arcgis",
-    jurisdiction="City of Atlanta",
+    jurisdiction="City of Atlanta, GA",
     # "Building_Permit_latest", the layer behind the city's Building Permit Tracker.
     # It holds permits opened 2022-09-20 through 2026-01-29 and has not been updated since,
     # so it is a historical backfill; current permits come from atlanta_accela.
@@ -39,7 +40,7 @@ ATLANTA_ARCGIS = ArcGISSource(
 
 ATLANTA_ACCELA = AccelaSource(
     key="atlanta_accela",
-    jurisdiction="City of Atlanta",
+    jurisdiction="City of Atlanta, GA",
     agency="ATLANTA_GA",
 )
 
@@ -47,7 +48,7 @@ ATLANTA_ACCELA = AccelaSource(
 # type and pages back (results are newest first) until it passes --since. Its grid has no address.
 GWINNETT_ACCELA = AccelaSource(
     key="gwinnett_accela",
-    jurisdiction="Gwinnett County (unincorporated)",
+    jurisdiction="Gwinnett County (unincorporated), GA",
     agency="GWINNETT",
     supports_date_range=False,
     permit_types=(
@@ -60,7 +61,7 @@ GWINNETT_ACCELA = AccelaSource(
 # Cobb (cobbca.cobbcounty.org redirects here) requires signing in to search Building records.
 COBB_ACCELA = AccelaSource(
     key="cobb_accela",
-    jurisdiction="Cobb County (unincorporated)",
+    jurisdiction="Cobb County (unincorporated), GA",
     agency="COBBCO",
 )
 
@@ -70,7 +71,7 @@ COBB_ACCELA = AccelaSource(
 _ALPHARETTA = "https://alphagis.alpharetta.ga.us/arcgis/rest/services/OpenData/OpenData_PCE_Full/FeatureServer"
 ALPHARETTA_ARCGIS = ArcGISSource(
     key="alpharetta_arcgis",
-    jurisdiction="Alpharetta",
+    jurisdiction="City of Alpharetta, GA",
     layer_url=f"{_ALPHARETTA}/1",  # Commercial Permits
     extra_layer_urls=(f"{_ALPHARETTA}/3", f"{_ALPHARETTA}/2"),  # Residential, Land Disturbance
     fields=FieldMap(
@@ -91,7 +92,7 @@ ALPHARETTA_ARCGIS = ArcGISSource(
 # without signing in.)
 JOHNSCREEK_ARCGIS = ArcGISSource(
     key="johnscreek_arcgis",
-    jurisdiction="Johns Creek",
+    jurisdiction="City of Johns Creek, GA",
     layer_url=(
         "https://services1.arcgis.com/bqfNVPUK3HOnCFmA/arcgis/rest/services/Building_Permits_Issued/FeatureServer/0"
     ),
@@ -124,7 +125,7 @@ JOHNSCREEK_ARCGIS = ArcGISSource(
 # residential and commercial, with contractor, estimated cost and parcel. Posted about a week late.
 GWINNETT_PDF = PdfReportSource(
     key="gwinnett_pdf",
-    jurisdiction="Gwinnett County (unincorporated)",
+    jurisdiction="Gwinnett County (unincorporated), GA",
     index_url=(
         "https://www.gwinnettcounty.com/government/departments/planning-development/building-services/"
         "building-permits-issued/"
@@ -138,7 +139,7 @@ GWINNETT_PDF = PdfReportSource(
 # month ends, so the ingest looks back 75 days. Owner names are dropped.
 DEKALB_PDF = PdfReportSource(
     key="dekalb_pdf",
-    jurisdiction="DeKalb County (unincorporated)",
+    jurisdiction="DeKalb County (unincorporated), GA",
     index_url="https://dekalbcountyga.gov/planning-and-sustainability/issued-building-permits",
     link_pattern=r"/sites/default/files/[^\"]*[Pp]ermits%20[Ii]ssued[^\"]*\.pdf",
     report_format="dekalb",
@@ -146,7 +147,7 @@ DEKALB_PDF = PdfReportSource(
     newest_first=False,
 )
 
-SOURCES: dict[str, ArcGISSource | AccelaSource | PdfReportSource] = {
+SOURCES: dict[str, ArcGISSource | AccelaSource | PdfReportSource | SocrataSource] = {
     s.key: s
     for s in (
         ATLANTA_ARCGIS,
@@ -160,18 +161,44 @@ SOURCES: dict[str, ArcGISSource | AccelaSource | PdfReportSource] = {
     )
 }
 
+# National sources live in sources_us.py; imported here (below the Atlanta ones) so there's one registry.
+from .sources_us import ACCELA_SOURCES as _US_ACCELA  # noqa: E402
+from .sources_us import ARCGIS_SOURCES as _US_ARCGIS  # noqa: E402
+from .sources_us import SOCRATA_SOURCES as _US_SOCRATA  # noqa: E402
 
-Source = ArcGISSource | AccelaSource | PdfReportSource
+for _s in (*_US_SOCRATA, *_US_ARCGIS, *_US_ACCELA):
+    assert _s.key not in SOURCES, _s.key
+    SOURCES[_s.key] = _s
+
+
+# Sources the daily ingest skips: atlanta_arcgis is historical, cobb_accela needs a login.
+NOT_DAILY = {"atlanta_arcgis", "cobb_accela"}
+
+
+def daily_sources() -> list[str]:
+    return sorted(k for k in SOURCES if k not in NOT_DAILY)
+
+
+def state_of(jurisdiction: str) -> str:
+    """'City of Tampa, FL' -> 'FL'."""
+    return jurisdiction.rsplit(",", 1)[-1].strip() if "," in jurisdiction else ""
+
+
+Source = ArcGISSource | AccelaSource | PdfReportSource | SocrataSource
 
 
 def kind(source: Source) -> str:
-    return {AccelaSource: "accela", ArcGISSource: "arcgis", PdfReportSource: "pdf"}[type(source)]
+    return {AccelaSource: "accela", ArcGISSource: "arcgis", PdfReportSource: "pdf", SocrataSource: "socrata"}[
+        type(source)
+    ]
 
 
 def fetch(source: Source, since: date | None, until: date | None, limit: int | None = None) -> Iterator[Permit]:
-    """Run whichever scraper the source needs. Only ArcGIS sources accept no dates (the whole layer)."""
+    """Run whichever scraper the source needs. ArcGIS and Socrata sources accept no dates (everything)."""
     if isinstance(source, ArcGISSource):
         return arcgis.fetch(source, since, until, limit=limit)
+    if isinstance(source, SocrataSource):
+        return socrata.fetch(source, since, until, limit=limit)
     if since is None or until is None:
         raise ValueError(f"{source.key} needs a date range")
     if isinstance(source, AccelaSource):

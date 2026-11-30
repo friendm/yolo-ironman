@@ -4,14 +4,28 @@ from django.conf import settings
 from django.db import models
 from django.utils import timezone
 
-# The areas a subscriber can pick: jurisdictions with a current (not historical or blocked) source.
-JURISDICTIONS = [
-    ("City of Atlanta", "City of Atlanta"),
-    ("Gwinnett County (unincorporated)", "Gwinnett County (unincorporated)"),
-    ("Alpharetta", "Alpharetta"),
-    ("Johns Creek", "Johns Creek"),
-    ("DeKalb County (unincorporated)", "DeKalb County (unincorporated)"),
-]
+STATE_NAMES = {
+    "AZ": "Arizona", "CA": "California", "CO": "Colorado", "FL": "Florida", "GA": "Georgia", "IL": "Illinois",
+    "KY": "Kentucky", "LA": "Louisiana", "MD": "Maryland", "MI": "Michigan", "MN": "Minnesota", "NC": "North Carolina",
+    "NV": "Nevada", "NY": "New York", "OH": "Ohio", "PA": "Pennsylvania", "TN": "Tennessee", "TX": "Texas",
+    "VA": "Virginia", "WA": "Washington", "WI": "Wisconsin",
+}  # fmt: skip
+
+
+def jurisdiction_choices():
+    """Areas a subscriber can pick, grouped by state: every daily source's jurisdiction, plus any already
+    in the database (regional sources name the jurisdiction on each row)."""
+    from permits.sources import SOURCES, daily_sources, state_of
+    from records.models import Permit
+
+    names = {SOURCES[k].jurisdiction for k in daily_sources() if not getattr(SOURCES[k], "jurisdiction_field", None)}
+    names |= set(Permit.objects.values_list("jurisdiction", flat=True).distinct())
+    groups: dict[str, list[tuple[str, str]]] = {}
+    for name in sorted(names):
+        state = state_of(name)
+        label = name[: -len(state) - 2] if state else name
+        groups.setdefault(STATE_NAMES.get(state, state or "Other"), []).append((name, label))
+    return sorted(groups.items())
 
 
 class DigestPreference(models.Model):
@@ -22,7 +36,9 @@ class DigestPreference(models.Model):
     INTERVALS = {DAILY: timedelta(hours=20), WEEKLY: timedelta(days=6, hours=20)}
 
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="digest")
-    jurisdictions = models.JSONField(default=list, blank=True, help_text="Empty means every area.")
+    jurisdictions = models.JSONField(
+        default=list, blank=True, help_text="Areas to include; none chosen means no digest."
+    )
     frequency = models.CharField(max_length=10, choices=FREQUENCIES, default=DAILY)
     keywords = models.CharField(
         max_length=300,

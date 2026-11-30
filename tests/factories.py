@@ -8,6 +8,7 @@ from records.models import Permit
 
 def user(email="pat@example.com", password="correct-horse-battery", active=True, **pref):
     u = User.objects.create_user(email=email, password=password)
+    pref.setdefault("jurisdictions", ["City of Atlanta"])  # the default area of factories.permit
     DigestPreference.objects.create(user=u, **pref)
     if active is not None:
         Subscription.objects.create(user=u, stripe_customer_id=f"cus_{u.pk}", status="active" if active else "canceled")

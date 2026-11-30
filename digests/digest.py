@@ -52,8 +52,9 @@ def permits_for(pref: DigestPreference, now):
         qs = qs.exclude(record_type__icontains=word)
     if not settings.DIGEST_INCLUDE_TEMPORARY:
         qs = qs.exclude(record_id__contains="TMP-")
-    if pref.jurisdictions:
-        qs = qs.filter(jurisdiction__in=pref.jurisdictions)
+    if not pref.jurisdictions:  # nationwide is far too much for one email; areas must be chosen
+        return qs.none()
+    qs = qs.filter(jurisdiction__in=pref.jurisdictions)
     if pref.keyword_list:
         match = Q()
         for kw in pref.keyword_list:
