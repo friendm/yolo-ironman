@@ -366,6 +366,64 @@ SOCRATA_SOURCES = (
             parcel="siteapn",
         ),
     ),
+    SocrataSource(
+        key="sf_socrata",
+        jurisdiction="City and County of San Francisco, CA",
+        domain="data.sf.gov",  # data.sfgov.org redirects here
+        dataset="i98e-djp9",  # DBI Building Permits
+        date_field="issued_date",
+        address_parts=("street_number", "street_number_suffix", "street_name", "street_suffix", "unit"),
+        fields=FieldMap(
+            record_id="permit_number",
+            record_type=("permit_type_definition", "permit_type"),
+            status="status",
+            opened_date="filed_date",
+            status_date="issued_date",
+            description="description",
+            job_value=("revised_cost", "estimated_cost"),
+            parcel="block",
+        ),
+    ),
+    SocrataSource(
+        key="sandiegocounty_socrata",
+        jurisdiction="San Diego County, CA",
+        domain="data.sandiegocounty.gov",
+        dataset="red2-qccu",
+        date_field="issued_date",
+        fields=FieldMap(
+            record_id="record_id",
+            record_type=("record_type", "record_subtype"),
+            status="record_status",
+            opened_date="open_date",
+            status_date="issued_date",
+            address="full_address",
+            name="contractor_name",
+            description=("record_category", "use"),
+            job_value="valuation",
+            parcel="parcel_number",
+        ),
+    ),
+    SocrataSource(
+        key="pierce_socrata",
+        jurisdiction="Pierce County, WA",
+        min_lookback_days=30,  # runs about two weeks behind
+        domain="open.piercecountywa.gov",
+        dataset="nhnt-v7ka",
+        date_field="issueddate",
+        fields=FieldMap(
+            record_id="applicationnumber",
+            record_type=("applicationtype", "worktype"),
+            status="applicationstatus",
+            opened_date="applicationdate",
+            status_date="issueddate",
+            address="siteaddress",
+            name="projectname",
+            description="workdescription",
+            job_value=("projectvalue", "buildingvaluation"),
+            parcel="parcelnumber",
+            url="urlonlinepermits",
+        ),
+    ),
 )
 
 _AGO = "arcgis/rest/services"
@@ -611,6 +669,26 @@ ARCGIS_SOURCES = (
             address="FullStreetAddress",
             description="PermitDescription",
             parcel="APNDash",
+        ),
+    ),
+    ArcGISSource(
+        key="dc_arcgis",
+        jurisdiction="District of Columbia, DC",
+        # DC's "Building Permits - Last 30 Days" feed; the daily ingest's window is well inside it.
+        layer_url="https://maps2.dcgis.dc.gov/dcgis/rest/services/FEEDS/DCRA/FeatureServer/4",
+        date_field="ISSUE_DATE",
+        order_field="OBJECTID",
+        fields=FieldMap(
+            record_id="PERMIT_ID",
+            record_type=("PERMIT_SUBTYPE_NAME", "PERMIT_TYPE_NAME"),
+            status="APPLICATION_STATUS_NAME",
+            status_date="ISSUE_DATE",
+            address="FULL_ADDRESS",
+            name="PERMIT_APPLICANT",
+            description="DESC_OF_WORK",
+            parcel="SSL",
+            latitude="LATITUDE",
+            longitude="LONGITUDE",
         ),
     ),
     ArcGISSource(

@@ -173,6 +173,7 @@ def test_area_choices_are_grouped_by_state():
     assert ("City of Atlanta, GA", "City of Atlanta") in groups["Georgia"]
     assert ("New York City, NY", "New York City") in groups["New York"]
     assert ("Howard County, MD", "Howard County") in groups["Maryland"]
+    assert ("District of Columbia, DC", "District of Columbia") in groups["District of Columbia"]
 
 
 def test_preferences_require_an_area(client):

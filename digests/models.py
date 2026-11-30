@@ -5,11 +5,29 @@ from django.db import models
 from django.utils import timezone
 
 STATE_NAMES = {
-    "AZ": "Arizona", "CA": "California", "CO": "Colorado", "FL": "Florida", "GA": "Georgia", "IL": "Illinois",
-    "KY": "Kentucky", "LA": "Louisiana", "MD": "Maryland", "MI": "Michigan", "MN": "Minnesota", "NC": "North Carolina",
-    "NV": "Nevada", "NY": "New York", "OH": "Ohio", "PA": "Pennsylvania", "TN": "Tennessee", "TX": "Texas",
-    "VA": "Virginia", "WA": "Washington", "WI": "Wisconsin",
-}  # fmt: skip
+    "AZ": "Arizona",
+    "CA": "California",
+    "CO": "Colorado",
+    "DC": "District of Columbia",
+    "FL": "Florida",
+    "GA": "Georgia",
+    "IL": "Illinois",
+    "KY": "Kentucky",
+    "LA": "Louisiana",
+    "MD": "Maryland",
+    "MI": "Michigan",
+    "MN": "Minnesota",
+    "NC": "North Carolina",
+    "NV": "Nevada",
+    "NY": "New York",
+    "OH": "Ohio",
+    "PA": "Pennsylvania",
+    "TN": "Tennessee",
+    "TX": "Texas",
+    "VA": "Virginia",
+    "WA": "Washington",
+    "WI": "Wisconsin",
+}
 
 
 def jurisdiction_choices():
