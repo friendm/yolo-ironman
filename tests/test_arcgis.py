@@ -120,3 +120,16 @@ def test_text_date_layers_filter_by_exact_strings():
     permits = list(arcgis.fetch(sac, date(2026, 10, 24), date(2026, 10, 25), session=session))  # type: ignore[arg-type]
     assert permits[0].status_date == date(2026, 10, 25)
     assert session.calls[0][2]["params"]["where"] == "Status_Date IN ('10/24/2026', '10/25/2026')"
+
+
+def test_named_jurisdictions_and_limited_out_fields():
+    from permits.sources import SOURCES
+
+    meck = SOURCES["mecklenburg_arcgis"]
+    p = arcgis.to_permit(meck, {"permit_number": "R1", "tax_jurisdiction": "CHARLOTTE", "issue_date": 1794873600000})
+    assert p.jurisdiction == "City of Charlotte, NC"
+    assert arcgis.to_permit(meck, {"permit_number": "R2", "tax_jurisdiction": "WATER"}).jurisdiction == "Water, NC"
+    session = FakeSession([page([{"permit_number": "R1", "objectid": 1}], more=False)])
+    list(arcgis.fetch(meck, date(2026, 11, 1), date(2026, 11, 2), session=session))  # type: ignore[arg-type]
+    out = session.calls[0][2]["params"]["outFields"]
+    assert "permit_number" in out and "owner" not in out

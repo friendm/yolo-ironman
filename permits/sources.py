@@ -5,12 +5,13 @@ from __future__ import annotations
 from collections.abc import Iterator
 from datetime import date
 
-from . import accela, arcgis, ckan, csvfile, pdfreports, socrata, xlsxreports
+from . import accela, arcgis, ckan, csvfile, odata, pdfreports, socrata, xlsxreports
 from .accela import AccelaSource
 from .arcgis import ArcGISSource, FieldMap
 from .ckan import CkanSource
 from .csvfile import CsvSource
 from .models import Permit
+from .odata import ODataSource
 from .pdfreports import PdfReportSource
 from .socrata import SocrataSource
 from .xlsxreports import XlsxReportSource
@@ -169,10 +170,11 @@ from .sources_us import ACCELA_SOURCES as _US_ACCELA  # noqa: E402
 from .sources_us import ARCGIS_SOURCES as _US_ARCGIS  # noqa: E402
 from .sources_us import CKAN_SOURCES as _US_CKAN  # noqa: E402
 from .sources_us import CSV_SOURCES as _US_CSV  # noqa: E402
+from .sources_us import ODATA_SOURCES as _US_ODATA  # noqa: E402
 from .sources_us import SOCRATA_SOURCES as _US_SOCRATA  # noqa: E402
 from .sources_us import XLSX_SOURCES as _US_XLSX  # noqa: E402
 
-for _s in (*_US_SOCRATA, *_US_ARCGIS, *_US_ACCELA, *_US_CKAN, *_US_CSV, *_US_XLSX):
+for _s in (*_US_SOCRATA, *_US_ARCGIS, *_US_ACCELA, *_US_CKAN, *_US_CSV, *_US_XLSX, *_US_ODATA):
     assert _s.key not in SOURCES, _s.key
     SOURCES[_s.key] = _s
 
@@ -192,12 +194,21 @@ def state_of(jurisdiction: str) -> str:
     return jurisdiction if len(jurisdiction) == 2 and jurisdiction.isupper() else ""
 
 
-Source = ArcGISSource | AccelaSource | PdfReportSource | SocrataSource | CkanSource | CsvSource | XlsxReportSource
+Source = (
+    ArcGISSource
+    | AccelaSource
+    | PdfReportSource
+    | SocrataSource
+    | CkanSource
+    | CsvSource
+    | XlsxReportSource
+    | ODataSource
+)
 
 
 def kind(source: Source) -> str:
     kinds = {AccelaSource: "accela", ArcGISSource: "arcgis", PdfReportSource: "pdf", SocrataSource: "socrata"}
-    return {**kinds, CkanSource: "ckan", CsvSource: "csv", XlsxReportSource: "xlsx"}[type(source)]
+    return {**kinds, CkanSource: "ckan", CsvSource: "csv", XlsxReportSource: "xlsx", ODataSource: "odata"}[type(source)]
 
 
 def fetch(source: Source, since: date | None, until: date | None, limit: int | None = None) -> Iterator[Permit]:
@@ -206,6 +217,8 @@ def fetch(source: Source, since: date | None, until: date | None, limit: int | N
         return arcgis.fetch(source, since, until, limit=limit)
     if isinstance(source, SocrataSource):
         return socrata.fetch(source, since, until, limit=limit)
+    if isinstance(source, ODataSource):
+        return odata.fetch(source, since, until, limit=limit)
     if since is None or until is None:
         raise ValueError(f"{source.key} needs a date range")
     if isinstance(source, AccelaSource):

@@ -59,7 +59,7 @@ def _value(row: dict[str, Any], names: Any) -> Any:
 def _date(value: Any, text_format: str | None = None) -> date | None:
     if not value:
         return None
-    text = str(value).strip()
+    text = str(value).strip().removesuffix("Z")
     for fmt in ((text_format,) if text_format else ()) + ("%Y-%m-%dT%H:%M:%S.%f", "%Y-%m-%dT%H:%M:%S", "%Y-%m-%d"):
         try:
             return datetime.strptime(text, fmt).date()

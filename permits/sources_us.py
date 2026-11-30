@@ -10,6 +10,7 @@ from .accela import AccelaSource
 from .arcgis import ArcGISSource, FieldMap
 from .ckan import CkanSource
 from .csvfile import CsvSource
+from .odata import ODataSource
 from .socrata import SocrataSource
 from .xlsxreports import XlsxReportSource
 
@@ -824,22 +825,57 @@ ARCGIS_SOURCES = (
     ),
     ArcGISSource(
         key="mecklenburg_arcgis",
-        jurisdiction="Mecklenburg County (incl. Charlotte), NC",
-        # County Code Enforcement (LUESA) permits for Charlotte and the county towns. Partial: only work that
-        # needs a certificate of occupancy (new buildings, major alterations), about 100 a month.
-        layer_url="https://meckgis.mecklenburgcountync.gov/server/rest/services/BuildingPermits/FeatureServer/0",
-        date_field="issuedate",
+        jurisdiction="NC",
+        # County Code Enforcement (LUESA) "Accela All Permits": every permit issued for Charlotte and the
+        # county's towns (~10,000 a month, trades included), updated daily. Rows name their town. Owner
+        # names, phones and emails are in the layer; out_fields leaves them out.
+        layer_url="https://meckgis.mecklenburgcountync.gov/server/rest/services/AccelaAllPermits/FeatureServer/0",
+        date_field="issue_date",
         order_field="objectid",
+        jurisdiction_field="tax_jurisdiction",
+        jurisdiction_names=(
+            ("CHARLOTTE", "City of Charlotte"),
+            ("HUNTERSVILLE", "Town of Huntersville"),
+            ("MATTHEWS", "Town of Matthews"),
+            ("CORNELIUS", "Town of Cornelius"),
+            ("MINT HILL", "Town of Mint Hill"),
+            ("DAVIDSON", "Town of Davidson"),
+            ("PINEVILLE", "Town of Pineville"),
+            ("MECKLENBURG", "Mecklenburg County (unincorporated)"),
+        ),
+        out_fields=(
+            "objectid",
+            "permit_number",
+            "type_of_work",
+            "usdc_code_and_description",
+            "permit_fee_type",
+            "permit_status",
+            "issue_date",
+            "project_address",
+            "description_of_work",
+            "description",
+            "building_construction_cost_customer",
+            "building_construction_cost_system",
+            "cama_parcel_number",
+            "latitude",
+            "longitude",
+            "tax_jurisdiction",
+            "number_of_units",
+            "total_square_feet",
+            "occupancy_code",
+            "construction_type",
+        ),
         fields=FieldMap(
-            record_id="permitnum",
-            record_type=("permittype", "prmtfeetype"),
-            status="permitstat",
-            status_date="issuedate",
-            address="projadd",
-            name="projname",
-            description=("workdesc", "worktype", "usdcdesc"),
-            job_value="bldgcost",
-            parcel="parcelnum",
+            record_id="permit_number",
+            record_type=("type_of_work", "usdc_code_and_description", "permit_fee_type"),
+            status="permit_status",
+            status_date="issue_date",
+            address="project_address",
+            description=("description_of_work", "description"),
+            job_value=("building_construction_cost_customer", "building_construction_cost_system"),
+            parcel="cama_parcel_number",
+            latitude="latitude",
+            longitude="longitude",
         ),
     ),
     ArcGISSource(
@@ -998,6 +1034,70 @@ CKAN_SOURCES = (
 
 CSV_SOURCES = (
     CsvSource(
+        key="phoenix_csv",
+        jurisdiction="City of Phoenix, AZ",
+        # The Planning & Development "Issued Permit Data Export" (Create File), all building permit types.
+        # It holds ~125 permits a week, mostly commercial, fire and civil; most residential and
+        # over-the-counter permits are not in it.
+        url_template=(
+            "https://apps-secure.phoenix.gov/PDD/Search/IssuedPermit/ExportToCSV?PermitType=PERS"
+            "&StructureClass=&StartDate={start}&EndDate={end}&SortBy=PER_NUM"
+        ),
+        window_days=7,
+        skip_lines=1,
+        dedupe=True,  # one row per contractor phone number
+        date_field="Issue Date",
+        date_text_format="%m/%d/%Y %I:%M:%S %p",
+        fields=FieldMap(
+            record_id="Number",
+            record_type="Type",
+            status="Status",
+            status_date="Issue Date",
+            address="Address",
+            name="Contractor",
+            job_value="Valuation",
+            parcel="Parcel",
+        ),
+        type_labels=(
+            ("BLD", "Building - Struc/Elec/Plmb/Mech"),
+            ("BLDS", "Building Shell"),
+            ("BLSC", "Commercial Permit - Self Cert"),
+            ("DEM", "Demolition"),
+            ("ELEC", "Electrical"),
+            ("MECH", "Mechanical"),
+            ("PLMB", "Plumbing"),
+            ("POOL", "Swimming Pool"),
+            ("S", "Structural"),
+            ("SE", "Structural/Electrical"),
+            ("SM", "Structural/Mechanical"),
+            ("SP", "Structural/Plumbing"),
+            ("SME", "Structural/Mechanical/Electrical"),
+            ("SPE", "Structural/Plumbing/Electrical"),
+            ("SPM", "Structural/Plumbing/Mechanical"),
+            ("ME", "Mechanical/Electrical"),
+            ("PE", "Plumbing/Electrical"),
+            ("PM", "Plumbing/Mechanical"),
+            ("PME", "Plumbing/Mechanical/Electrical"),
+            ("RPV", "Residential Photovoltaic"),
+            ("SGNP", "Sign Permit"),
+            ("SS", "Sign Structure"),
+            ("FBB", "Factory Built Building"),
+            ("SHOR", "Shoring"),
+            ("TCO", "Temporary Certificate of Occupancy"),
+            ("CSIT", "Civil Site Permit"),
+            ("CGD", "Civil Grading/Drainage"),
+            ("CPO", "Civil Potholing"),
+            ("CSL", "Civil Single Lot"),
+            ("CES", "Civil Environmentally Sensitive"),
+            ("WSFT", "Water Services Fire Flow"),
+            ("F214", "Fire - Hazardous Material Tank Install"),
+            ("F227", "Fire - Battery System (OTC)"),
+            ("F800", "Fire - Solar/Battery System (OTC)"),
+            ("F193", "Fire - Solar PV System (OTC)"),
+            ("F171", "Fire - Protection Equipment Company"),
+        ),
+    ),
+    CsvSource(
         key="stlouis_csv",
         jurisdiction="City of St. Louis, MO",
         # The city's "Building Permits in the Last 30 Days" export. It has no permit number, so the id is a
@@ -1060,5 +1160,31 @@ XLSX_SOURCES = (
             "Comments": "description",
         },
         city_state="HOUSTON, TX",
+    ),
+)
+
+ODATA_SOURCES = (
+    # Arlington County's open-data permits API (OData), refreshed daily: every permit with type,
+    # value, holder, contractor and coordinates. Issued permits only (issuedDate is null until issue).
+    ODataSource(
+        key="arlington_odata",
+        jurisdiction="Arlington County, VA",
+        url="https://datahub-v2.arlingtonva.us/api/Permit/Permit",
+        date_field="issuedDate",
+        order_field="permitNbr",
+        fields=FieldMap(
+            record_id="permitNbr",
+            record_type="permitTypeCode",
+            status="permitStatusCode",
+            opened_date="appliedDate",
+            status_date="issuedDate",
+            address="streetAddressText",
+            name=("contractorName", "permitHolderName"),
+            description="permitDescriptionText",
+            job_value="permitValueAmt",
+            parcel="realEstatePropertyCode",
+            latitude="latitudeCrd",
+            longitude="longitudeCrd",
+        ),
     ),
 )
