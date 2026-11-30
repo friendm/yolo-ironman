@@ -672,6 +672,27 @@ ARCGIS_SOURCES = (
         ),
     ),
     ArcGISSource(
+        key="sacramento_arcgis",
+        jurisdiction="City of Sacramento, CA",
+        # Issued permits for the current year, published monthly; Status_Date is text like 01/01/2026.
+        layer_url="https://services5.arcgis.com/54falWtcpty3V47Z/ArcGIS/rest/services/BldgPermitIssued_CurrentYear/FeatureServer/0",
+        date_field="Status_Date",
+        date_text_format="%m/%d/%Y",
+        min_lookback_days=60,  # published monthly, about five weeks behind
+        order_field="OBJECTID",
+        fields=FieldMap(
+            record_id="Application",
+            record_type=("Category", "Type"),
+            status="Current_Status",
+            status_date="Status_Date",
+            address="Address",
+            name=("Project_Name", "Contractor"),
+            description="Work_Desc",
+            job_value="Valuation",
+            parcel="Parcel_No",
+        ),
+    ),
+    ArcGISSource(
         key="dc_arcgis",
         jurisdiction="District of Columbia, DC",
         # DC's "Building Permits - Last 30 Days" feed; the daily ingest's window is well inside it.

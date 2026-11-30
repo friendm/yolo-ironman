@@ -56,19 +56,23 @@ class ArcGISSource:
     jurisdiction_field: str | None = None
     # Layers that run behind are always fetched at least this far back by the daily ingest.
     min_lookback_days: int = 0
+    # Some layers keep dates as text; give its strftime format (e.g. "%m/%d/%Y") to filter by exact strings.
+    date_text_format: str | None = None
 
     @property
     def layer_urls(self) -> tuple[str, ...]:
         return (self.layer_url, *self.extra_layer_urls)
 
 
-def _to_date(value: Any) -> date | None:
+def _to_date(value: Any, text_format: str | None = None) -> date | None:
     if value in (None, ""):
         return None
     if isinstance(value, int | float):  # esriFieldTypeDate: epoch milliseconds, UTC
         return datetime.fromtimestamp(value / 1000, UTC).date()
-    if isinstance(value, str):  # esriFieldTypeDateOnly: "2026-11-27"
+    if isinstance(value, str):  # esriFieldTypeDateOnly ("2026-11-27") or a text date in `text_format`
         try:
+            if text_format:
+                return datetime.strptime(value.strip(), text_format).date()
             return date.fromisoformat(value[:10])
         except ValueError:
             return None
@@ -130,8 +134,8 @@ def to_permit(source: ArcGISSource, attrs: dict[str, Any]) -> Permit:
         record_id=record_id,
         record_type=record_type,
         status=_to_str(get(f.status)),
-        opened_date=_to_date(get(f.opened_date)),
-        status_date=_to_date(get(f.status_date)),
+        opened_date=_to_date(get(f.opened_date), source.date_text_format),
+        status_date=_to_date(get(f.status_date), source.date_text_format),
         address=address,
         name=_to_str(get(f.name)),
         description=_to_str(get(f.description)),
@@ -153,7 +157,11 @@ def fetch(
 ) -> Iterator[Permit]:
     """Yield every permit in the source's layers within the date window, paging with resultOffset."""
     session = session or PoliteSession(delay=0.5)
-    where = build_where(source.date_field, since, until)
+    if source.date_text_format and since and until:
+        days = [date.fromordinal(d) for d in range(since.toordinal(), until.toordinal() + 1)]
+        where = f"{source.date_field} IN ({', '.join(repr(d.strftime(source.date_text_format)) for d in days)})"
+    else:
+        where = build_where(source.date_field, since, until)
     seen = 0
     for layer_url in source.layer_urls:
         for permit in _fetch_layer(source, layer_url, where, session):
