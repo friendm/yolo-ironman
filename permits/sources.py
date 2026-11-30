@@ -2,8 +2,14 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+from datetime import date
+
+from . import accela, arcgis, pdfreports
 from .accela import AccelaSource
 from .arcgis import ArcGISSource, FieldMap
+from .models import Permit
+from .pdfreports import PdfReportSource
 
 ATLANTA_ARCGIS = ArcGISSource(
     key="atlanta_arcgis",
@@ -58,6 +64,116 @@ COBB_ACCELA = AccelaSource(
     agency="COBBCO",
 )
 
-SOURCES: dict[str, ArcGISSource | AccelaSource] = {
-    s.key: s for s in (ATLANTA_ARCGIS, ATLANTA_ACCELA, GWINNETT_ACCELA, COBB_ACCELA)
+# Alpharetta's open-data permit layers, rebuilt daily from its Cityworks system. Each row is one
+# permit's "issue permit" step, so the layers hold issued permits; ACTUAL_END_DATE is the issue date.
+# (Its PublicAccess portal, permits.alpharetta.ga.us, refuses connections from cloud networks.)
+_ALPHARETTA = "https://alphagis.alpharetta.ga.us/arcgis/rest/services/OpenData/OpenData_PCE_Full/FeatureServer"
+ALPHARETTA_ARCGIS = ArcGISSource(
+    key="alpharetta_arcgis",
+    jurisdiction="Alpharetta",
+    layer_url=f"{_ALPHARETTA}/1",  # Commercial Permits
+    extra_layer_urls=(f"{_ALPHARETTA}/3", f"{_ALPHARETTA}/2"),  # Residential, Land Disturbance
+    fields=FieldMap(
+        record_id="CASE_NUMBER",
+        record_type="CASE_TYPE_DESC",
+        status="RESULT_DISPLAY",
+        opened_date="DATE_ENTERED",
+        status_date="ACTUAL_END_DATE",
+        address="Location",
+        name="CASE_NAME",
+    ),
+    date_field="ACTUAL_END_DATE",
+    order_field="CA_OBJECT_ID",
+)
+
+# Johns Creek's "Building Permits Issued" layer on ArcGIS Online, updated daily from its EnerGov system.
+# It has issue dates only, no application dates. (The EnerGov portal's permit search returns nothing
+# without signing in.)
+JOHNSCREEK_ARCGIS = ArcGISSource(
+    key="johnscreek_arcgis",
+    jurisdiction="Johns Creek",
+    layer_url=(
+        "https://services1.arcgis.com/bqfNVPUK3HOnCFmA/arcgis/rest/services/Building_Permits_Issued/FeatureServer/0"
+    ),
+    fields=FieldMap(
+        record_id="JobID",
+        record_type=("JobTypeDescription", "JobTypeDescription_Original"),
+        status=("JobStatus", "JobStatus_original"),
+        status_date="ISSUE_DATE",
+        address="JobAddress",
+        parcel="AddrLocationID",
+    ),
+    date_field="ISSUE_DATE",
+    order_field="OBJECTID",
+    # Trade permits come with no type; their numbers say what they are (e.g. MECH-26-0767).
+    type_by_prefix=(
+        ("MECH", "Mechanical"),
+        ("PLMB", "Plumbing"),
+        ("ELCT", "Electrical"),
+        ("FIRE", "Fire"),
+        ("DEMO", "Demolition"),
+        ("RET", "Retaining Wall"),
+        ("REV", "Revision"),
+        ("BLDB", "Residential - Block Permit"),
+        ("BLDR", "Residential"),
+        ("BLDC", "Commercial"),
+    ),
+)
+
+# Gwinnett's weekly "Building Permits Issued" PDFs: every building permit the county issued that week,
+# residential and commercial, with contractor, estimated cost and parcel. Posted about a week late.
+GWINNETT_PDF = PdfReportSource(
+    key="gwinnett_pdf",
+    jurisdiction="Gwinnett County (unincorporated)",
+    index_url=(
+        "https://www.gwinnettcounty.com/government/departments/planning-development/building-services/"
+        "building-permits-issued/"
+    ),
+    link_pattern=r"/documents/d/gwinnett-county/[^\"]*permits-issued",
+    report_format="gwinnett",
+)
+
+# DeKalb's monthly "Permits Issued" PDFs for unincorporated DeKalb: permit number, address, issue date,
+# structure and work type, square footage, declared value and contractor. Posted 4-6 weeks after the
+# month ends, so the ingest looks back 75 days. Owner names are dropped.
+DEKALB_PDF = PdfReportSource(
+    key="dekalb_pdf",
+    jurisdiction="DeKalb County (unincorporated)",
+    index_url="https://dekalbcountyga.gov/planning-and-sustainability/issued-building-permits",
+    link_pattern=r"/sites/default/files/[^\"]*[Pp]ermits%20[Ii]ssued[^\"]*\.pdf",
+    report_format="dekalb",
+    min_lookback_days=75,
+    newest_first=False,
+)
+
+SOURCES: dict[str, ArcGISSource | AccelaSource | PdfReportSource] = {
+    s.key: s
+    for s in (
+        ATLANTA_ARCGIS,
+        ATLANTA_ACCELA,
+        GWINNETT_ACCELA,
+        COBB_ACCELA,
+        ALPHARETTA_ARCGIS,
+        JOHNSCREEK_ARCGIS,
+        GWINNETT_PDF,
+        DEKALB_PDF,
+    )
 }
+
+
+Source = ArcGISSource | AccelaSource | PdfReportSource
+
+
+def kind(source: Source) -> str:
+    return {AccelaSource: "accela", ArcGISSource: "arcgis", PdfReportSource: "pdf"}[type(source)]
+
+
+def fetch(source: Source, since: date | None, until: date | None, limit: int | None = None) -> Iterator[Permit]:
+    """Run whichever scraper the source needs. Only ArcGIS sources accept no dates (the whole layer)."""
+    if isinstance(source, ArcGISSource):
+        return arcgis.fetch(source, since, until, limit=limit)
+    if since is None or until is None:
+        raise ValueError(f"{source.key} needs a date range")
+    if isinstance(source, AccelaSource):
+        return accela.fetch(source, since, until, limit=limit)
+    return pdfreports.fetch(source, since, until, limit=limit)

@@ -3,7 +3,7 @@
 == {{ jurisdiction }} ({{ permits|length }}) ==
 {% for p in permits %}
 {{ p.record_id }} · {{ p.record_type|default:"—" }} · {{ p.status|default:"—" }}
-  Opened: {{ p.opened_date|date:"M j, Y"|default:"—" }}{% if p.address %}
+  {% if p.opened_date %}Opened: {{ p.opened_date|date:"M j, Y" }}{% endif %}{% if p.opened_date and p.status_date %} · {% endif %}{% if p.status_date %}{{ p.status|default:"Status"|capfirst }} {{ p.status_date|date:"M j, Y" }}{% endif %}{% if p.address %}
   Address: {{ p.address }}{% endif %}{% if p.name %}
   Name: {{ p.name }}{% endif %}{% if p.description %}
   {{ p.description|truncatechars:300 }}{% endif %}{% if p.job_value %}

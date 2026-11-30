@@ -14,23 +14,27 @@ from .models import Permit
 log = logging.getLogger(__name__)
 
 
+# An attribute name, or several to try in order (the first that isn't blank wins).
+Attr = str | tuple[str, ...] | None
+
+
 @dataclass(frozen=True)
 class FieldMap:
     """Which of the layer's attribute names fill each normalized field."""
 
     record_id: str
-    record_type: str | None = None
-    status: str | None = None
-    opened_date: str | None = None
-    status_date: str | None = None
-    address: str | None = None
-    name: str | None = None
-    description: str | None = None
-    job_value: str | None = None
-    parcel: str | None = None
-    latitude: str | None = None
-    longitude: str | None = None
-    url: str | None = None
+    record_type: Attr = None
+    status: Attr = None
+    opened_date: Attr = None
+    status_date: Attr = None
+    address: Attr = None
+    name: Attr = None
+    description: Attr = None
+    job_value: Attr = None
+    parcel: Attr = None
+    latitude: Attr = None
+    longitude: Attr = None
+    url: Attr = None
 
 
 @dataclass(frozen=True)
@@ -42,6 +46,14 @@ class ArcGISSource:
     date_field: str  # attribute used for --since/--until filtering
     order_field: str = "ObjectId"
     page_size: int = 2000
+    # Further layers with the same fields (e.g. one layer per permit category), fetched after layer_url.
+    extra_layer_urls: tuple[str, ...] = ()
+    # When the layer gives no record type, name it from the record number's prefix (the part before "-").
+    type_by_prefix: tuple[tuple[str, str], ...] = ()
+
+    @property
+    def layer_urls(self) -> tuple[str, ...]:
+        return (self.layer_url, *self.extra_layer_urls)
 
 
 def _to_date(value: Any) -> date | None:
@@ -81,14 +93,24 @@ def build_where(date_field: str, since: date | None, until: date | None) -> str:
 def to_permit(source: ArcGISSource, attrs: dict[str, Any]) -> Permit:
     f = source.fields
 
-    def get(name: str | None) -> Any:
-        return attrs.get(name) if name else None
+    def get(names: Attr) -> Any:
+        if not names:
+            return None
+        for name in (names,) if isinstance(names, str) else names:
+            value = attrs.get(name)
+            if value not in (None, ""):
+                return value
+        return None
 
+    record_id = str(attrs[f.record_id]).strip()
+    record_type = _to_str(get(f.record_type))
+    if not record_type and source.type_by_prefix:
+        record_type = dict(source.type_by_prefix).get(record_id.split("-", 1)[0].upper())
     return Permit(
         source=source.key,
         jurisdiction=source.jurisdiction,
-        record_id=str(attrs[f.record_id]).strip(),
-        record_type=_to_str(get(f.record_type)),
+        record_id=record_id,
+        record_type=record_type,
         status=_to_str(get(f.status)),
         opened_date=_to_date(get(f.opened_date)),
         status_date=_to_date(get(f.status_date)),
@@ -111,11 +133,20 @@ def fetch(
     session: PoliteSession | None = None,
     limit: int | None = None,
 ) -> Iterator[Permit]:
-    """Yield every permit in the layer within the date window, paging with resultOffset."""
+    """Yield every permit in the source's layers within the date window, paging with resultOffset."""
     session = session or PoliteSession(delay=0.5)
     where = build_where(source.date_field, since, until)
-    offset = 0
     seen = 0
+    for layer_url in source.layer_urls:
+        for permit in _fetch_layer(source, layer_url, where, session):
+            yield permit
+            seen += 1
+            if limit and seen >= limit:
+                return
+
+
+def _fetch_layer(source: ArcGISSource, layer_url: str, where: str, session: PoliteSession) -> Iterator[Permit]:
+    offset = 0
     while True:
         params = {
             "where": where,
@@ -126,18 +157,15 @@ def fetch(
             "resultRecordCount": source.page_size,
             "f": "json",
         }
-        resp = session.get(f"{source.layer_url}/query", params=params)
+        resp = session.get(f"{layer_url}/query", params=params)
         resp.raise_for_status()
         data = resp.json()
         if "error" in data:
-            raise RuntimeError(f"ArcGIS error from {source.layer_url}: {data['error']}")
+            raise RuntimeError(f"ArcGIS error from {layer_url}: {data['error']}")
         features = data.get("features", [])
-        log.info("%s: offset %d, %d features", source.key, offset, len(features))
+        log.info("%s: %s offset %d, %d features", source.key, layer_url.rsplit("/", 1)[-1], offset, len(features))
         for feature in features:
             yield to_permit(source, feature["attributes"])
-            seen += 1
-            if limit and seen >= limit:
-                return
         # exceededTransferLimit is the server's "there is more"; an empty page also ends it.
         if not features or not data.get("exceededTransferLimit"):
             return

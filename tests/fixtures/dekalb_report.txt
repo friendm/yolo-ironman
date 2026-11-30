@@ -1,0 +1,26 @@
+                                       Department of Planning & Sustainability
+                                                  Permits Issued
+                   Date Range Between 9/1/2026 And 9/30/2026
+                   AP Type: D-STRUCT
+                   Work Type: ALL
+                   Type of residence: BOTH
+APNO:                    3100001             Site Property:         100 EXAMPLE CT
+                                                                    ATLANTA, GA 30329-
+Issue Date:              09/21/2026          Subdivision:           Example Place
+Sq. Ft:                  450                 Structure Type:        Triplex
+Landlot District:        18 109              Work Type:             Alteration to Existing Structure
+Declared Value:          $15,000.00          Property Type:         Residential
+Calculated Value:        $0.00
+Owner:                   PRIVATE PERSON                             Contractor:                 EXAMPLE CONTRACTING INC
+                         1 OWNER HOME DR                                                        2 CONTRACTOR WAY
+                         ATLANTA, GA 30344                                                      CANTON, GA 30114
+Print Date: 10/09/2026                                      Page 1 of 58                                           DV503 Ver 09062018
+                                       Department of Planning & Sustainability
+APNO:                    3100002             Site Property:         200 SAMPLE RD
+                                                                    STONE MOUNTAIN, GA 30083-
+Issue Date:              09/25/2026          Subdivision:
+Sq. Ft:                  0                   Structure Type:        Office Building
+Landlot District:        15 253              Work Type:             Interior Finish
+Declared Value:          $0.00               Property Type:         Commercial
+Calculated Value:        $82,500.00
+Owner:                   SAMPLE HOLDINGS LLC                        Contractor:                 TEST BUILD LLC

@@ -21,7 +21,7 @@ def test_fetch_writes_csv_and_jsonl(tmp_path, monkeypatch):
             raw={"RecordID": "BB-1"},
         )
 
-    monkeypatch.setattr(cli.arcgis, "fetch", fake_fetch)
+    monkeypatch.setattr(cli, "fetch", fake_fetch)
     code = cli.main(
         [
             "fetch",
