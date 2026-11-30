@@ -828,6 +828,29 @@ CKAN_SOURCES = (
 
 CSV_SOURCES = (
     CsvSource(
+        key="stlouis_csv",
+        jurisdiction="City of St. Louis, MO",
+        # The city's "Building Permits in the Last 30 Days" export. It has no permit number, so the id is a
+        # hash of address, application date, issue date and description.
+        url_template=(
+            "https://www.stlouis-mo.gov/customcf/endpoints/building-permits/building-permits-30-days-export.cfm"
+            "?permitType=all&dataType=csv"
+        ),
+        date_field="ISSUEDATE",
+        date_text_format="%Y-%m-%d %H:%M:%S.%f",
+        id_parts=("ADDRESS", "APPLICATIONDATE", "ISSUEDATE", "APPLICATIONDESCRIPTION"),
+        id_prefix="STL-",
+        fields=FieldMap(
+            record_id="ADDRESS",
+            record_type="PROJECTTYPE",
+            opened_date="APPLICATIONDATE",
+            status_date="ISSUEDATE",
+            address="ADDRESS",
+            description="APPLICATIONDESCRIPTION",
+            job_value="ESTPROJECTCOST",
+        ),
+    ),
+    CsvSource(
         key="sandiego_csv",
         jurisdiction="City of San Diego, CA",
         # Development Services "approvals issued" files, one per year, refreshed daily.

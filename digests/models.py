@@ -17,6 +17,7 @@ STATE_NAMES = {
     "MD": "Maryland",
     "MI": "Michigan",
     "MN": "Minnesota",
+    "MO": "Missouri",
     "NC": "North Carolina",
     "NV": "Nevada",
     "NY": "New York",

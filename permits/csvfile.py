@@ -6,6 +6,7 @@ filtered by its date column.
 from __future__ import annotations
 
 import csv
+import hashlib
 import io
 import logging
 from collections.abc import Iterator
@@ -29,11 +30,18 @@ class CsvSource:
     date_field: str
     date_text_format: str | None = None  # None: ISO dates
     min_lookback_days: int = 0
+    # For files with no permit number: build a stable id from these columns (prefix + short hash).
+    id_parts: tuple[str, ...] = ()
+    id_prefix: str = ""
 
 
 def to_permit(source: CsvSource, row: dict) -> Permit | None:
     f = source.fields
-    record_id = _str(_value(row, f.record_id))
+    if source.id_parts:
+        key = "|".join(str(row.get(c) or "").strip() for c in source.id_parts)
+        record_id = source.id_prefix + hashlib.sha1(key.encode()).hexdigest()[:12]
+    else:
+        record_id = _str(_value(row, f.record_id))
     if not record_id:
         return None
     fmt = source.date_text_format
@@ -66,7 +74,8 @@ def fetch(
 ) -> Iterator[Permit]:
     session = session or PoliteSession(delay=0.5, timeout=300)
     count = 0
-    for year in range(since.year, until.year + 1):
+    years = range(since.year, until.year + 1) if "{year}" in source.url_template else [until.year]
+    for year in years:
         url = source.url_template.format(year=year)
         resp = session.get(url)
         if resp.status_code == 404 and year > since.year:  # next year's file may not exist yet

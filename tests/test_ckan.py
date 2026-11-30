@@ -70,3 +70,21 @@ def test_csv_source_downloads_each_year_and_filters_by_date():
     permits = list(csvfile.fetch(src, date(2026, 11, 20), date(2026, 11, 26), session=session))  # type: ignore[arg-type]
     assert [(p.record_id, p.address, p.job_value) for p in permits] == [("PMT-1", "1 Main St, San Diego, CA", 125000.0)]
     assert session.calls[0][1].endswith("approvals_issued_2026_datasd.csv")
+
+
+def test_csv_without_permit_numbers_gets_a_stable_id():
+    from permits import csvfile
+
+    src = SOURCES["stlouis_csv"]
+    row = {
+        "ADDRESS": "713 LAMI ST",
+        "APPLICATIONDATE": "2026-11-18 00:00:00.0",
+        "ISSUEDATE": "2026-11-20 00:00:00.0",
+        "APPLICATIONDESCRIPTION": "Garage expansion",
+        "PROJECTTYPE": "Addition",
+        "ESTPROJECTCOST": "50000.0000",
+    }
+    a, b = csvfile.to_permit(src, row), csvfile.to_permit(src, dict(row))
+    assert a.record_id == b.record_id and a.record_id.startswith("STL-")
+    assert csvfile.to_permit(src, {**row, "APPLICATIONDESCRIPTION": "Other"}).record_id != a.record_id
+    assert (a.status_date, a.job_value) == (date(2026, 11, 20), 50000.0)
