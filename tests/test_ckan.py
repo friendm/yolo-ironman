@@ -88,3 +88,32 @@ def test_csv_without_permit_numbers_gets_a_stable_id():
     assert a.record_id == b.record_id and a.record_id.startswith("STL-")
     assert csvfile.to_permit(src, {**row, "APPLICATIONDESCRIPTION": "Other"}).record_id != a.record_id
     assert (a.status_date, a.job_value) == (date(2026, 11, 20), 50000.0)
+
+
+def test_date_window_exports_skip_title_lines_dedupe_and_label_types():
+    from permits import csvfile
+    from permits.sources import SOURCES
+
+    phx = SOURCES["phoenix_csv"]
+    assert [
+        u.split("StartDate=")[1].split("&SortBy")[0] for u in csvfile.urls(phx, date(2026, 11, 1), date(2026, 11, 10))
+    ] == [
+        "11/01/2026&EndDate=11/07/2026",
+        "11/08/2026&EndDate=11/10/2026",
+    ]
+    body = (
+        '﻿"From:",11/24/2026,"To:","11/26/2026"\n'
+        "Type,Number,Issue Date,Status,Address,Parcel,Valuation,Contractor,Cont Phone\n"
+        '"ELEC","26011272","11/24/2026 7:26:47 AM","OPEN","5088 W INNOVATION","204","$6,166,955.00","UIS","1"\n'
+        '"ELEC","26011272","11/24/2026 7:26:47 AM","OPEN","5088 W INNOVATION","204","$6,166,955.00","UIS","2"\n'
+        '"S","26011300","11/30/2026 9:00:00 AM","OPEN","1 X ST","1","$1.00","Y","3"\n'
+    )
+    session = FakeSession([FakeResponse(text=body)])
+    permits = list(csvfile.fetch(phx, date(2026, 11, 24), date(2026, 11, 26), session=session))  # type: ignore[arg-type]
+    [p] = permits
+    assert (p.record_id, p.record_type, p.status_date, p.job_value) == (
+        "26011272",
+        "Electrical",
+        date(2026, 11, 24),
+        6166955.0,
+    )

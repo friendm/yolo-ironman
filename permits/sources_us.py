@@ -999,6 +999,70 @@ CKAN_SOURCES = (
 
 CSV_SOURCES = (
     CsvSource(
+        key="phoenix_csv",
+        jurisdiction="City of Phoenix, AZ",
+        # The Planning & Development "Issued Permit Data Export" (Create File), all building permit types.
+        # It holds ~125 permits a week, mostly commercial, fire and civil; most residential and
+        # over-the-counter permits are not in it.
+        url_template=(
+            "https://apps-secure.phoenix.gov/PDD/Search/IssuedPermit/ExportToCSV?PermitType=PERS"
+            "&StructureClass=&StartDate={start}&EndDate={end}&SortBy=PER_NUM"
+        ),
+        window_days=7,
+        skip_lines=1,
+        dedupe=True,  # one row per contractor phone number
+        date_field="Issue Date",
+        date_text_format="%m/%d/%Y %I:%M:%S %p",
+        fields=FieldMap(
+            record_id="Number",
+            record_type="Type",
+            status="Status",
+            status_date="Issue Date",
+            address="Address",
+            name="Contractor",
+            job_value="Valuation",
+            parcel="Parcel",
+        ),
+        type_labels=(
+            ("BLD", "Building - Struc/Elec/Plmb/Mech"),
+            ("BLDS", "Building Shell"),
+            ("BLSC", "Commercial Permit - Self Cert"),
+            ("DEM", "Demolition"),
+            ("ELEC", "Electrical"),
+            ("MECH", "Mechanical"),
+            ("PLMB", "Plumbing"),
+            ("POOL", "Swimming Pool"),
+            ("S", "Structural"),
+            ("SE", "Structural/Electrical"),
+            ("SM", "Structural/Mechanical"),
+            ("SP", "Structural/Plumbing"),
+            ("SME", "Structural/Mechanical/Electrical"),
+            ("SPE", "Structural/Plumbing/Electrical"),
+            ("SPM", "Structural/Plumbing/Mechanical"),
+            ("ME", "Mechanical/Electrical"),
+            ("PE", "Plumbing/Electrical"),
+            ("PM", "Plumbing/Mechanical"),
+            ("PME", "Plumbing/Mechanical/Electrical"),
+            ("RPV", "Residential Photovoltaic"),
+            ("SGNP", "Sign Permit"),
+            ("SS", "Sign Structure"),
+            ("FBB", "Factory Built Building"),
+            ("SHOR", "Shoring"),
+            ("TCO", "Temporary Certificate of Occupancy"),
+            ("CSIT", "Civil Site Permit"),
+            ("CGD", "Civil Grading/Drainage"),
+            ("CPO", "Civil Potholing"),
+            ("CSL", "Civil Single Lot"),
+            ("CES", "Civil Environmentally Sensitive"),
+            ("WSFT", "Water Services Fire Flow"),
+            ("F214", "Fire - Hazardous Material Tank Install"),
+            ("F227", "Fire - Battery System (OTC)"),
+            ("F800", "Fire - Solar/Battery System (OTC)"),
+            ("F193", "Fire - Solar PV System (OTC)"),
+            ("F171", "Fire - Protection Equipment Company"),
+        ),
+    ),
+    CsvSource(
         key="stlouis_csv",
         jurisdiction="City of St. Louis, MO",
         # The city's "Building Permits in the Last 30 Days" export. It has no permit number, so the id is a
