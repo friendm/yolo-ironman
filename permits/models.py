@@ -22,6 +22,9 @@ FIELDS = [
     "latitude",
     "longitude",
     "url",
+    "contractor",
+    "contractor_phone",
+    "contractor_license",
 ]
 
 
@@ -42,6 +45,10 @@ class Permit:
     latitude: float | None = None
     longitude: float | None = None
     url: str | None = None
+    # The company doing the work, when the source names one (not owner-builders).
+    contractor: str | None = None
+    contractor_phone: str | None = None
+    contractor_license: str | None = None
     # Everything the source returned, keyed by its own column names.
     raw: dict[str, Any] = dataclasses.field(default_factory=dict)
 

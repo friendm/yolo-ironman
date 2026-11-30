@@ -38,6 +38,12 @@ class SocrataSource:
     min_lookback_days: int = 0
     # For datasets that each hold one kind of permit: the type to use when a row has none.
     record_type: str | None = None
+    # Datasets listing typed contacts (Chicago: contact_1_type / contact_1_name ... contact_15_*):
+    # (type column pattern, name column pattern, how many). The contractor is the first contact whose
+    # type mentions CONTRACTOR, a general contractor first.
+    contractor_contacts: tuple[str, str, int] | None = None
+    # Datasets whose contractor column lists several names: split on this and keep the first.
+    contractor_split: str | None = None
 
     @property
     def resource_url(self) -> str:
@@ -84,6 +90,22 @@ def _str(value: Any) -> str | None:
     return text or None
 
 
+def _contractor(source: SocrataSource, row: dict[str, Any]) -> str | None:
+    if source.contractor_contacts:
+        type_col, name_col, count = source.contractor_contacts
+        contacts = [
+            (str(row.get(type_col.format(i)) or "").upper(), _str(row.get(name_col.format(i))))
+            for i in range(1, count + 1)
+        ]
+        contractors = [(t, n) for t, n in contacts if n and "CONTRACTOR" in t]
+        general = [n for t, n in contractors if "GENERAL" in t]
+        return (general or [n for _, n in contractors] or [None])[0]
+    value = _str(_value(row, source.fields.contractor))
+    if value and source.contractor_split:
+        value = value.split(source.contractor_split)[0].strip() or None
+    return value
+
+
 def to_permit(source: SocrataSource, row: dict[str, Any]) -> Permit | None:
     f = source.fields
     record_id = _str(_value(row, f.record_id))
@@ -108,6 +130,9 @@ def to_permit(source: SocrataSource, row: dict[str, Any]) -> Permit | None:
         latitude=_float(_value(row, f.latitude)),
         longitude=_float(_value(row, f.longitude)),
         url=_str(_value(row, f.url)),
+        contractor=_contractor(source, row),
+        contractor_phone=_str(_value(row, f.contractor_phone)),
+        contractor_license=_str(_value(row, f.contractor_license)),
         raw=row,
     )
 

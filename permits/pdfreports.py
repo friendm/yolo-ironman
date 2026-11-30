@@ -170,6 +170,7 @@ def gwinnett_to_permit(source: PdfReportSource, rec: dict[str, str], url: str) -
         job_value=_money(rec.get("ESTIMATED COST")),
         parcel=rec.get("PARCEL #") or None,
         url=url,
+        contractor=rec.get("CONTRACTOR") or None,
         raw=rec,
     )
 
@@ -263,6 +264,7 @@ def dekalb_to_permit(source: PdfReportSource, rec: dict[str, str], url: str) -> 
         description=description or None,
         job_value=declared or calculated or None,
         url=url,
+        contractor=rec.get("Contractor") or None,
         raw=rec,
     )
 

@@ -35,6 +35,9 @@ class FieldMap:
     latitude: Attr = None
     longitude: Attr = None
     url: Attr = None
+    contractor: Attr = None
+    contractor_phone: Attr = None
+    contractor_license: Attr = None
 
 
 @dataclass(frozen=True)
@@ -152,6 +155,9 @@ def to_permit(source: ArcGISSource, attrs: dict[str, Any]) -> Permit:
         latitude=_to_float(get(f.latitude)),
         longitude=_to_float(get(f.longitude)),
         url=_to_str(get(f.url)),
+        contractor=_to_str(get(f.contractor)),
+        contractor_phone=_to_str(get(f.contractor_phone)),
+        contractor_license=_to_str(get(f.contractor_license)),
         raw=attrs,
     )
 

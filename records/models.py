@@ -1,6 +1,33 @@
 from django.db import models
 
 
+class Contractor(models.Model):
+    """A company named as the contractor on permits, one per (state, name key).
+
+    Permits spell names many ways; `match_key` (permits.contractors.match_key) folds them together, so
+    "ACME BUILDERS, LLC" and "Acme Builders Inc" are one row. Scoped by state: the same name in two
+    states is usually two companies."""
+
+    state = models.CharField(max_length=2, blank=True)
+    match_key = models.CharField(max_length=300)
+    name = models.CharField(max_length=300, help_text="The name as first reported.")
+    phone = models.CharField(max_length=20, blank=True)
+    license_number = models.CharField(max_length=100, blank=True)
+    first_seen_at = models.DateTimeField(auto_now_add=True)
+    last_permit_date = models.DateField(null=True, blank=True, db_index=True)
+    permit_count = models.PositiveIntegerField(default=0, help_text="Permits linked to this contractor.")
+    # Filled later by enrichment (website, company size, contacts); kept as-is from the provider.
+    enrichment = models.JSONField(default=dict, blank=True)
+    enriched_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["state", "match_key"], name="unique_contractor")]
+        ordering = ["-permit_count", "name"]
+
+    def __str__(self):
+        return f"{self.name} ({self.state})" if self.state else self.name
+
+
 class Permit(models.Model):
     """One building permit, merged across sources that report the same record."""
 
@@ -19,6 +46,7 @@ class Permit(models.Model):
     latitude = models.FloatField(null=True, blank=True)
     longitude = models.FloatField(null=True, blank=True)
     url = models.URLField(max_length=1000, blank=True)
+    contractor = models.ForeignKey(Contractor, null=True, blank=True, on_delete=models.SET_NULL, related_name="permits")
     raw = models.JSONField(default=dict, blank=True)
     first_seen_at = models.DateTimeField(auto_now_add=True, db_index=True)
     updated_at = models.DateTimeField(auto_now=True)

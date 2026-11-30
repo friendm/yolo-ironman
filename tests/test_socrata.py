@@ -95,3 +95,33 @@ def test_single_kind_datasets_fall_back_to_their_type():
         "City of Cambridge, MA",
     )
     assert socrata.to_permit(demo, {**row, "permit_type": "Demolition: Partial"}).record_type == "Demolition: Partial"
+
+
+def test_contractor_from_typed_contacts_prefers_the_general_contractor():
+    from permits import socrata
+    from permits.sources import SOURCES
+
+    chicago = SOURCES["chicago_socrata"]
+    row = {
+        "permit_": "100",
+        "contact_1_type": "OWNER",
+        "contact_1_name": "SOMEONE",
+        "contact_2_type": "MASON CONTRACTOR",
+        "contact_2_name": "MARK C. CONSTRUCTION CORP",
+        "contact_3_type": "CONTRACTOR-GENERAL CONTRACTOR",
+        "contact_3_name": "BIG GC LLC",
+    }
+    assert socrata._contractor(chicago, row) == "BIG GC LLC"
+    del row["contact_3_name"]
+    assert socrata._contractor(chicago, row) == "MARK C. CONSTRUCTION CORP"
+    assert socrata._contractor(chicago, {"contact_1_type": "OWNER", "contact_1_name": "X"}) is None
+
+
+def test_contractor_lists_keep_the_first_name():
+    from permits import socrata
+    from permits.sources import SOURCES
+
+    nola = SOURCES["neworleans_socrata"]
+    assert (
+        socrata._contractor(nola, {"contractors": "Hive Service Group, Little Shepherd Elec"}) == "Hive Service Group"
+    )
