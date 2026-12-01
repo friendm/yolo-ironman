@@ -11,7 +11,8 @@
     <div style="font-weight:600;">{% if p.url %}<a href="{{ p.url }}" style="color:#1f5fbf;">{{ p.record_id }}</a>{% else %}{{ p.record_id }}{% endif %} · {{ p.record_type|default:"—" }}</div>
     <div style="font-size:13px;color:#5b6573;">{{ p.status|default:"—" }}{% if p.status_date %} {{ p.status_date|date:"M j, Y" }}{% endif %}{% if p.opened_date %} · opened {{ p.opened_date|date:"M j, Y" }}{% endif %}{% if p.job_value %} · ${{ p.job_value|floatformat:"0g" }}{% endif %}</div>
     {% if p.address %}<div style="font-size:14px;">{{ p.address }}</div>{% endif %}
-    {% if p.name %}<div style="font-size:14px;">{{ p.name }}</div>{% endif %}
+    {% if p.contractor %}<div style="font-size:14px;"><span style="color:#5b6573;">Contractor:</span> <strong>{{ p.contractor.name }}</strong>{% if p.contractor.phone %} · <a href="tel:{{ p.contractor.phone }}" style="color:#1f5fbf;">{{ p.contractor.phone }}</a>{% endif %}{% if p.contractor.license_number %} · <span style="color:#5b6573;">{{ p.contractor.license_number }}</span>{% endif %}</div>{% endif %}
+    {% if p.name and p.name != p.contractor.name %}<div style="font-size:14px;">{{ p.name }}</div>{% endif %}
     {% if p.description %}<div style="font-size:13px;color:#3a4350;">{{ p.description|truncatechars:300 }}</div>{% endif %}
   </div>
   {% endfor %}{% endfor %}

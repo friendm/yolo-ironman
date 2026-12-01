@@ -180,3 +180,25 @@ def test_preferences_require_an_area(client):
     client.force_login(factories.user())
     resp = client.post(reverse("digests:preferences"), {"is_enabled": "on", "frequency": "daily", "keywords": ""})
     assert resp.status_code == 200 and "Pick at least one area." in resp.content.decode()
+
+
+def test_digest_shows_the_contractor_and_matches_keywords_on_it(mailoutbox):
+    from records.models import Contractor
+
+    u = factories.user("pay@example.com", active=True, keywords="winkley")
+    backdate(u.digest, timezone.now() - timedelta(days=1))
+    acme = Contractor.objects.create(
+        state="GA",
+        match_key="WINKLEY CONSTRUCTION",
+        name="Winkley Construction Inc",
+        phone="(770) 252-9056",
+        license_number="GEN CONT RLCO001267",
+    )
+    p = factories.permit("BB-7", record_type="Commercial Alteration")
+    Permit.objects.filter(pk=p.pk).update(contractor=acme)
+    factories.permit("BB-8", record_type="Commercial Alteration")  # no keyword match
+    assert digest.send_due()["sent"] == 1
+    msg = mailoutbox[0]
+    assert "BB-7" in msg.body and "BB-8" not in msg.body
+    assert "Contractor: Winkley Construction Inc · (770) 252-9056 · GEN CONT RLCO001267" in msg.body
+    assert 'href="tel:(770) 252-9056"' in msg.alternatives[0][0]

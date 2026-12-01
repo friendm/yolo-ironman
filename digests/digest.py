@@ -58,9 +58,14 @@ def permits_for(pref: DigestPreference, now):
     if pref.keyword_list:
         match = Q()
         for kw in pref.keyword_list:
-            match |= Q(record_type__icontains=kw) | Q(name__icontains=kw) | Q(description__icontains=kw)
+            match |= (
+                Q(record_type__icontains=kw)
+                | Q(name__icontains=kw)
+                | Q(description__icontains=kw)
+                | Q(contractor__name__icontains=kw)
+            )
         qs = qs.filter(match)
-    return qs.order_by("jurisdiction", "-opened_date", "record_id")
+    return qs.select_related("contractor").order_by("jurisdiction", "-opened_date", "record_id")
 
 
 def build_email(pref: DigestPreference, permits: list[Permit]) -> EmailMultiAlternatives:
