@@ -187,3 +187,5 @@ def test_detail_page_company_only_and_architects_skipped():
     architect = DETAIL.replace("GEN CONT  RLCO001267", "ARCH  013444")
     assert "contractor" not in accela.parse_detail(architect)
     assert accela.parse_detail("<html><body>nothing</body></html>") == {}
+    country = DETAIL.replace("DWIGHT E WINKLEY <br/> EXAMPLE CONSTRUCTION INC.", "JANE DOE <br/> United States")
+    assert accela.parse_detail(country)["contractor"] == "JANE DOE"
