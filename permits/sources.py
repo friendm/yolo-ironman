@@ -46,6 +46,9 @@ ATLANTA_ACCELA = AccelaSource(
     key="atlanta_accela",
     jurisdiction="City of Atlanta, GA",
     agency="ATLANTA_GA",
+    # The search grid has no contractor; each record's page names its Licensed Professional.
+    detail_pages=True,
+    detail_skip_words=("License", "Arborist", "Open Record", "Zoning Verification", "Complaint", "Garage Sale"),
 )
 
 # Gwinnett's General Search has no date fields, so the fetch searches each commercial permit

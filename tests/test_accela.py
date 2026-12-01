@@ -153,3 +153,33 @@ def test_fetch_by_type_requires_permit_types():
     source = AccelaSource(key="t", jurisdiction="T", agency="GWINNETT", supports_date_range=False)
     with pytest.raises(AccelaError, match="permit_types"):
         list(accela.fetch(source, date(2026, 11, 1), date(2026, 11, 2), session=FakeSession([])))  # type: ignore[arg-type]
+
+
+DETAIL = """<html><body>
+<h1><span>Licensed Professional:</span></h1><span><table role='presentation' id='tbl_licensedps'><tr><td></td><td>
+DWIGHT E WINKLEY <br/> EXAMPLE CONSTRUCTION INC.<br/> 2011-01<br/> 222 CHURCH ROAD<br/> MORELAND, GA, 30259<br/>
+<table><tr><td>Home Phone:</td><td><div class="ACA_PhoneNumberLTR">7702529056</div></td></tr></table>
+<table><tr><td>Fax:</td><td><div class="ACA_PhoneNumberLTR">6784230567</div></td></tr></table>GEN CONT  RLCO001267<br/>
+</td></tr></table></span>
+<div>Cost of Construction
+($)
+:
+$47,000.00</div></body></html>"""
+
+
+def test_detail_page_gives_contractor_phone_license_and_cost():
+    d = accela.parse_detail(DETAIL)
+    assert d == {
+        "contractor": "EXAMPLE CONSTRUCTION INC.",
+        "contractor_phone": "7702529056",
+        "contractor_license": "GEN CONT RLCO001267",
+        "job_value": 47000.0,
+    }
+
+
+def test_detail_page_company_only_and_architects_skipped():
+    company_only = DETAIL.replace("DWIGHT E WINKLEY <br/> ", "")
+    assert accela.parse_detail(company_only)["contractor"] == "EXAMPLE CONSTRUCTION INC."
+    architect = DETAIL.replace("GEN CONT  RLCO001267", "ARCH  013444")
+    assert "contractor" not in accela.parse_detail(architect)
+    assert accela.parse_detail("<html><body>nothing</body></html>") == {}
