@@ -337,6 +337,8 @@ def parse_detail(html: str) -> dict[str, str | float | None]:
             out["contractor_phone"] = phones[0] if phones else None
             out["contractor_license"] = f"{license_class} {license_number}" if license_number else None
     text = soup.get_text("\n")
+    if m := re.search(r"(?:Project|Work) Location:?\s*\n\s*([^\n*]+)", text):
+        out["address"] = " ".join(m.group(1).split()) or None
     if m := re.search(r"Cost of Construction\s*\(\$\)\s*:\s*\$?([\d,]+(?:\.\d+)?)", text):
         out["job_value"] = float(m.group(1).replace(",", ""))
     return out
@@ -357,6 +359,8 @@ def _add_details(client: AccelaClient, permit: Permit) -> None:
     permit.contractor = details.get("contractor") or permit.contractor  # type: ignore[assignment]
     permit.contractor_phone = details.get("contractor_phone") or permit.contractor_phone  # type: ignore[assignment]
     permit.contractor_license = details.get("contractor_license") or permit.contractor_license  # type: ignore[assignment]
+    if not permit.address and details.get("address"):
+        permit.address = details["address"]  # type: ignore[assignment]
     if permit.job_value is None and details.get("job_value"):
         permit.job_value = details["job_value"]  # type: ignore[assignment]
 

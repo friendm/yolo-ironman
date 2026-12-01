@@ -161,6 +161,9 @@ DWIGHT E WINKLEY <br/> EXAMPLE CONSTRUCTION INC.<br/> 2011-01<br/> 222 CHURCH RO
 <table><tr><td>Home Phone:</td><td><div class="ACA_PhoneNumberLTR">7702529056</div></td></tr></table>
 <table><tr><td>Fax:</td><td><div class="ACA_PhoneNumberLTR">6784230567</div></td></tr></table>GEN CONT  RLCO001267<br/>
 </td></tr></table></span>
+<div>Work Location</div><div>
+ 2125 MARSHALLS
+*</div>
 <div>Cost of Construction
 ($)
 :
@@ -174,6 +177,7 @@ def test_detail_page_gives_contractor_phone_license_and_cost():
         "contractor_phone": "7702529056",
         "contractor_license": "GEN CONT RLCO001267",
         "job_value": 47000.0,
+        "address": "2125 MARSHALLS",
     }
 
 

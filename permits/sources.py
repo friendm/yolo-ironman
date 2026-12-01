@@ -52,12 +52,14 @@ ATLANTA_ACCELA = AccelaSource(
 )
 
 # Gwinnett's General Search has no date fields, so the fetch searches each commercial permit
-# type and pages back (results are newest first) until it passes --since. Its grid has no address.
+# type and pages back (results are newest first) until it passes --since. Its grid has no address;
+# each record's detail page gives the project location, and a Licensed Professional when one is set.
 GWINNETT_ACCELA = AccelaSource(
     key="gwinnett_accela",
     jurisdiction="Gwinnett County (unincorporated), GA",
     agency="GWINNETT",
     supports_date_range=False,
+    detail_pages=True,
     permit_types=(
         "Building/Commercial/NA/NA",  # "Building": commercial building permits
         "Building/Commercial Development Permit/NA/NA",  # land development with improvements
