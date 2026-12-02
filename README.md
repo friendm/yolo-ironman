@@ -1,6 +1,7 @@
 # Permit Digest
 
-Scrapes new building permits from Metro Atlanta permit portals and emails them to paying subscribers.
+Scrapes new building permits from public sources across the US and emails them to subscribers: a free weekly
+digest carrying sponsor messages, and a paid daily one with full contractor details.
 
 - **`permits/`**: the scrapers, a plain Python package with its own CLI (`python -m permits`).
 - **The portal** (Django): sign-up, Stripe subscription, digest settings, and the daily ingest-and-email job.
@@ -26,9 +27,40 @@ web
 | `accounts` | `User`, signs in by email; sign-up, login, password reset |
 | `billing` | `Subscription` (Stripe customer, subscription status); Checkout, billing portal, webhook |
 | `records` | `Permit`, merged across sources by (jurisdiction, record number), so Gwinnett's Accela and PDF copies of a permit become one; `IngestRun` log; `ingest_permits` |
-| `digests` | `DigestPreference` (areas, keywords, daily/weekly, on/off); `send_digests`; unsubscribe |
+| `digests` | `DigestPreference` (areas, lead types, keywords, daily/weekly, on/off); plans; `send_digests`; unsubscribe |
+| `sponsors` | `Sponsor` and `SponsorDay`; placement in free digests; click tracking; sponsor reports; the Advertise page |
 
-Only subscribers whose Stripe status is `active` or `trialing` get digests.
+## Plans, public pages and sponsors
+
+| | Free | Pro (Stripe subscription) |
+| --- | --- | --- |
+| Sign-up | `/free/`: email, area, lead types; no password or card; confirmed by an emailed link | `/signup/`, then Stripe Checkout |
+| Digest | Weekly (Mondays), 1 area, up to 2 lead types, 150 permits | Daily or weekly, any areas and lead types |
+| Contractor | Name | Name, phone, license |
+| Sponsors | One message per digest | None |
+
+Free limits are settings: `FREE_FREQUENCY`, `FREE_MAX_AREAS`, `FREE_MAX_TARGETS`, `FREE_MAX_PERMITS`,
+`FREE_SHOW_CONTRACTOR_CONTACT`. Free digests only go to confirmed addresses; a paid subscription confirms
+the address, so a subscriber who cancels drops to the free digest.
+
+**Lead types** (`permits/leads.py`, `TARGETS`): every permit is tagged with the buyers it's a lead for
+(new homes, commercial build-outs, job-site services, HVAC, pools, ...). Subscribers pick lead types;
+`python manage.py export_leads --target new_homes --area "City of Atlanta, GA" --days 30 -o leads.csv`
+exports outreach lists.
+
+**Public pages** (`records/public.py`): `/permits/` (all areas), `/permits/<state>/<area>/` and
+`/permits/<state>/<area>/<lead-type>/` show the last 30 days (street without house number, type, value,
+contractor name; no phones), cached for an hour, each with a prefilled free sign-up. `/sitemap.xml` and
+`/robots.txt` list them.
+
+**Sponsors** (`sponsors/`): each free digest carries the best-fitting running sponsor (targeted by area or
+lead type first, then the one shown least that day). Clicks go through a signed `/s/<token>/` link that
+counts and redirects to the sponsor's stored URL; each sponsor has a private report page
+(`/sponsors/report/<token>/`, linked in the admin and emailed on payment). The Advertise page
+(`/advertise/`) shows the free audience by area and takes orders: a pending `Sponsor`, paid by Stripe
+Checkout at `SPONSOR_WEEKLY_PRICE_CENTS` per week, at most `SPONSOR_MAX_PER_SLOT` per area and lead type,
+up to `SPONSOR_MAX_WEEKS`. Paid orders email the sponsor and `SPONSOR_REVIEW_EMAIL`; **nothing runs until a
+staff member approves it in the admin** (refund from the Stripe dashboard if you reject one).
 A digest holds permits **first seen** since the last one was sent (opened in the last 30 days), so late postings
 still go out once. If nothing is new, no email is sent. Weekly digests go out on Mondays.
 
@@ -128,6 +160,8 @@ Two services from this repo, plus Postgres.
    - `SITE_URL`: `https://<your domain>` (also the default `DJANGO_CSRF_TRUSTED_ORIGINS`)
    - `DJANGO_ALLOWED_HOSTS`: your domain (the Railway domain is added automatically)
    - `STRIPE_SECRET_KEY`, `STRIPE_PRICE_ID`, `STRIPE_WEBHOOK_SECRET`, `PRICE_DISPLAY`
+   - `SPONSOR_REVIEW_EMAIL` (who reviews new sponsorships); optionally `SPONSOR_WEEKLY_PRICE_CENTS`,
+     `SPONSOR_MAX_PER_SLOT`, `SPONSOR_MAX_WEEKS` and the `FREE_*` limits
    - `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `DEFAULT_FROM_EMAIL`
 3. **Cron service**: a second service from the same repo with *Config-as-code path* set to `/railway.cron.json`
    and the same variables (at least `DATABASE_URL`, `DJANGO_SECRET_KEY`, `ADMIN_URL`, `SITE_URL` and the email
@@ -136,8 +170,8 @@ Two services from this repo, plus Postgres.
    scraper fails, and the run is marked failed.
 4. **Stripe**:
    - Create a Product with a recurring Price; its ID is `STRIPE_PRICE_ID`.
-   - Add a webhook endpoint `https://<your domain>/billing/webhook/` for `checkout.session.completed` and
-     `customer.subscription.created`, `.updated`, `.deleted`, `.paused`, `.resumed`; its signing secret is
+   - Add a webhook endpoint `https://<your domain>/billing/webhook/` for `checkout.session.completed`,
+     `checkout.session.async_payment_succeeded` (sponsorships) and `customer.subscription.created`, `.updated`, `.deleted`, `.paused`, `.resumed`; its signing secret is
      `STRIPE_WEBHOOK_SECRET`.
    - Turn on the Customer portal (Settings → Billing → Customer portal) so subscribers can cancel and update cards.
 5. **First admin**: from the web service's shell (`railway ssh` or `railway run`), run
