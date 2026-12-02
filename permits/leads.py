@@ -21,7 +21,8 @@ KINDS = (DEMOLITION, NEW_CONSTRUCTION, ROOFING, INTERIOR, REMODEL)
 _YES = re.compile(
     r"demo|new (construction|building|home|dwelling|single|commercial|residence)|addition|alteration|remodel|"
     r"renovat|roof|tenant|build[- ]?out|white box|interior|finish|gut|repair|rebuild|NSFR|\bSFR\b|"
-    r"single family|multi ?family|townho|duplex|shell|retaining wall|pool|complete building",
+    r"single family|multi ?family|townho|duplex|shell|retaining wall|pool|complete building|"
+    r"residential new|commercial new",
     re.I,
 )
 # Permit types that are trades or paperwork, whatever the description says (demolition types excepted).
