@@ -200,6 +200,13 @@ FREE_MAX_TARGETS = int(os.environ.get("FREE_MAX_TARGETS", "2"))
 FREE_MAX_PERMITS = int(os.environ.get("FREE_MAX_PERMITS", "150"))
 FREE_SHOW_CONTRACTOR_CONTACT = env_bool("FREE_SHOW_CONTRACTOR_CONTACT", False)
 
+# Self-serve sponsorships (the Advertise page): a weekly price per slot, how many sponsors may share one
+# area and lead type at once, and who reviews new orders.
+SPONSOR_WEEKLY_PRICE_CENTS = int(os.environ.get("SPONSOR_WEEKLY_PRICE_CENTS", "15000"))
+SPONSOR_MAX_PER_SLOT = int(os.environ.get("SPONSOR_MAX_PER_SLOT", "2"))
+SPONSOR_MAX_WEEKS = int(os.environ.get("SPONSOR_MAX_WEEKS", "12"))
+SPONSOR_REVIEW_EMAIL = os.environ.get("SPONSOR_REVIEW_EMAIL", "")
+
 # Sign-in lockout (django-axes): 5 failures for one username from one IP locks that pair for 30 minutes.
 # Counting the pair, not the username alone, means nobody can lock a customer out from elsewhere.
 AXES_FAILURE_LIMIT = int(os.environ.get("AXES_FAILURE_LIMIT", "5"))
@@ -215,6 +222,7 @@ AXES_VERBOSE = False
 RATE_LIMITS = {
     "signup": (10, 3600),
     "free_signup": (10, 3600),
+    "sponsor_order": (20, 3600),
     "password_reset": (5, 3600),
 }
 

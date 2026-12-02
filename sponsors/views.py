@@ -1,9 +1,21 @@
+import logging
+
+import stripe
+from django.conf import settings
+from django.contrib import messages
 from django.http import Http404, HttpResponseRedirect
-from django.shortcuts import render
+from django.shortcuts import redirect, render
 from django.utils import timezone
 
+from billing.stripe_sync import StripeNotConfigured
+from config.ratelimit import limit_posts
+
+from . import payments
+from .forms import OrderForm
 from .models import SponsorDay
 from .placement import CLICK_SALT, REPORT_SALT, sponsor_from
+
+log = logging.getLogger(__name__)
 
 
 def click(request, token):
@@ -25,3 +37,58 @@ def report(request, token):
     totals = sponsor.totals()
     rate = (100 * totals["clicks"] / totals["impressions"]) if totals["impressions"] else 0
     return render(request, "sponsors/report.html", {"sponsor": sponsor, "days": days, "totals": totals, "rate": rate})
+
+
+@limit_posts("sponsor_order")
+def advertise(request):
+    form = OrderForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        sponsor = form.save()
+        try:
+            return redirect(payments.checkout_url(sponsor))
+        except (stripe.StripeError, StripeNotConfigured):
+            log.exception("Sponsor checkout failed")
+            messages.error(request, "We couldn't reach the payment provider. Please try again.")
+    return render(
+        request,
+        "sponsors/advertise.html",
+        {"form": form, "audience": audience(), "weekly": settings.SPONSOR_WEEKLY_PRICE_CENTS / 100},
+    )
+
+
+def thanks(request):
+    session_id = request.GET.get("session_id", "")
+    sponsor = None
+    if session_id:
+        try:
+            sponsor = payments.sync_session(session_id)
+        except (stripe.StripeError, StripeNotConfigured):
+            log.exception("Could not sync sponsor checkout")  # the webhook will catch up
+    return render(request, "sponsors/thanks.html", {"sponsor": sponsor})
+
+
+def audience() -> list[dict]:
+    """Free-digest subscribers by area (what a sponsor reaches) and last month's permits there."""
+    from datetime import timedelta
+
+    from django.db.models import Count, Q
+
+    from digests.models import DigestPreference
+    from records.models import Permit
+
+    counts: dict[str, int] = {}
+    prefs = DigestPreference.objects.filter(
+        is_enabled=True, user__is_active=True, user__email_confirmed_at__isnull=False
+    ).exclude(user__subscription__status__in=["active", "trialing"])
+    for areas in prefs.values_list("jurisdictions", flat=True):
+        for area in (areas or [])[: settings.FREE_MAX_AREAS]:
+            counts[area] = counts.get(area, 0) + 1
+    cutoff = timezone.localdate() - timedelta(days=30)
+    permits = dict(
+        Permit.objects.filter(Q(opened_date__gte=cutoff) | Q(status_date__gte=cutoff))
+        .values("jurisdiction")
+        .annotate(n=Count("id"))
+        .values_list("jurisdiction", "n")
+    )
+    rows = [{"area": a, "subscribers": n, "permits": permits.get(a, 0)} for a, n in counts.items()]
+    return sorted(rows, key=lambda r: (-r["subscribers"], r["area"]))[:25]

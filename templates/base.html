@@ -24,6 +24,6 @@
     {% for message in messages %}<p class="message {{ message.tags }}">{{ message }}</p>{% endfor %}
     {% block content %}{% endblock %}
   </main>
-  <footer class="site-footer">&copy; {% now "Y" %} {{ SITE_NAME }}</footer>
+  <footer class="site-footer">&copy; {% now "Y" %} {{ SITE_NAME }} · <a href="{% url 'public:index' %}">Permits by area</a> · <a href="{% url 'sponsors:advertise' %}">Advertise</a></footer>
 </body>
 </html>

@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Advertise · {{ SITE_NAME }}{% endblock %}
+{% block meta %}<meta name="description" content="Reach contractors, subcontractors and suppliers in the permit digests for the areas and kinds of work you sell to.">{% endblock %}
+{% block content %}
+<h1>Advertise to the people pulling permits</h1>
+<p class="lead left">Your message goes in the free permit digest of subscribers in the areas and lead types you pick: contractors, subs, suppliers and job-site services. One or two sponsors per area and lead type, never more. ${{ weekly|floatformat:"0g" }} a week.</p>
+
+{% if audience %}
+<h2>Who gets the free digest</h2>
+<div class="table-wrap"><table class="permits">
+  <thead><tr><th>Area</th><th>Subscribers</th><th>Permits, last 30 days</th></tr></thead>
+  <tbody>{% for a in audience %}<tr><td>{{ a.area }}</td><td>{{ a.subscribers }}</td><td>{{ a.permits }}</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endif %}
+
+<div class="card narrow">
+  <h2>Book a sponsorship</h2>
+  <p class="small">You pay now; we review your message within one business day and refund it if we can't run it.</p>
+  <form method="post">{% csrf_token %}
+    {% include "_form.html" %}
+    <button type="submit" class="button">Continue to payment</button>
+  </form>
+</div>
+{% endblock %}

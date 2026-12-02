@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Thanks · {{ SITE_NAME }}{% endblock %}
+{% block meta %}<meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+<div class="card narrow">
+  <h1>Thanks{% if sponsor %}, {{ sponsor.company }}{% endif %}</h1>
+  {% if sponsor and sponsor.paid_at %}
+    <p>Payment received. We'll review your message within one business day and email you when it's approved.</p>
+    <p>It runs {{ sponsor.starts_on|date:"M j" }} to {{ sponsor.ends_on|date:"M j, Y" }}. We've emailed you a link to your results page.</p>
+  {% else %}
+    <p>We're confirming your payment with Stripe. You'll get an email with your results page shortly.</p>
+  {% endif %}
+</div>
+{% endblock %}
