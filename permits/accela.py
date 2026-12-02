@@ -51,6 +51,11 @@ class AccelaSource:
     # Without date fields, the fetch searches each of these permit types (option values of the
     # form's Permit Type dropdown) and pages back until it passes --since.
     permit_types: tuple[str, ...] = ()
+    # Read each record's detail page for its Licensed Professional (the contractor: company, state license,
+    # phone) and cost of construction. One extra request per record; records whose type contains one of
+    # detail_skip_words (licenses, tree cases ...) are not read.
+    detail_pages: bool = False
+    detail_skip_words: tuple[str, ...] = ()
 
     @property
     def search_url(self) -> str:
@@ -295,6 +300,73 @@ def _by_type_newest_first(client: AccelaClient, since: date, until: date) -> Ite
                 break
 
 
+# A state license line at the end of the block, e.g. "GEN CONT  RLCO001267" or "ELEC CONT  EN216417".
+LICENSE_LINE = re.compile(r"^([A-Z][A-Z /&.-]*?)\s{2,}(\S+)$")
+CITY_LINE = re.compile(r",\s*[A-Z]{2},?\s*\d{5}")
+COUNTRY_LINES = {"UNITED STATES", "USA", "US", "UNITED STATES OF AMERICA"}
+NOT_CONTRACTORS = ("ARCH", "ENGINEER", "PROF ENG", "LANDSCAPE ARCH")
+
+
+def parse_detail(html: str) -> dict[str, str | float | None]:
+    """Contractor name, phone, license and cost of construction from a CapDetail page."""
+    soup = BeautifulSoup(html, "lxml")
+    out: dict[str, str | float | None] = {}
+    table = soup.find("table", id="tbl_licensedps")
+    if table is not None:
+        cell = table.find_all("td")[1] if len(table.find_all("td")) > 1 else table
+        phones = []
+        for phone_table in cell.find_all("table"):
+            label = phone_table.find("td")
+            number = phone_table.find("div", class_="ACA_PhoneNumberLTR")
+            if number and label and "fax" not in label.get_text().lower():
+                phones.append(number.get_text(strip=True))
+            phone_table.extract()
+        lines = [x.strip() for x in cell.get_text("\n").split("\n") if x.strip()]
+        license_class = license_number = None
+        if lines and (m := LICENSE_LINE.match(lines[-1])):
+            license_class, license_number = m.group(1).strip(), m.group(2)
+            lines = lines[:-1]
+        lines = [" ".join(x.split()) for x in lines]
+        lines = [x for x in lines if x.upper() not in COUNTRY_LINES]
+        names: list[str] = []
+        for line in lines:
+            if CITY_LINE.search(line) or re.match(r"^\d", line) or re.fullmatch(r"[\w-]*\d[\w-]*", line):
+                break
+            names.append(line)
+        is_designer = bool(license_class and license_class.upper().startswith(NOT_CONTRACTORS))
+        if names and not is_designer:
+            out["contractor"] = names[1] if len(names) > 1 else names[0]
+            out["contractor_phone"] = phones[0] if phones else None
+            out["contractor_license"] = f"{license_class} {license_number}" if license_number else None
+    text = soup.get_text("\n")
+    if m := re.search(r"(?:Project|Work) Location:?\s*\n\s*([^\n*]+)", text):
+        out["address"] = " ".join(m.group(1).split()) or None
+    if m := re.search(r"Cost of Construction\s*\(\$\)\s*:\s*\$?([\d,]+(?:\.\d+)?)", text):
+        out["job_value"] = float(m.group(1).replace(",", ""))
+    return out
+
+
+def _add_details(client: AccelaClient, permit: Permit) -> None:
+    source = client.source
+    kind = (permit.record_type or "").lower()
+    if not permit.url or any(w.lower() in kind for w in source.detail_skip_words):
+        return
+    try:
+        resp = client.session.get(permit.url)
+        resp.raise_for_status()
+    except Exception as exc:  # a detail page failing shouldn't lose the permit
+        log.warning("%s: detail page for %s failed: %s", source.key, permit.record_id, exc)
+        return
+    details = parse_detail(resp.text)
+    permit.contractor = details.get("contractor") or permit.contractor  # type: ignore[assignment]
+    permit.contractor_phone = details.get("contractor_phone") or permit.contractor_phone  # type: ignore[assignment]
+    permit.contractor_license = details.get("contractor_license") or permit.contractor_license  # type: ignore[assignment]
+    if not permit.address and details.get("address"):
+        permit.address = details["address"]  # type: ignore[assignment]
+    if permit.job_value is None and details.get("job_value"):
+        permit.job_value = details["job_value"]  # type: ignore[assignment]
+
+
 def fetch(
     source: AccelaSource,
     since: date,
@@ -306,10 +378,17 @@ def fetch(
     client = AccelaClient(source, session)
     sweep = _by_day if source.supports_date_range else _by_type_newest_first
     seen: set[str] = set()
+    found: list[Permit] = []
     for permit in sweep(client, since, until):
         if permit.record_id in seen:
             continue
         seen.add(permit.record_id)
-        yield permit
+        if not source.detail_pages:
+            yield permit
+        else:
+            found.append(permit)  # detail pages are read after the search, so they can't disturb its paging
         if limit and len(seen) >= limit:
-            return
+            break
+    for permit in found:
+        _add_details(client, permit)
+        yield permit

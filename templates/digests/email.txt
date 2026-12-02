@@ -2,15 +2,17 @@
 {% for jurisdiction, permits in groups %}
 == {{ jurisdiction }} ({{ permits|length }}) ==
 {% for p in permits %}
-{{ p.record_id }} · {{ p.record_type|default:"—" }} · {{ p.status|default:"—" }}
+{{ p.record_id }} · {{ p.record_type|default:"—" }} · {{ p.status|default:"—" }}{% if p.target_labels %}
+  [{{ p.target_labels|join:", " }}]{% endif %}
   {% if p.opened_date %}Opened: {{ p.opened_date|date:"M j, Y" }}{% endif %}{% if p.opened_date and p.status_date %} · {% endif %}{% if p.status_date %}{{ p.status|default:"Status"|capfirst }} {{ p.status_date|date:"M j, Y" }}{% endif %}{% if p.address %}
-  Address: {{ p.address }}{% endif %}{% if p.name %}
+  Address: {{ p.address }}{% endif %}{% if p.contractor %}
+  Contractor: {{ p.contractor.name }}{% if p.contractor.phone %} · {{ p.contractor.phone }}{% endif %}{% if p.contractor.license_number %} · {{ p.contractor.license_number }}{% endif %}{% endif %}{% if p.name and p.name != p.contractor.name %}
   Name: {{ p.name }}{% endif %}{% if p.description %}
   {{ p.description|truncatechars:300 }}{% endif %}{% if p.job_value %}
   Value: ${{ p.job_value|floatformat:"0g" }}{% endif %}{% if p.url %}
   {{ p.url }}{% endif %}
 {% endfor %}{% endfor %}
 --
-Change areas, keywords or frequency: {{ account_url }}
+Change areas, leads, keywords or frequency: {{ account_url }}
 Unsubscribe: {{ unsubscribe_url }}
 {% endautoescape %}
