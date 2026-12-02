@@ -1,0 +1,181 @@
+"""Public, indexable pages of recent permits: one per area and one per area and lead type.
+
+They show enough to be useful and to rank (counts by lead type, recent permits with street, type, value
+and contractor name) and hold back what the digest sells: house numbers and contractor phone numbers.
+Each page offers the free digest for its area and lead type.
+"""
+
+from __future__ import annotations
+
+import re
+from collections import Counter
+from datetime import timedelta
+from functools import lru_cache
+from urllib.parse import urlencode
+
+from django.conf import settings
+from django.db.models import Q
+from django.http import Http404, HttpResponse
+from django.shortcuts import render
+from django.urls import reverse
+from django.utils import timezone
+from django.utils.text import slugify
+from django.views.decorators.cache import cache_page
+
+from digests.models import STATE_NAMES, jurisdiction_choices
+from permits.leads import TARGETS, targets_for
+
+from .models import Permit
+
+WINDOW_DAYS = 30
+SHOWN = 50
+CACHE_SECONDS = 3600
+_HOUSE_NUMBER = re.compile(r"^\s*\d+[A-Z]?(-\d+)?\s+")
+
+
+def target_slug(key: str) -> str:
+    return key.replace("_", "-")
+
+
+def target_from_slug(slug: str) -> str | None:
+    key = slug.replace("-", "_")
+    return key if key in TARGETS else None
+
+
+def _split(jurisdiction: str) -> tuple[str, str]:
+    name, _, state = jurisdiction.rpartition(", ")
+    return (name, state) if name and len(state) == 2 else (jurisdiction, "")
+
+
+def area_url(jurisdiction: str, target: str | None = None) -> str:
+    name, state = _split(jurisdiction)
+    args = [state.lower() or "us", slugify(name)]
+    if target:
+        return reverse("public:area_target", args=[*args, target_slug(target)])
+    return reverse("public:area", args=args)
+
+
+@lru_cache(maxsize=1)
+def _areas_cached(_stamp: int) -> dict[tuple[str, str], str]:
+    areas = {}
+    for _group, options in jurisdiction_choices():
+        for value, _label in options:
+            name, state = _split(value)
+            areas[(state.lower() or "us", slugify(name))] = value
+    return areas
+
+
+def areas() -> dict[tuple[str, str], str]:
+    """(state slug, area slug) -> jurisdiction, refreshed hourly (new regional areas appear in the data)."""
+    return _areas_cached(int(timezone.now().timestamp() // CACHE_SECONDS))
+
+
+def street_only(address: str) -> str:
+    """'1926 DUNHILL DR CHARLOTTE NC 28205' -> 'DUNHILL DR CHARLOTTE NC 28205'."""
+    return _HOUSE_NUMBER.sub("", address or "").strip()
+
+
+def _recent(jurisdiction: str):
+    cutoff = timezone.now().date() - timedelta(days=WINDOW_DAYS)
+    qs = Permit.objects.filter(jurisdiction=jurisdiction).filter(
+        Q(opened_date__gte=cutoff) | Q(status_date__gte=cutoff)
+    )
+    for word in settings.DIGEST_EXCLUDE_TYPE_WORDS:
+        qs = qs.exclude(record_type__icontains=word)
+    return qs.select_related("contractor").order_by("-status_date", "-opened_date", "-record_id")
+
+
+def _page(request, state: str, area: str, target: str | None):
+    jurisdiction = areas().get((state, area))
+    if jurisdiction is None:
+        raise Http404("No such area")
+    counts: Counter[str] = Counter()
+    rows = []
+    total = 0
+    for p in _recent(jurisdiction).iterator():
+        tags = targets_for(p.record_type, p.description, p.name)
+        if not tags:
+            continue
+        counts.update(tags)
+        if target and target not in tags:
+            continue
+        total += 1
+        if len(rows) < SHOWN:
+            rows.append(
+                {
+                    "date": p.status_date or p.opened_date,
+                    "type": p.record_type,
+                    "labels": [TARGETS[t][0] for t in tags],
+                    "street": street_only(p.address),
+                    "value": p.job_value,
+                    "contractor": p.contractor.name if p.contractor else "",
+                    "description": p.description,
+                }
+            )
+    name, st = _split(jurisdiction)
+    label = TARGETS[target][0] if target else None
+    context = {
+        "jurisdiction": jurisdiction,
+        "area_name": name,
+        "state_name": STATE_NAMES.get(st, st),
+        "target": target,
+        "target_label": label,
+        "target_who": TARGETS[target][1] if target else None,
+        "rows": rows,
+        "total": total,
+        "window_days": WINDOW_DAYS,
+        "by_target": [
+            {"key": k, "label": TARGETS[k][0], "count": counts[k], "url": area_url(jurisdiction, k)}
+            for k in TARGETS
+            if counts[k]
+        ],
+        "area_page": area_url(jurisdiction),
+        "signup_url": reverse("free_signup")
+        + "?"
+        + urlencode({"area": jurisdiction, **({"target": target} if target else {})}),
+    }
+    return render(request, "public/area.html", context)
+
+
+@cache_page(CACHE_SECONDS)
+def area(request, state, area):
+    return _page(request, state, area, None)
+
+
+@cache_page(CACHE_SECONDS)
+def area_target(request, state, area, target):
+    key = target_from_slug(target)
+    if key is None:
+        raise Http404("No such lead type")
+    return _page(request, state, area, key)
+
+
+@cache_page(CACHE_SECONDS)
+def index(request):
+    groups = [
+        (group, [{"name": label, "url": area_url(value)} for value, label in options])
+        for group, options in jurisdiction_choices()
+    ]
+    return render(request, "public/index.html", {"groups": groups})
+
+
+@cache_page(CACHE_SECONDS)
+def sitemap(request):
+    urls = [settings.SITE_URL + reverse("public:index")]
+    for jurisdiction in areas().values():
+        urls.append(settings.SITE_URL + area_url(jurisdiction))
+        urls.extend(settings.SITE_URL + area_url(jurisdiction, k) for k in TARGETS)
+    body = "".join(f"<url><loc>{u}</loc><changefreq>daily</changefreq></url>" for u in urls)
+    xml = f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{body}</urlset>'
+    return HttpResponse(xml, content_type="application/xml")
+
+
+def robots(request):
+    lines = [
+        "User-agent: *",
+        "Disallow: /account/",
+        "Disallow: /billing/",
+        "Disallow: /digest/",
+        f"Sitemap: {settings.SITE_URL}{reverse('sitemap')}",
+    ]
+    return HttpResponse("\n".join(lines) + "\n", content_type="text/plain")

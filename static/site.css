@@ -46,3 +46,17 @@ button.link { background: none; border: 0; padding: 0; color: var(--accent); fon
 .badge.ok { color: var(--ok); border-color: var(--ok); }
 .badge.warn { color: var(--warn); border-color: var(--warn); }
 .price { font-size: 28px; font-weight: 700; margin: 0 0 8px; }
+
+/* Public permit pages */
+.lead.left { margin-left: 0; text-align: left; }
+.cta { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin: 16px 0; }
+.tags { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.tags a { display: inline-block; border: 1px solid var(--border); border-radius: 999px; padding: 4px 12px; text-decoration: none; }
+.tags a.current { border-color: var(--accent); font-weight: 600; }
+.tags span { color: var(--muted); margin-left: 4px; }
+.table-wrap { overflow-x: auto; }
+table.permits { width: 100%; border-collapse: collapse; font-size: 15px; }
+table.permits th, table.permits td { text-align: left; vertical-align: top; padding: 8px; border-bottom: 1px solid var(--border); }
+table.permits th { font-size: 13px; color: var(--muted); font-weight: 600; }
+ul.plain { list-style: none; padding: 0; margin: 0; }
+ul.plain li { padding: 2px 0; }
