@@ -8,6 +8,7 @@
   <h2 style="font-size:16px;margin:20px 0 8px;border-bottom:1px solid #e3e6ea;padding-bottom:4px;">{{ jurisdiction }} ({{ permits|length }})</h2>
   {% for p in permits %}
   <div style="padding:8px 0;border-bottom:1px solid #f0f2f4;">
+    {% if p.target_labels %}<div style="font-size:12px;margin-bottom:2px;">{% for t in p.target_labels %}<span style="display:inline-block;background:#e8f0fb;color:#1f4f99;border-radius:10px;padding:1px 8px;margin-right:4px;">{{ t }}</span>{% endfor %}</div>{% endif %}
     <div style="font-weight:600;">{% if p.url %}<a href="{{ p.url }}" style="color:#1f5fbf;">{{ p.record_id }}</a>{% else %}{{ p.record_id }}{% endif %} · {{ p.record_type|default:"—" }}</div>
     <div style="font-size:13px;color:#5b6573;">{{ p.status|default:"—" }}{% if p.status_date %} {{ p.status_date|date:"M j, Y" }}{% endif %}{% if p.opened_date %} · opened {{ p.opened_date|date:"M j, Y" }}{% endif %}{% if p.job_value %} · ${{ p.job_value|floatformat:"0g" }}{% endif %}</div>
     {% if p.address %}<div style="font-size:14px;">{{ p.address }}</div>{% endif %}
@@ -17,7 +18,7 @@
   </div>
   {% endfor %}{% endfor %}
   <p style="font-size:12px;color:#5b6573;margin-top:20px;">
-    <a href="{{ account_url }}" style="color:#1f5fbf;">Change areas, keywords or frequency</a> ·
+    <a href="{{ account_url }}" style="color:#1f5fbf;">Change areas, leads, keywords or frequency</a> ·
     <a href="{{ unsubscribe_url }}" style="color:#1f5fbf;">Unsubscribe</a>
   </p>
 </div>

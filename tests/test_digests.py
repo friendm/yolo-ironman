@@ -202,3 +202,45 @@ def test_digest_shows_the_contractor_and_matches_keywords_on_it(mailoutbox):
     assert "BB-7" in msg.body and "BB-8" not in msg.body
     assert "Contractor: Winkley Construction Inc · (770) 252-9056 · GEN CONT RLCO001267" in msg.body
     assert 'href="tel:(770) 252-9056"' in msg.alternatives[0][0]
+
+
+def test_targets_pick_the_leads_and_label_them(mailoutbox):
+    u = factories.user("pay@example.com", active=True, targets=["new_homes", "demolition"])
+    backdate(u.digest, timezone.now() - timedelta(days=1))
+    factories.permit("NEW-1", record_type="Single Family - Detatched", description="Complete Building")
+    factories.permit("DEMO-1", record_type="Residential Demolition", description="Demolish house")
+    factories.permit("TI-1", record_type="Commercial Alteration", description="Office interior finish")
+    factories.permit("HVAC-1", record_type="Residential - HVAC", description="Replace furnace")
+    picked = digest.permits_for(u.digest, timezone.now())
+    assert sorted(p.record_id for p in picked) == ["DEMO-1", "NEW-1"]
+    labels = {p.record_id: p.target_labels for p in picked}
+    assert labels == {"NEW-1": ["New homes"], "DEMO-1": ["Demolition and redevelopment"]}
+    assert digest.send_due()["sent"] == 1
+    assert "[New homes]" in mailoutbox[0].body and "New homes</span>" in mailoutbox[0].alternatives[0][0]
+
+    # No targets chosen: every permit, each labelled with all the targets it fits.
+    u.digest.targets = []
+    u.digest.last_sent_at = None
+    u.digest.save()
+    everything = {p.record_id: p.target_labels for p in digest.permits_for(u.digest, timezone.now())}
+    assert everything["HVAC-1"] == ["HVAC permits"]
+    assert "Commercial build-outs" in everything["TI-1"]
+
+
+def test_preferences_save_targets(client):
+    u = factories.user()
+    client.force_login(u)
+    page = client.get(reverse("digests:preferences")).content.decode()
+    assert "Leads I want" in page and "Commercial build-outs" in page
+    resp = client.post(
+        reverse("digests:preferences"),
+        {
+            "is_enabled": "on",
+            "frequency": "daily",
+            "jurisdictions": ["City of Atlanta, GA"],
+            "targets": ["pools", "hvac"],
+        },
+    )
+    assert resp.status_code == 302
+    u.digest.refresh_from_db()
+    assert u.digest.targets == ["pools", "hvac"]

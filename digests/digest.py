@@ -14,6 +14,7 @@ from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
 
+from permits.leads import TARGETS, targets_for
 from records.models import Permit
 
 from .models import DigestPreference
@@ -65,7 +66,17 @@ def permits_for(pref: DigestPreference, now):
                 | Q(contractor__name__icontains=kw)
             )
         qs = qs.filter(match)
-    return qs.select_related("contractor").order_by("jurisdiction", "-opened_date", "record_id")
+    permits = list(qs.select_related("contractor").order_by("jurisdiction", "-opened_date", "record_id"))
+    wanted = set(pref.targets or ())
+    picked = []
+    for p in permits:
+        tags = targets_for(p.record_type, p.description, p.name)
+        if wanted and not wanted.intersection(tags):
+            continue
+        # Shown in the email: the subscriber's own targets this permit fits (all of them if none chosen).
+        p.target_labels = [TARGETS[t][0] for t in tags if not wanted or t in wanted]
+        picked.append(p)
+    return picked
 
 
 def build_email(pref: DigestPreference, permits: list[Permit]) -> EmailMultiAlternatives:
