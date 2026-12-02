@@ -94,3 +94,42 @@ def test_late_posted_sources_look_back_further():
     with mock.patch("records.ingest.fetch", side_effect=fake_fetch):
         call_command("ingest_permits", "--since", "2026-11-29", "--until", "2026-11-30", "--source", "gwinnett_pdf")
     assert seen["gwinnett_pdf"] == (date(2026, 11, 29), date(2026, 11, 30))  # explicit --since wins
+
+
+def test_export_leads_filters_by_target_and_area(tmp_path):
+    import csv
+
+    from records.models import Contractor
+
+    gc = Contractor.objects.create(state="GA", match_key="ACME", name="Acme Builders", phone="(404) 555-0100")
+    Permit.objects.create(
+        jurisdiction="City of Atlanta, GA",
+        record_id="N1",
+        source="x",
+        record_type="Residential New",
+        status_date=date.today(),
+        contractor=gc,
+    )
+    Permit.objects.create(
+        jurisdiction="City of Atlanta, GA",
+        record_id="H1",
+        source="x",
+        record_type="Residential - HVAC",
+        status_date=date.today(),
+    )
+    Permit.objects.create(
+        jurisdiction="City of Tampa, FL",
+        record_id="N2",
+        source="x",
+        record_type="Residential New",
+        status_date=date.today(),
+    )
+    out = tmp_path / "leads.csv"
+    call_command("export_leads", "--target", "new_homes", "--state", "GA", "-o", str(out))
+    rows = list(csv.DictReader(out.open()))
+    assert [(r["record_id"], r["contractor"], r["contractor_phone"]) for r in rows] == [
+        ("N1", "Acme Builders", "(404) 555-0100")
+    ]
+    assert rows[0]["targets"] == "Job-site services; New homes"
+    with pytest.raises(CommandError):
+        call_command("export_leads", "--target", "new_homes")
