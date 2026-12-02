@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}{% if invalid %}Link expired{% else %}You're in{% endif %} · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<div class="card narrow">
+  {% if invalid %}
+    <h1>That link has expired</h1>
+    <p>Confirmation links last a week. <a href="{% url 'free_signup' %}">Sign up again</a> and we'll send a new one.</p>
+  {% else %}
+    <h1>You're in</h1>
+    <p>Your free digest goes out on Mondays{% if preference and preference.jurisdictions %} for <strong>{{ preference.jurisdictions|join:", " }}</strong>{% endif %}.</p>
+    <p><a class="button" href="{% url 'billing:subscribe' %}">Upgrade to Pro — {{ PRICE_DISPLAY }}</a></p>
+    <p class="small">Pro: daily emails, contractor phone numbers and licenses, every area and lead type, CSV export, no sponsors.</p>
+    <p class="small"><a href="{% url 'digests:preferences' %}">Change your digest</a> · <a href="{% url 'password_set' %}">Set a password</a> so you can sign in later.</p>
+  {% endif %}
+</div>
+{% endblock %}

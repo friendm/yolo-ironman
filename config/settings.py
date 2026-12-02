@@ -190,6 +190,15 @@ DIGEST_EXCLUDE_TYPE_WORDS = env_list(
 # back under a permanent number, so they are left out unless this is on.
 DIGEST_INCLUDE_TEMPORARY = env_bool("DIGEST_INCLUDE_TEMPORARY", False)
 
+# The free plan: no card, email confirmed, weekly, a limited slice, contractor names without phone or
+# license, sponsor messages. Paid subscribers get daily digests, every area and target, full contractor
+# details and no sponsors.
+FREE_FREQUENCY = os.environ.get("FREE_FREQUENCY", "weekly")
+FREE_MAX_AREAS = int(os.environ.get("FREE_MAX_AREAS", "1"))
+FREE_MAX_TARGETS = int(os.environ.get("FREE_MAX_TARGETS", "2"))
+FREE_MAX_PERMITS = int(os.environ.get("FREE_MAX_PERMITS", "150"))
+FREE_SHOW_CONTRACTOR_CONTACT = env_bool("FREE_SHOW_CONTRACTOR_CONTACT", False)
+
 # Sign-in lockout (django-axes): 5 failures for one username from one IP locks that pair for 30 minutes.
 # Counting the pair, not the username alone, means nobody can lock a customer out from elsewhere.
 AXES_FAILURE_LIMIT = int(os.environ.get("AXES_FAILURE_LIMIT", "5"))
@@ -204,6 +213,7 @@ AXES_VERBOSE = False
 # Per-IP limits on forms that send email or create accounts: (requests, seconds).
 RATE_LIMITS = {
     "signup": (10, 3600),
+    "free_signup": (10, 3600),
     "password_reset": (5, 3600),
 }
 

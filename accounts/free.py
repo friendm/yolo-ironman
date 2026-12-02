@@ -1,0 +1,99 @@
+"""The free plan's sign-up: email, area, lead types; then a confirmation link, which also signs the user in."""
+
+from __future__ import annotations
+
+from django.conf import settings
+from django.contrib.auth import login
+from django.core import signing
+from django.core.mail import send_mail
+from django.shortcuts import redirect, render
+from django.template.loader import render_to_string
+from django.urls import reverse
+from django.utils import timezone
+
+from config.ratelimit import limit_posts
+from digests.models import DigestPreference
+
+from .forms import FreeSignupForm
+from .models import User
+
+CONFIRM_SALT = "accounts.confirm-email"
+CONFIRM_MAX_AGE = 7 * 24 * 3600
+
+
+def confirm_token(user: User) -> str:
+    return signing.dumps({"u": user.pk, "e": user.email}, salt=CONFIRM_SALT)
+
+
+def user_from_token(token: str) -> User | None:
+    try:
+        data = signing.loads(token, salt=CONFIRM_SALT, max_age=CONFIRM_MAX_AGE)
+    except signing.BadSignature:
+        return None
+    user = User.objects.filter(pk=data.get("u"), is_active=True).first()
+    return user if user and user.email == data.get("e") else None
+
+
+def send_confirmation(user: User) -> None:
+    url = settings.SITE_URL + reverse("free_confirm", args=[confirm_token(user)])
+    context = {"url": url, "SITE_NAME": settings.SITE_NAME}
+    send_mail(
+        f"Confirm your free {settings.SITE_NAME} digest",
+        render_to_string("accounts/confirm_email.txt", context),
+        None,
+        [user.email],
+    )
+
+
+def send_already_registered(user: User) -> None:
+    context = {
+        "login_url": settings.SITE_URL + reverse("login"),
+        "reset_url": settings.SITE_URL + reverse("password_reset"),
+    }
+    context["SITE_NAME"] = settings.SITE_NAME
+    send_mail(
+        f"Your {settings.SITE_NAME} account",
+        render_to_string("accounts/already_registered.txt", context),
+        None,
+        [user.email],
+    )
+
+
+@limit_posts("free_signup")
+def free_signup(request):
+    if request.user.is_authenticated:
+        return redirect("account")
+    initial = {k: request.GET[k] for k in ("area",) if k in request.GET}
+    if "target" in request.GET:
+        initial["targets"] = request.GET.getlist("target")
+    form = FreeSignupForm(request.POST or None, initial=initial)
+    if request.method == "POST" and form.is_valid():
+        email = form.cleaned_data["email"]
+        user = User.objects.filter(email__iexact=email).first()
+        if user is None:
+            user = User.objects.create_user(email=email)  # no password: they sign in from the email link
+            DigestPreference.objects.create(
+                user=user,
+                frequency=settings.FREE_FREQUENCY,
+                jurisdictions=[form.cleaned_data["area"]],
+                targets=form.cleaned_data["targets"],
+            )
+            send_confirmation(user)
+        elif user.email_confirmed_at is None:
+            send_confirmation(user)
+        else:
+            send_already_registered(user)
+        # The same answer whether or not the address already had an account.
+        return render(request, "accounts/free_check_email.html", {"email": email})
+    return render(request, "accounts/free_signup.html", {"form": form})
+
+
+def free_confirm(request, token):
+    user = user_from_token(token)
+    if user is None:
+        return render(request, "accounts/free_confirmed.html", {"invalid": True}, status=400)
+    if user.email_confirmed_at is None:
+        user.email_confirmed_at = timezone.now()
+        user.save(update_fields=["email_confirmed_at"])
+    login(request, user, backend="django.contrib.auth.backends.ModelBackend")
+    return render(request, "accounts/free_confirmed.html", {"preference": getattr(user, "digest", None)})

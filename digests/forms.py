@@ -27,9 +27,33 @@ class PreferenceForm(forms.ModelForm):
         help_text="Pick the kinds of work you sell to. Leave all unchecked to get every permit.",
     )
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, plan=None, **kwargs):
         super().__init__(*args, **kwargs)
+        self.plan = plan
         self.fields["jurisdictions"].choices = jurisdiction_choices()
+        if plan is not None and not plan.paid:
+            # The free plan's schedule is fixed; its limits are shown up front and checked below.
+            del self.fields["frequency"]
+            self.fields[
+                "jurisdictions"
+            ].help_text = f"Free plan: {plan.max_areas} area. Pro covers as many as you like."
+            self.fields["targets"].required = True
+            self.fields["targets"].error_messages["required"] = "Pick the kind of leads you want."
+            self.fields["targets"].help_text = f"Free plan: up to {plan.max_targets}. Pro covers every kind."
+
+    def clean_jurisdictions(self):
+        areas = self.cleaned_data["jurisdictions"]
+        if self.plan and self.plan.max_areas and len(areas) > self.plan.max_areas:
+            raise forms.ValidationError(f"The free plan covers {self.plan.max_areas} area. Upgrade to Pro for more.")
+        return areas
+
+    def clean_targets(self):
+        targets = self.cleaned_data["targets"]
+        if self.plan and self.plan.max_targets and len(targets) > self.plan.max_targets:
+            raise forms.ValidationError(
+                f"The free plan covers up to {self.plan.max_targets} kinds of leads. Upgrade to Pro for all of them."
+            )
+        return targets
 
     class Meta:
         model = DigestPreference

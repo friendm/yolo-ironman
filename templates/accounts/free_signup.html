@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Free permit leads · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<div class="card narrow">
+  <h1>Get permit leads free</h1>
+  <p class="lead">A weekly email of new building permits in your area, picked for the kind of work you sell to. No card, no password.</p>
+  <form method="post">{% csrf_token %}
+    {% include "_form.html" %}
+    <button type="submit" class="button">Send me the free digest</button>
+  </form>
+  <p class="small">Want it daily, with contractor phone numbers and every area? <a href="{% url 'signup' %}">Pro is {{ PRICE_DISPLAY }}</a>.</p>
+</div>
+{% endblock %}

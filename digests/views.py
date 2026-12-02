@@ -6,17 +6,19 @@ from django.views.decorators.csrf import csrf_exempt
 from .digest import preference_from_token
 from .forms import PreferenceForm
 from .models import DigestPreference
+from .plans import plan_for
 
 
 @login_required
 def preferences(request):
     pref, _ = DigestPreference.objects.get_or_create(user=request.user)
-    form = PreferenceForm(request.POST or None, instance=pref)
+    plan = plan_for(request.user)
+    form = PreferenceForm(request.POST or None, instance=pref, plan=plan)
     if request.method == "POST" and form.is_valid():
         form.save()
         messages.success(request, "Digest settings saved.")
         return redirect("account")
-    return render(request, "digests/preferences.html", {"form": form})
+    return render(request, "digests/preferences.html", {"form": form, "plan": plan})
 
 
 # The signed token is the authorization; mail clients send RFC 8058 one-click POSTs without a CSRF token.

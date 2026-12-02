@@ -6,12 +6,13 @@
   {% if user.is_authenticated %}
     <a class="button" href="{% url 'account' %}">Go to your account</a>
   {% else %}
-    <a class="button" href="{% url 'signup' %}">Sign up — {{ PRICE_DISPLAY }}</a>
+    <a class="button" href="{% url 'free_signup' %}">Get leads free</a>
+    <a class="button secondary" href="{% url 'signup' %}">Pro — {{ PRICE_DISPLAY }}</a>
   {% endif %}
 </section>
 <section class="features">
   <div><h2>Fresh</h2><p>Pulled straight from the permit portals each day, including applications still under review.</p></div>
   <div><h2>Filtered</h2><p>Pick the areas you cover and keywords like “restaurant” or “tenant”, daily or weekly.</p></div>
-  <div><h2>Simple</h2><p>One email, one price. Cancel any time from your account.</p></div>
+  <div><h2>Free to start</h2><p>A free weekly digest for one area. Pro adds daily emails, contractor phone numbers, every area and lead type, and CSV export.</p></div>
 </section>
 {% endblock %}

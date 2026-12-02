@@ -3,6 +3,7 @@
 {% block content %}
 <div class="card narrow">
   <h1>Digest settings</h1>
+  {% if not plan.paid %}<p class="small">You're on the free plan: a weekly digest (Mondays). <a href="{% url 'billing:subscribe' %}">Pro — {{ PRICE_DISPLAY }}</a> adds daily emails, every area and lead type, contractor phone numbers, CSV export and no sponsors.</p>{% endif %}
   <form method="post">{% csrf_token %}
     {% include "_form.html" %}
     <button type="submit" class="button">Save</button>

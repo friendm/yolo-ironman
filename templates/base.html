@@ -15,7 +15,7 @@
         <form method="post" action="{% url 'logout' %}" class="inline">{% csrf_token %}<button type="submit" class="link">Sign out</button></form>
       {% else %}
         <a href="{% url 'login' %}">Sign in</a>
-        <a class="button compact" href="{% url 'signup' %}">Sign up</a>
+        <a class="button compact" href="{% url 'free_signup' %}">Get leads free</a>
       {% endif %}
     </nav>
   </header>

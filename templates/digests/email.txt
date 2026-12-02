@@ -1,4 +1,5 @@
-{% autoescape off %}{{ count }} new permit{{ count|pluralize }}{% if shown < count %} (showing the first {{ shown }}){% endif %}
+{% autoescape off %}{{ count }} new permit{{ count|pluralize }}{% if shown < count %} (showing the first {{ shown }}){% endif %}{% if not plan.paid %}
+Free weekly digest. Upgrade to Pro ({{ PRICE_DISPLAY }}) for daily emails, contractor phone numbers, every area and lead type, CSV export and no sponsors: {{ upgrade_url }}{% endif %}
 {% for jurisdiction, permits in groups %}
 == {{ jurisdiction }} ({{ permits|length }}) ==
 {% for p in permits %}
@@ -6,7 +7,7 @@
   [{{ p.target_labels|join:", " }}]{% endif %}
   {% if p.opened_date %}Opened: {{ p.opened_date|date:"M j, Y" }}{% endif %}{% if p.opened_date and p.status_date %} · {% endif %}{% if p.status_date %}{{ p.status|default:"Status"|capfirst }} {{ p.status_date|date:"M j, Y" }}{% endif %}{% if p.address %}
   Address: {{ p.address }}{% endif %}{% if p.contractor %}
-  Contractor: {{ p.contractor.name }}{% if p.contractor.phone %} · {{ p.contractor.phone }}{% endif %}{% if p.contractor.license_number %} · {{ p.contractor.license_number }}{% endif %}{% endif %}{% if p.name and p.name != p.contractor.name %}
+  Contractor: {{ p.contractor.name }}{% if plan.contractor_contact %}{% if p.contractor.phone %} · {{ p.contractor.phone }}{% endif %}{% if p.contractor.license_number %} · {{ p.contractor.license_number }}{% endif %}{% endif %}{% endif %}{% if p.name and p.name != p.contractor.name %}
   Name: {{ p.name }}{% endif %}{% if p.description %}
   {{ p.description|truncatechars:300 }}{% endif %}{% if p.job_value %}
   Value: ${{ p.job_value|floatformat:"0g" }}{% endif %}{% if p.url %}

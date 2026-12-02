@@ -3,11 +3,14 @@ from django.urls import path
 
 from config.ratelimit import limit_posts
 
-from . import views
+from . import free, views
 
 urlpatterns = [
+    path("free/", free.free_signup, name="free_signup"),
+    path("free/confirm/<str:token>/", free.free_confirm, name="free_confirm"),
     path("signup/", views.signup, name="signup"),
     path("account/", views.account, name="account"),
+    path("password/set/", views.set_password, name="password_set"),
     path("login/", auth_views.LoginView.as_view(redirect_authenticated_user=True), name="login"),
     path("logout/", auth_views.LogoutView.as_view(), name="logout"),
     path(

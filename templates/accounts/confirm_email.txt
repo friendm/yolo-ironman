@@ -1,0 +1,5 @@
+Confirm your email to start your free {{ SITE_NAME }} digest:
+
+{{ url }}
+
+The link works for 7 days. If you didn't sign up, ignore this email and nothing will be sent.
