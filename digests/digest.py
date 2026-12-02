@@ -16,6 +16,7 @@ from django.utils import timezone
 
 from permits.leads import TARGETS, targets_for
 from records.models import Permit
+from sponsors import placement
 
 from .models import DigestPreference
 from .plans import Plan, can_receive, plan_for
@@ -83,12 +84,16 @@ def permits_for(pref: DigestPreference, now, plan: Plan | None = None):
     return picked
 
 
-def build_email(pref: DigestPreference, permits: list[Permit], plan: Plan | None = None) -> EmailMultiAlternatives:
+def build_email(
+    pref: DigestPreference, permits: list[Permit], plan: Plan | None = None, sponsor=None
+) -> EmailMultiAlternatives:
     plan = plan or plan_for(pref.user)
     unsubscribe_url = settings.SITE_URL + reverse("digests:unsubscribe", args=[unsubscribe_token(pref)])
     shown = permits[: min(MAX_PERMITS, plan.max_permits or MAX_PERMITS)]
     context = {
         "plan": plan,
+        "sponsor": sponsor,
+        "sponsor_url": placement.click_url(sponsor) if sponsor else None,
         "upgrade_url": settings.SITE_URL + reverse("billing:subscribe"),
         "PRICE_DISPLAY": settings.PRICE_DISPLAY,
         "SITE_NAME": settings.SITE_NAME,
@@ -136,12 +141,19 @@ def send_due(now=None, dry_run: bool = False) -> dict[str, int]:
         if dry_run:
             stats["sent"] += 1
             continue
+        sponsor = None
+        if plan.sponsors:
+            sponsor = placement.pick(
+                list(pref.jurisdictions or ())[: plan.max_areas], list(pref.targets or ())[: plan.max_targets]
+            )
         try:
-            build_email(pref, permits, plan).send()
+            build_email(pref, permits, plan, sponsor).send()
         except Exception:
             log.exception("digest to user %s failed", pref.user_id)
             stats["failed"] += 1
             continue
+        if sponsor is not None:
+            placement.record_impression(sponsor)
         pref.last_sent_at = now
         pref.save(update_fields=["last_sent_at"])
         stats["sent"] += 1

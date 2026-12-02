@@ -66,6 +66,7 @@ INSTALLED_APPS = [
     "billing",
     "records",
     "digests",
+    "sponsors",
 ]
 
 MIDDLEWARE = [

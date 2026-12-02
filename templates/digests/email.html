@@ -5,6 +5,11 @@
   <h1 style="font-size:20px;margin:0 0 4px;">{{ count }} new permit{{ count|pluralize }}</h1>
   {% if shown < count %}<p style="margin:0 0 12px;color:#5b6573;">Showing the first {{ shown }}.</p>{% endif %}
   {% if not plan.paid %}<p style="margin:8px 0 12px;padding:10px 12px;background:#f3f7fd;border:1px solid #d6e3f5;border-radius:6px;font-size:14px;">You're on the free weekly digest. <a href="{{ upgrade_url }}" style="color:#1f5fbf;font-weight:600;">Upgrade to Pro ({{ PRICE_DISPLAY }})</a> for daily emails, contractor phone numbers and licenses, every area and lead type, CSV export and no sponsors.</p>{% endif %}
+  {% if sponsor %}<div style="margin:12px 0 4px;padding:12px 14px;border:1px solid #e3e6ea;border-radius:6px;background:#fbfbfc;">
+    <div style="font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:#8a93a0;">Sponsored · {{ sponsor.company }}</div>
+    <div style="font-weight:600;margin:2px 0;">{{ sponsor.headline }}</div>
+    <div style="font-size:14px;color:#3a4350;">{{ sponsor.body }} <a href="{{ sponsor_url }}" style="color:#1f5fbf;">{{ sponsor.link_text }}</a></div>
+  </div>{% endif %}
   {% for jurisdiction, permits in groups %}
   <h2 style="font-size:16px;margin:20px 0 8px;border-bottom:1px solid #e3e6ea;padding-bottom:4px;">{{ jurisdiction }} ({{ permits|length }})</h2>
   {% for p in permits %}

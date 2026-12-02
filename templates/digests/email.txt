@@ -1,6 +1,11 @@
 {% autoescape off %}{{ count }} new permit{{ count|pluralize }}{% if shown < count %} (showing the first {{ shown }}){% endif %}{% if not plan.paid %}
 Free weekly digest. Upgrade to Pro ({{ PRICE_DISPLAY }}) for daily emails, contractor phone numbers, every area and lead type, CSV export and no sponsors: {{ upgrade_url }}{% endif %}
-{% for jurisdiction, permits in groups %}
+{% if sponsor %}
+-- Sponsored by {{ sponsor.company }} --
+{{ sponsor.headline }}
+{{ sponsor.body }}
+{{ sponsor.link_text }}: {{ sponsor_url }}
+{% endif %}{% for jurisdiction, permits in groups %}
 == {{ jurisdiction }} ({{ permits|length }}) ==
 {% for p in permits %}
 {{ p.record_id }} · {{ p.record_type|default:"—" }} · {{ p.status|default:"—" }}{% if p.target_labels %}
