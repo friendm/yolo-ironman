@@ -8,7 +8,7 @@
 <p class="lead left">{{ total }} in the last {{ window_days }} days{% if target_who %}: leads for {{ target_who|lower }}{% endif %}.</p>
 
 <div class="cta card">
-  <strong>Get new {% if target_label %}{{ target_label|lower }} {% endif %}permits in {{ area_name }} by email, free.</strong>
+  <strong>Get {% if target_label %}{{ target_label|lower }} permits{% else %}new permits{% endif %} in {{ area_name }} by email, free.</strong>
   Weekly, with street addresses and contractors. Pro adds daily emails and contractor phone numbers.
   <a class="button compact" href="{{ signup_url }}">Get them free</a>
 </div>
