@@ -73,4 +73,6 @@ def test_home_page_states_coverage_from_the_sources(client):
 
     c = coverage()
     assert c["jurisdictions"] > 40 and c["states"] >= 20
-    assert f"{c['jurisdictions']}+ cities and counties across {c['states']} states" in client.get("/").content.decode()
+    page = client.get("/").content.decode()
+    assert f"Live in {c['jurisdictions']}+ cities and counties" in page
+    assert f"<b>{c['states']} + DC</b><span>states</span>" in page

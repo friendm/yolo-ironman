@@ -121,3 +121,24 @@ def test_set_password_for_passwordless_users(client):
     u.refresh_from_db()
     assert u.check_password("a-long-passphrase-9")
     assert client.get(reverse("password_set")).status_code == 302  # now it's the change-password page's job
+
+
+def test_csv_export_is_pro_only_and_covers_my_areas_and_lead_types(client):
+    from datetime import date
+
+    pro = factories.user("pro@example.com", active=True, jurisdictions=["City of Atlanta"], targets=["new_homes"])
+    gc = Contractor.objects.create(state="GA", match_key="ACME", name="Acme Homes", phone="(404) 555-0100")
+    factories.permit("NEW-1", record_type="Residential New", status_date=date.today(), contractor=gc)
+    factories.permit("HVAC-1", record_type="Residential - HVAC", status_date=date.today())
+    factories.permit("G-1", jurisdiction="Gwinnett", record_type="Residential New", status_date=date.today())
+    client.force_login(pro)
+    resp = client.get(reverse("digests:export"))
+    assert resp.status_code == 200 and resp["Content-Type"] == "text/csv"
+    body = b"".join(resp.streaming_content).decode()
+    assert body.startswith("targets,jurisdiction,date,record_id")
+    assert "NEW-1" in body and "(404) 555-0100" in body
+    assert "HVAC-1" not in body and "G-1" not in body
+
+    client.force_login(factories.user("free2@example.com", active=None))
+    resp = client.get(reverse("digests:export"))
+    assert resp.status_code == 302 and resp.url == reverse("billing:subscribe")

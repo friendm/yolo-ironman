@@ -31,6 +31,7 @@
       <p>Turned off.</p>
     {% endif %}
     <a class="button secondary" href="{% url 'digests:preferences' %}">Change digest settings</a>
+    {% if subscription and subscription.is_active %}<a class="button secondary" href="{% url 'digests:export' %}">Download CSV (last 30 days)</a>{% endif %}
   </section>
   <section class="card">
     <h2>Sign-in</h2>

@@ -234,6 +234,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
 .kicker { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.12em; color: var(--accent); }
 
 .features { margin-top: 0; }
+@media (min-width: 900px) { .features { grid-template-columns: repeat(3, 1fr); } }
 .feature { padding: 22px; }
 .feature p { color: var(--muted); margin: 0; font-size: 15px; }
 .icon { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; margin-bottom: 14px; font-size: 18px;
@@ -269,7 +270,15 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
   main { padding-top: 20px; }
   .hero { padding-top: 28px; }
   .card { padding: 20px; }
+  .card.preview { padding: 0; }
   .preview-row { grid-template-columns: 1fr; }
   .preview-row .value { text-align: left; }
   .section, .cta-band { margin-top: 64px; }
 }
+
+/* Wider form cards: lead types in two columns */
+.card.wide { max-width: 760px; margin: 0 auto; }
+@media (min-width: 700px) {
+  .card.wide .field fieldset ul { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; max-height: none; }
+}
+.card.plan.narrow { max-width: 460px; margin: 0 auto; }

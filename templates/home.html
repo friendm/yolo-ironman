@@ -1,18 +1,159 @@
 {% extends "base.html" %}
+{% block meta %}<meta name="description" content="New building permits from {{ COVERAGE.jurisdictions }}+ US cities and counties, sorted by the work you sell to, in your inbox. Free weekly, or daily with contractor phone numbers.">{% endblock %}
 {% block content %}
 <section class="hero">
-  <h1>New building permits in your inbox</h1>
-  <p class="lead">Every morning, the building permits issued the day before in the cities and counties you cover, from {{ COVERAGE.jurisdictions }}+ cities and counties across {{ COVERAGE.states }} states{% if COVERAGE.dc %} and DC{% endif %}, by email.</p>
-  {% if user.is_authenticated %}
-    <a class="button" href="{% url 'account' %}">Go to your account</a>
-  {% else %}
-    <a class="button" href="{% url 'free_signup' %}">Get leads free</a>
-    <a class="button secondary" href="{% url 'signup' %}">Pro — {{ PRICE_DISPLAY }}</a>
-  {% endif %}
+  <span class="eyebrow"><span class="dot"></span>Live in {{ COVERAGE.jurisdictions }}+ cities and counties</span>
+  <h1><span class="gradient-text">Every new building permit,</span><br>sorted into leads.</h1>
+  <p class="lead">We pull permits from city and county portals every morning, tag each one by the kind of work it means for you, and email you the ones that fit, with the contractor attached.</p>
+  <div class="hero-actions">
+    {% if user.is_authenticated %}
+      <a class="button large" href="{% url 'account' %}">Go to your account</a>
+    {% else %}
+      <a class="button large" href="{% url 'free_signup' %}">Get leads free</a>
+      <a class="button secondary large" href="{% url 'public:index' %}">Browse permits</a>
+    {% endif %}
+  </div>
+  <p class="hero-note">No card. Free weekly digest for one area. Pro is {{ PRICE_DISPLAY }}.</p>
+
+  <div class="card preview" aria-label="A sample digest">
+    <div class="preview-bar"><i></i><i></i><i></i><span>Your digest · New homes · Gwinnett County, GA</span></div>
+    <div class="preview-body">
+      <div class="preview-sponsor"><b>Sponsored</b> · Roll-off dumpsters on site by 7 AM, builder accounts on net-30.</div>
+      <div class="preview-row">
+        <div>
+          <div class="chips"><span class="chip">New homes</span><span class="chip">Job-site services</span></div>
+          <div class="title">Single family, detached · 4 bed</div>
+          <div class="meta">Niblick Green Loop, Snellville · Contractor: DRB Group Georgia · <span class="locked">(770) 555-0142</span></div>
+        </div>
+        <div class="value">$744,294<div class="meta">Issued today</div></div>
+      </div>
+      <div class="preview-row">
+        <div>
+          <div class="chips"><span class="chip">Commercial build-outs</span></div>
+          <div class="title">Interior finish · business office, 3,340 sq ft</div>
+          <div class="meta">Ralph McGill Blvd, Atlanta · Contractor: Winkley Construction · <span class="locked">(770) 555-0188</span></div>
+        </div>
+        <div class="value">$146,900<div class="meta">Issued today</div></div>
+      </div>
+      <div class="preview-row">
+        <div>
+          <div class="chips"><span class="chip">Demolition and redevelopment</span></div>
+          <div class="title">Residential demolition, whole structure</div>
+          <div class="meta">Big Creek Overlook, Alpharetta · Contractor: BSPK LLC · <span class="locked">(404) 555-0123</span></div>
+        </div>
+        <div class="value">$20,000<div class="meta">Issued yesterday</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><b>{{ COVERAGE.jurisdictions }}+</b><span>cities and counties</span></div>
+    <div class="stat"><b>{{ COVERAGE.states }}{% if COVERAGE.dc %} + DC{% endif %}</b><span>states</span></div>
+    <div class="stat"><b>17</b><span>lead types</span></div>
+    <div class="stat"><b>Daily</b><span>every morning with Pro</span></div>
+  </div>
 </section>
-<section class="features">
-  <div><h2>Fresh</h2><p>Pulled straight from the permit portals each day, including applications still under review.</p></div>
-  <div><h2>Filtered</h2><p>Pick the areas you cover and keywords like “restaurant” or “tenant”, daily or weekly.</p></div>
-  <div><h2>Free to start</h2><p>A free weekly digest for one area. Pro adds daily emails, contractor phone numbers, every area and lead type, and CSV export.</p></div>
+
+<section class="section">
+  <div class="section-head">
+    <span class="kicker">Who it's for</span>
+    <h2>Built for the people who sell to builders</h2>
+    <p>A permit is the earliest public sign that a job is starting. Get there before your competitors do.</p>
+  </div>
+  <div class="audiences">
+    <span>Dumpsters and job-site services</span><span>Drywall, framing and cabinet subs</span><span>Lumber and roofing supply</span>
+    <span>HVAC, electrical and plumbing distributors</span><span>Equipment rental</span><span>IT, security and signage for new tenants</span>
+    <span>Pool trades</span><span>Real estate investors</span><span>Insurance and lending</span>
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-head">
+    <span class="kicker">Why it works</span>
+    <h2>Straight from the source, sorted for you</h2>
+  </div>
+  <div class="features">
+    <div class="card feature">
+      <div class="icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg></div>
+      <h2>Fresh every morning</h2>
+      <p>Pulled from permit portals, open-data feeds and county reports daily, including applications still under review.</p>
+    </div>
+    <div class="card feature">
+      <div class="icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg></div>
+      <h2>Sorted into lead types</h2>
+      <p>New homes, commercial build-outs, demolition, pools, HVAC and 12 more. Pick yours and skip the rest.</p>
+    </div>
+    <div class="card feature">
+      <div class="icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9"/><path d="M16 3.1a4 4 0 0 1 0 7.8"/></svg></div>
+      <h2>The contractor, attached</h2>
+      <p>Who's doing the work, their license and, with Pro, their phone number, so you can call the same day.</p>
+    </div>
+    <div class="card feature">
+      <div class="icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-5.4-7-11a7 7 0 0 1 14 0c0 5.6-7 11-7 11Z"/><circle cx="12" cy="10" r="2.5"/></svg></div>
+      <h2>Your areas only</h2>
+      <p>Choose the cities and counties you serve. Address, job value and a link to the permit on every lead.</p>
+    </div>
+    <div class="card feature">
+      <div class="icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="M4 9h16M9 20V9"/></svg></div>
+      <h2>Export to your CRM</h2>
+      <p>Pro subscribers get CSV exports by area and lead type, ready for your sales team.</p>
+    </div>
+    <div class="card feature">
+      <div class="icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v12H5.2L4 17.2V4Z"/><path d="M8 9h8M8 12h5"/></svg></div>
+      <h2>One clean email</h2>
+      <p>No app to learn. One digest, grouped by area, with one-click unsubscribe.</p>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-head">
+    <span class="kicker">How it works</span>
+    <h2>Set it up in a minute</h2>
+  </div>
+  <div class="steps">
+    <div class="card step"><h2>Pick your area</h2><p>Choose the city or county you work in, from Atlanta to Seattle.</p></div>
+    <div class="card step"><h2>Pick your leads</h2><p>Tell us what you sell: new homes, build-outs, roofing, pools, trades.</p></div>
+    <div class="card step"><h2>Get the digest</h2><p>New permits land in your inbox, with the contractor and the job value.</p></div>
+  </div>
+</section>
+
+<section class="section" id="pricing">
+  <div class="section-head">
+    <span class="kicker">Pricing</span>
+    <h2>Start free. Upgrade when it pays.</h2>
+  </div>
+  <div class="pricing">
+    <div class="card plan">
+      <h3>Free</h3>
+      <p class="price">$0 <small>forever</small></p>
+      <p class="small">For trying it out in your area.</p>
+      <ul>
+        <li>Weekly digest, every Monday</li>
+        <li>{{ FREE.areas }} area, up to {{ FREE.targets }} lead types</li>
+        <li>Addresses, job values, contractor names</li>
+        <li>Includes a sponsor message</li>
+      </ul>
+      <a class="button secondary" href="{% url 'free_signup' %}">Get leads free</a>
+    </div>
+    <div class="card plan featured">
+      <h3>Pro <span class="chip">Most popular</span></h3>
+      <p class="price">{{ PRICE_DISPLAY }}</p>
+      <p class="small">For teams that call on leads every day.</p>
+      <ul>
+        <li>Daily digest, every morning</li>
+        <li>Every area and all 17 lead types</li>
+        <li>Contractor phone numbers and licenses</li>
+        <li>CSV export, no sponsors</li>
+      </ul>
+      <a class="button" href="{% url 'signup' %}">Start Pro</a>
+    </div>
+  </div>
+</section>
+
+<section class="card cta-band">
+  <h2>Your next customer pulled a permit this morning.</h2>
+  <p>See who, where and how big, before anyone else calls them.</p>
+  <a class="button large" href="{% url 'free_signup' %}">Get leads free</a>
 </section>
 {% endblock %}

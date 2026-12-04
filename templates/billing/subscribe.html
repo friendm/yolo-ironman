@@ -1,16 +1,22 @@
 {% extends "base.html" %}
-{% block title %}Subscribe · {{ SITE_NAME }}{% endblock %}
+{% block title %}Pro · {{ SITE_NAME }}{% endblock %}
 {% block content %}
-<div class="card narrow">
-  <h1>Subscribe</h1>
+<div class="section-head">
+  <span class="kicker">Pro</span>
+  <h1>Every lead, every morning</h1>
+</div>
+<div class="card plan featured narrow">
+  <h3>Pro</h3>
   <p class="price">{{ PRICE_DISPLAY }}</p>
+  <p class="small">Cancel any time from your account.</p>
   <ul>
-    <li>Daily or weekly email of new permits</li>
+    <li>Daily digest, every morning</li>
     <li>{{ COVERAGE.jurisdictions }}+ cities and counties across {{ COVERAGE.states }} states{% if COVERAGE.dc %} and DC{% endif %}</li>
-    <li>Filter by area and keyword</li>
-    <li>Cancel any time</li>
+    <li>Every area and all 17 lead types</li>
+    <li>Contractor phone numbers and licenses</li>
+    <li>CSV export, no sponsors</li>
   </ul>
-  <form method="post">{% csrf_token %}<button type="submit" class="button">Pay with Stripe</button></form>
-  <p class="small">You'll enter your card on Stripe's secure page; we never see your card number.</p>
+  <form method="post">{% csrf_token %}<button type="submit" class="button large">Continue to secure payment</button></form>
+  <p class="small">You'll enter your card on Stripe's page; we never see your card number.</p>
 </div>
 {% endblock %}
