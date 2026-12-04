@@ -8,6 +8,7 @@ from collections.abc import Iterable
 from pathlib import Path
 
 from .models import FIELDS, Permit
+from .privacy import scrub
 
 
 class PartialOutput(Exception):
@@ -39,7 +40,7 @@ def write(permits: Iterable[Permit], out_dir: Path, stem: str) -> tuple[Path, Pa
             for permit in permits:
                 row = permit.row()
                 writer.writerow(row)
-                jf.write(json.dumps({**row, "raw": permit.raw}, default=str, ensure_ascii=False) + "\n")
+                jf.write(json.dumps({**row, "raw": scrub(permit.raw)}, default=str, ensure_ascii=False) + "\n")
                 count += 1
                 if count % 100 == 0:
                     cf.flush()

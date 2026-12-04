@@ -13,6 +13,7 @@ from django.utils import timezone
 from permits import accela, arcgis  # noqa: F401  (tests patch accela.fetch / arcgis.fetch through here)
 from permits.contractors import clean_phone, display_name, match_key
 from permits.models import Permit as ScrapedPermit
+from permits.privacy import scrub
 from permits.sources import SOURCES, fetch, state_of
 
 from .models import Contractor, IngestRun, Permit
@@ -87,7 +88,7 @@ def merge(permits: Iterable[ScrapedPermit], batch_size: int = 200) -> tuple[int,
                 row = existing.get((p.jurisdiction, p.record_id))
                 if row is None:
                     row = Permit.objects.create(
-                        jurisdiction=p.jurisdiction, record_id=p.record_id, source=p.source, raw=p.raw, **values
+                        jurisdiction=p.jurisdiction, record_id=p.record_id, source=p.source, raw=scrub(p.raw), **values
                     )
                     existing[(p.jurisdiction, p.record_id)] = row
                     created += 1
@@ -96,7 +97,7 @@ def merge(permits: Iterable[ScrapedPermit], batch_size: int = 200) -> tuple[int,
                     if value not in (None, ""):
                         setattr(row, field, value)
                 row.source = p.source
-                row.raw = {**row.raw, **p.raw}
+                row.raw = scrub({**row.raw, **p.raw})
                 row.save()
             for contractor_id in touched:
                 count = Permit.objects.filter(contractor_id=contractor_id).count()

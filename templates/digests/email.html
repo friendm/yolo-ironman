@@ -27,5 +27,6 @@
     <a href="{{ account_url }}" style="color:#1f5fbf;">Change areas, leads, keywords or frequency</a> ·
     <a href="{{ unsubscribe_url }}" style="color:#1f5fbf;">Unsubscribe</a>
   </p>
+  {% if MAILING_ADDRESS %}<p style="font-size:12px;color:#8a93a0;margin:8px 0 0;">{{ SITE_NAME }} · {{ MAILING_ADDRESS }}</p>{% endif %}
 </div>
 </body></html>

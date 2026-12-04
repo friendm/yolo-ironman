@@ -20,5 +20,6 @@ Free weekly digest. Upgrade to Pro ({{ PRICE_DISPLAY }}) for daily emails, contr
 {% endfor %}{% endfor %}
 --
 Change areas, leads, keywords or frequency: {{ account_url }}
-Unsubscribe: {{ unsubscribe_url }}
+Unsubscribe: {{ unsubscribe_url }}{% if MAILING_ADDRESS %}
+{{ SITE_NAME }} · {{ MAILING_ADDRESS }}{% endif %}
 {% endautoescape %}

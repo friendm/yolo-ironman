@@ -241,6 +241,8 @@ GOOGLE_ADS_SPONSOR_LABEL = os.environ.get("GOOGLE_ADS_SPONSOR_LABEL", "").strip(
 # Value reported for a Pro conversion (first month), and the names used in the offline-conversion export.
 PRO_CONVERSION_VALUE = float(os.environ.get("PRO_CONVERSION_VALUE", "49"))
 GOOGLE_ADS_PRO_CONVERSION_NAME = os.environ.get("GOOGLE_ADS_PRO_CONVERSION_NAME", "Pro subscription")
+# Postal address printed in every digest's footer (CAN-SPAM requires one in commercial email).
+MAILING_ADDRESS = os.environ.get("MAILING_ADDRESS", "").strip()
 # Where privacy questions and requests go (shown on the privacy policy).
 PRIVACY_CONTACT_EMAIL = os.environ.get("PRIVACY_CONTACT_EMAIL", "")
 
