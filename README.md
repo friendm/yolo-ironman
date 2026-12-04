@@ -94,6 +94,13 @@ own labels ("CONTRACTOR:", "ESTIMATED COST:" ...), so it doesn't depend on colum
 layout has its own parser (`FORMATS`). Reports are read newest first, and the scan stops after two that
 end before the window.
 
+## Privacy
+
+Permit records are public, but many name a homeowner, owner or applicant with their address, phone or
+email. `permits/privacy.py` removes those columns from every record's raw data before it is stored or
+written by the CLI (contractor, business, architect and engineer columns stay), and no source uses a
+person-name column as the permit's name. Migration `records/0003` applied the same rule to stored permits.
+
 ## Security
 
 | What | How |
@@ -160,6 +167,7 @@ Two services from this repo, plus Postgres.
    - `SITE_URL`: `https://<your domain>` (also the default `DJANGO_CSRF_TRUSTED_ORIGINS`)
    - `DJANGO_ALLOWED_HOSTS`: your domain (the Railway domain is added automatically)
    - `STRIPE_SECRET_KEY`, `STRIPE_PRICE_ID`, `STRIPE_WEBHOOK_SECRET`, `PRICE_DISPLAY`
+   - `MAILING_ADDRESS`: your postal address, printed in every digest's footer (required for commercial email)
    - `SPONSOR_REVIEW_EMAIL` (who reviews new sponsorships); optionally `SPONSOR_WEEKLY_PRICE_CENTS`,
      `SPONSOR_MAX_PER_SLOT`, `SPONSOR_MAX_WEEKS` and the `FREE_*` limits
    - `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `DEFAULT_FROM_EMAIL`

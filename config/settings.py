@@ -67,6 +67,7 @@ INSTALLED_APPS = [
     "records",
     "digests",
     "sponsors",
+    "marketing",
 ]
 
 MIDDLEWARE = [
@@ -77,6 +78,7 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "marketing.attribution.AttributionMiddleware",
     "django_otp.middleware.OTPMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
@@ -97,6 +99,7 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "config.context_processors.site",
+                "marketing.tracking.ads",
             ],
         },
     },
@@ -229,16 +232,45 @@ RATE_LIMITS = {
 # Authenticator codes for the admin (django-otp)
 OTP_TOTP_ISSUER = SITE_NAME
 
+# Google Ads conversion tracking (marketing app). Off unless GOOGLE_ADS_ID ("AW-123456789") is set.
+# Each label comes from a conversion action in Google Ads (Goals > Conversions > the action > Tag setup).
+GOOGLE_ADS_ID = os.environ.get("GOOGLE_ADS_ID", "").strip()
+GOOGLE_ADS_SIGNUP_LABEL = os.environ.get("GOOGLE_ADS_SIGNUP_LABEL", "").strip()
+GOOGLE_ADS_PRO_LABEL = os.environ.get("GOOGLE_ADS_PRO_LABEL", "").strip()
+GOOGLE_ADS_SPONSOR_LABEL = os.environ.get("GOOGLE_ADS_SPONSOR_LABEL", "").strip()
+# Value reported for a Pro conversion (first month), and the names used in the offline-conversion export.
+PRO_CONVERSION_VALUE = float(os.environ.get("PRO_CONVERSION_VALUE", "49"))
+GOOGLE_ADS_PRO_CONVERSION_NAME = os.environ.get("GOOGLE_ADS_PRO_CONVERSION_NAME", "Pro subscription")
+# Postal address printed in every digest's footer (CAN-SPAM requires one in commercial email).
+MAILING_ADDRESS = os.environ.get("MAILING_ADDRESS", "").strip()
+# Where privacy questions and requests go (shown on the privacy policy).
+PRIVACY_CONTACT_EMAIL = os.environ.get("PRIVACY_CONTACT_EMAIL", "")
+
 # Content-Security-Policy. Pages use no inline scripts or styles, so everything is 'self'. Stripe's
-# hosts are allowed as form targets because subscribe and billing forms redirect to them.
+# hosts are allowed as form targets because subscribe and billing forms redirect to them. Google's
+# ad hosts are added only when Google Ads tracking is configured.
+_ADS_SCRIPT = (
+    " https://www.googletagmanager.com https://www.googleadservices.com https://www.google.com"
+    " https://googleads.g.doubleclick.net"
+)
+_ADS_IMG = (
+    " https://www.googletagmanager.com https://www.googleadservices.com https://www.google.com"
+    " https://googleads.g.doubleclick.net https://*.doubleclick.net"
+)
+_ADS_CONNECT = (
+    " https://www.google.com https://www.googleadservices.com https://googleads.g.doubleclick.net"
+    " https://*.doubleclick.net https://www.googletagmanager.com"
+)
+_ADS = bool(GOOGLE_ADS_ID)
 CONTENT_SECURITY_POLICY = "; ".join(
     [
         "default-src 'self'",
-        "script-src 'self'",
+        "script-src 'self'" + (_ADS_SCRIPT if _ADS else ""),
         "style-src 'self'",
-        "img-src 'self' data:",
+        "img-src 'self' data:" + (_ADS_IMG if _ADS else ""),
         "font-src 'self'",
-        "connect-src 'self'",
+        "connect-src 'self'" + (_ADS_CONNECT if _ADS else ""),
+        "frame-src " + ("https://td.doubleclick.net https://www.googletagmanager.com" if _ADS else "'none'"),
         "object-src 'none'",
         "base-uri 'none'",
         "frame-ancestors 'none'",

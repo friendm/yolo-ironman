@@ -30,10 +30,10 @@ def test_filter_is_inclusive_of_until():
     )
 
 
-def test_to_permit_reads_z_suffixed_dates_and_falls_back_to_holder():
+def test_to_permit_reads_z_suffixed_dates_and_never_names_the_permit_holder():
     p = odata.to_permit(ARLINGTON, ROW)
     assert (p.opened_date, p.status_date) == (date(2026, 11, 20), date(2026, 11, 28))
-    assert (p.name, p.job_value, p.latitude) == ("Example Holder", 1000.0, 38.86105074)
+    assert (p.name, p.job_value, p.latitude) == (None, 1000.0, 38.86105074)  # holders are often homeowners
 
 
 def test_fetch_pages_with_skip_until_a_short_page():

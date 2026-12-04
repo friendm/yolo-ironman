@@ -88,6 +88,9 @@ def apply_subscription(stripe_sub) -> Subscription | None:
     sub.current_period_end = _period_end(stripe_sub)
     sub.cancel_at_period_end = bool(stripe_sub.get("cancel_at_period_end"))
     sub.save()
+    if sub.is_active and sub.started_at is None:
+        sub.started_at = timezone.now()
+        sub.save(update_fields=["started_at"])
     if sub.is_active and sub.user.email_confirmed_at is None:
         # A paid subscription vouches for the address: if it lapses, the free digest keeps going.
         sub.user.email_confirmed_at = timezone.now()

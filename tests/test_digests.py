@@ -244,3 +244,21 @@ def test_preferences_save_targets(client):
     assert resp.status_code == 302
     u.digest.refresh_from_db()
     assert u.digest.targets == ["pools", "hvac"]
+
+
+def test_mailing_address_in_the_footer_and_warned_about_when_missing(mailoutbox, settings):
+    from digests.checks import mailing_address
+
+    settings.MAILING_ADDRESS = "123 Main St, Atlanta, GA 30303"
+    u = factories.user("pay@example.com", active=True)
+    backdate(u.digest, timezone.now() - timedelta(days=1))
+    factories.permit("BB-1")
+    digest.send_due()
+    assert "123 Main St, Atlanta, GA 30303" in mailoutbox[0].body
+    assert "123 Main St, Atlanta, GA 30303" in mailoutbox[0].alternatives[0][0]
+
+    settings.DEBUG = False
+    settings.MAILING_ADDRESS = ""
+    assert [w.id for w in mailing_address(None)] == ["digests.W001"]
+    settings.MAILING_ADDRESS = "x"
+    assert mailing_address(None) == []

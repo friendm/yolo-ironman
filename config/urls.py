@@ -25,6 +25,7 @@ urlpatterns = [
     path("digest/", include("digests.urls")),
     path("permits/", include("records.urls")),
     path("", include("sponsors.urls")),
+    path("", include("marketing.urls")),
     path("sitemap.xml", public.sitemap, name="sitemap"),
     path("robots.txt", public.robots, name="robots"),
 ]

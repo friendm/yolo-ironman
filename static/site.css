@@ -282,3 +282,9 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
   .card.wide .field fieldset ul { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; max-height: none; }
 }
 .card.plan.narrow { max-width: 460px; margin: 0 auto; }
+
+/* Long-form text (privacy policy) */
+.prose h2 { font-size: 18px; margin: 28px 0 8px; }
+.prose p, .prose li { color: var(--muted); }
+.prose strong { color: var(--text); }
+.prose ul { padding-left: 20px; }
