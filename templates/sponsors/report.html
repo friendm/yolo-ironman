@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Sponsor report · {{ SITE_NAME }}{% endblock %}
+{% block meta %}<meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+<h1>{{ sponsor.company }}</h1>
+<p class="lead left">“{{ sponsor.headline }}” · {{ sponsor.starts_on|date:"M j" }} – {{ sponsor.ends_on|date:"M j, Y" }} · {{ sponsor.get_status_display }}</p>
+<div class="grid">
+  <section class="card"><h2>Emails</h2><p class="big">{{ totals.impressions }}</p></section>
+  <section class="card"><h2>Clicks</h2><p class="big">{{ totals.clicks }}</p></section>
+  <section class="card"><h2>Click rate</h2><p class="big">{{ rate|floatformat:1 }}%</p></section>
+</div>
+{% if days %}
+<div class="table-wrap"><table class="permits">
+  <thead><tr><th>Day</th><th>Emails</th><th>Clicks</th></tr></thead>
+  <tbody>{% for d in days %}<tr><td>{{ d.day|date:"M j, Y" }}</td><td>{{ d.impressions }}</td><td>{{ d.clicks }}</td></tr>{% endfor %}</tbody>
+</table></div>
+{% else %}<p>No emails yet. Results appear after the first digest that carries your message.</p>{% endif %}
+{% endblock %}

@@ -1,22 +1,31 @@
+import csv
+from itertools import chain
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.http import StreamingHttpResponse
 from django.shortcuts import redirect, render
+from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
+
+from records.exports import COLUMNS, recent, rows
 
 from .digest import preference_from_token
 from .forms import PreferenceForm
 from .models import DigestPreference
+from .plans import plan_for
 
 
 @login_required
 def preferences(request):
     pref, _ = DigestPreference.objects.get_or_create(user=request.user)
-    form = PreferenceForm(request.POST or None, instance=pref)
+    plan = plan_for(request.user)
+    form = PreferenceForm(request.POST or None, instance=pref, plan=plan)
     if request.method == "POST" and form.is_valid():
         form.save()
         messages.success(request, "Digest settings saved.")
         return redirect("account")
-    return render(request, "digests/preferences.html", {"form": form})
+    return render(request, "digests/preferences.html", {"form": form, "plan": plan})
 
 
 # The signed token is the authorization; mail clients send RFC 8058 one-click POSTs without a CSRF token.
@@ -31,3 +40,32 @@ def unsubscribe(request, token):
         return render(request, "digests/unsubscribe.html", {"done": True})
     # A GET only asks, so link scanners that open URLs don't unsubscribe anyone.
     return render(request, "digests/unsubscribe.html", {"email": pref.user.email})
+
+
+@login_required
+def export_csv(request):
+    """Pro: the last 30 days of permits in the subscriber's areas and lead types, as CSV."""
+    if not plan_for(request.user).paid:
+        messages.info(request, "CSV export is part of Pro.")
+        return redirect("billing:subscribe")
+    pref, _ = DigestPreference.objects.get_or_create(user=request.user)
+    if not pref.jurisdictions:
+        messages.error(request, "Pick your areas first; the export covers them.")
+        return redirect("digests:preferences")
+    qs = recent(EXPORT_DAYS).filter(jurisdiction__in=pref.jurisdictions)
+    buffer = _Echo()
+    writer = csv.writer(buffer)
+    lines = (writer.writerow(r) for r in chain([COLUMNS], rows(qs, pref.targets or ())))
+    response = StreamingHttpResponse(lines, content_type="text/csv")
+    response["Content-Disposition"] = f'attachment; filename="permits-{timezone.localdate():%Y-%m-%d}.csv"'
+    return response
+
+
+EXPORT_DAYS = 30
+
+
+class _Echo:
+    """A file-like object whose write() returns the line, for streaming CSV."""
+
+    def write(self, value):
+        return value

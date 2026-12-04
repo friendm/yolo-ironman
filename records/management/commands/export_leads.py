@@ -8,29 +8,11 @@ from __future__ import annotations
 import contextlib
 import csv
 import sys
-from datetime import date, timedelta
 
 from django.core.management.base import BaseCommand, CommandError
-from django.db.models import Q
 
-from permits.leads import TARGETS, targets_for
-from records.models import Permit
-
-COLUMNS = [
-    "targets",
-    "jurisdiction",
-    "date",
-    "record_id",
-    "record_type",
-    "status",
-    "address",
-    "contractor",
-    "contractor_phone",
-    "contractor_license",
-    "job_value",
-    "description",
-    "url",
-]
+from permits.leads import TARGETS
+from records.exports import COLUMNS, recent, rows
 
 
 class Command(BaseCommand):
@@ -44,8 +26,7 @@ class Command(BaseCommand):
         parser.add_argument("-o", "--output", help="CSV file (default: standard output).")
 
     def handle(self, *args, **opts):
-        cutoff = date.today() - timedelta(days=opts["days"])
-        qs = Permit.objects.filter(Q(opened_date__gte=cutoff) | Q(status_date__gte=cutoff))
+        qs = recent(opts["days"])
         if opts["area"]:
             qs = qs.filter(jurisdiction__in=opts["area"])
         if opts["state"]:
@@ -62,27 +43,7 @@ class Command(BaseCommand):
     def _write(self, writer, qs, wanted: set[str]) -> int:
         writer.writerow(COLUMNS)
         count = 0
-        for p in qs.select_related("contractor").order_by("-status_date", "-opened_date").iterator():
-            tags = targets_for(p.record_type, p.description, p.name)
-            if wanted and not wanted.intersection(tags):
-                continue
-            c = p.contractor
-            writer.writerow(
-                [
-                    "; ".join(TARGETS[t][0] for t in tags),
-                    p.jurisdiction,
-                    p.status_date or p.opened_date or "",
-                    p.record_id,
-                    p.record_type,
-                    p.status,
-                    p.address,
-                    c.name if c else "",
-                    c.phone if c else "",
-                    c.license_number if c else "",
-                    p.job_value if p.job_value is not None else "",
-                    p.description[:300],
-                    p.url,
-                ]
-            )
+        for row in rows(qs, wanted):
+            writer.writerow(row)
             count += 1
         return count

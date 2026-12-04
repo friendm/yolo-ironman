@@ -30,6 +30,9 @@ class User(AbstractUser):
     username = None
     email = models.EmailField("email address", unique=True)
     company = models.CharField(max_length=200, blank=True)
+    # Set when the user clicks the confirmation link (free sign-up) or a paid subscription starts.
+    # Free digests only go to confirmed addresses.
+    email_confirmed_at = models.DateTimeField(null=True, blank=True)
 
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS: list[str] = []

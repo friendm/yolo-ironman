@@ -8,6 +8,7 @@ from datetime import UTC, datetime
 import stripe
 from django.conf import settings
 from django.urls import reverse
+from django.utils import timezone
 
 from .models import Subscription
 
@@ -87,6 +88,10 @@ def apply_subscription(stripe_sub) -> Subscription | None:
     sub.current_period_end = _period_end(stripe_sub)
     sub.cancel_at_period_end = bool(stripe_sub.get("cancel_at_period_end"))
     sub.save()
+    if sub.is_active and sub.user.email_confirmed_at is None:
+        # A paid subscription vouches for the address: if it lapses, the free digest keeps going.
+        sub.user.email_confirmed_at = timezone.now()
+        sub.user.save(update_fields=["email_confirmed_at"])
     return sub
 
 

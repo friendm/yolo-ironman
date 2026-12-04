@@ -16,8 +16,10 @@ from django.utils import timezone
 
 from permits.leads import TARGETS, targets_for
 from records.models import Permit
+from sponsors import placement
 
 from .models import DigestPreference
+from .plans import Plan, can_receive, plan_for
 
 log = logging.getLogger(__name__)
 
@@ -40,7 +42,10 @@ def preference_from_token(token: str) -> DigestPreference | None:
     return DigestPreference.objects.filter(pk=pk).first()
 
 
-def permits_for(pref: DigestPreference, now):
+def permits_for(pref: DigestPreference, now, plan: Plan | None = None):
+    plan = plan or plan_for(pref.user)
+    areas = list(pref.jurisdictions or ())[: plan.max_areas]  # a lapsed subscriber keeps their first choices
+    targets = list(pref.targets or ())[: plan.max_targets]
     since = pref.last_sent_at or pref.created_at
     qs = Permit.objects.filter(first_seen_at__gt=since, first_seen_at__lte=now)
     # Recent by either date: some sources give only an issue date, and a permit can be issued
@@ -53,9 +58,9 @@ def permits_for(pref: DigestPreference, now):
         qs = qs.exclude(record_type__icontains=word)
     if not settings.DIGEST_INCLUDE_TEMPORARY:
         qs = qs.exclude(record_id__contains="TMP-")
-    if not pref.jurisdictions:  # nationwide is far too much for one email; areas must be chosen
-        return qs.none()
-    qs = qs.filter(jurisdiction__in=pref.jurisdictions)
+    if not areas:  # nationwide is far too much for one email; areas must be chosen
+        return []
+    qs = qs.filter(jurisdiction__in=areas)
     if pref.keyword_list:
         match = Q()
         for kw in pref.keyword_list:
@@ -67,7 +72,7 @@ def permits_for(pref: DigestPreference, now):
             )
         qs = qs.filter(match)
     permits = list(qs.select_related("contractor").order_by("jurisdiction", "-opened_date", "record_id"))
-    wanted = set(pref.targets or ())
+    wanted = set(targets)
     picked = []
     for p in permits:
         tags = targets_for(p.record_type, p.description, p.name)
@@ -79,10 +84,18 @@ def permits_for(pref: DigestPreference, now):
     return picked
 
 
-def build_email(pref: DigestPreference, permits: list[Permit]) -> EmailMultiAlternatives:
+def build_email(
+    pref: DigestPreference, permits: list[Permit], plan: Plan | None = None, sponsor=None
+) -> EmailMultiAlternatives:
+    plan = plan or plan_for(pref.user)
     unsubscribe_url = settings.SITE_URL + reverse("digests:unsubscribe", args=[unsubscribe_token(pref)])
-    shown = permits[:MAX_PERMITS]
+    shown = permits[: min(MAX_PERMITS, plan.max_permits or MAX_PERMITS)]
     context = {
+        "plan": plan,
+        "sponsor": sponsor,
+        "sponsor_url": placement.click_url(sponsor) if sponsor else None,
+        "upgrade_url": settings.SITE_URL + reverse("billing:subscribe"),
+        "PRICE_DISPLAY": settings.PRICE_DISPLAY,
         "SITE_NAME": settings.SITE_NAME,
         "count": len(permits),
         "shown": len(shown),
@@ -105,30 +118,42 @@ def build_email(pref: DigestPreference, permits: list[Permit]) -> EmailMultiAlte
 
 
 def send_due(now=None, dry_run: bool = False) -> dict[str, int]:
-    """Email every enabled, paying subscriber whose digest is due. Nothing new means no email,
-    and the window stays open until there is something to send."""
+    """Email every enabled subscriber whose digest is due: paying subscribers on their own schedule,
+    confirmed free users on the free plan's. Nothing new means no email, and the window stays open
+    until there is something to send."""
     now = now or timezone.now()
-    stats = {"sent": 0, "empty": 0, "not_due": 0, "failed": 0}
-    prefs = DigestPreference.objects.filter(
-        is_enabled=True, user__is_active=True, user__subscription__status__in=["active", "trialing"]
-    ).select_related("user")
+    stats = {"sent": 0, "empty": 0, "not_due": 0, "failed": 0, "unconfirmed": 0}
+    prefs = DigestPreference.objects.filter(is_enabled=True, user__is_active=True).select_related(
+        "user", "user__subscription"
+    )
     for pref in prefs:
-        if not pref.is_due(now):
+        if not can_receive(pref.user):
+            stats["unconfirmed"] += 1
+            continue
+        plan = plan_for(pref.user)
+        if not pref.is_due(now, plan.frequency):
             stats["not_due"] += 1
             continue
-        permits = list(permits_for(pref, now))
+        permits = permits_for(pref, now, plan)
         if not permits:
             stats["empty"] += 1
             continue
         if dry_run:
             stats["sent"] += 1
             continue
+        sponsor = None
+        if plan.sponsors:
+            sponsor = placement.pick(
+                list(pref.jurisdictions or ())[: plan.max_areas], list(pref.targets or ())[: plan.max_targets]
+            )
         try:
-            build_email(pref, permits).send()
+            build_email(pref, permits, plan, sponsor).send()
         except Exception:
             log.exception("digest to user %s failed", pref.user_id)
             stats["failed"] += 1
             continue
+        if sponsor is not None:
+            placement.record_impression(sponsor)
         pref.last_sent_at = now
         pref.save(update_fields=["last_sent_at"])
         stats["sent"] += 1

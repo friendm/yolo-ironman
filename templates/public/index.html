@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Building permits by city and county · {{ SITE_NAME }}{% endblock %}
+{% block meta %}<meta name="description" content="New building permits in {{ COVERAGE.jurisdictions }}+ US cities and counties, updated daily, with contractors and job values.">{% endblock %}
+{% block content %}
+<h1>Building permits by city and county</h1>
+<p class="lead left">Updated every day. Pick an area to see the last 30 days, or <a href="{% url 'free_signup' %}">get them by email, free</a>.</p>
+<div class="grid">
+{% for group, options in groups %}
+  <section class="card"><h2>{{ group }}</h2>
+    <ul class="plain">{% for o in options %}<li><a href="{{ o.url }}">{{ o.name }}</a></li>{% endfor %}</ul>
+  </section>
+{% endfor %}
+</div>
+{% endblock %}

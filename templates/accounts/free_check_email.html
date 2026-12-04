@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Check your email · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<div class="card narrow">
+  <h1>Check your email</h1>
+  <p>We sent a link to <strong>{{ email }}</strong>. Click it to confirm your address and start the free digest.</p>
+  <p class="small">Nothing there after a few minutes? Check spam, or <a href="{% url 'free_signup' %}">try again</a>.</p>
+</div>
+{% endblock %}

@@ -15,8 +15,9 @@
       <p><span class="badge warn">Payment due</span> Your last payment didn't go through, so digests are paused.</p>
       <form method="post" action="{% url 'billing:portal' %}">{% csrf_token %}<button type="submit" class="button">Update payment method</button></form>
     {% else %}
-      <p><span class="badge">Not subscribed</span> Subscribe to start receiving the digest.</p>
-      <a class="button" href="{% url 'billing:subscribe' %}">Subscribe — {{ PRICE_DISPLAY }}</a>
+      <p><span class="badge">Free plan</span> A weekly digest for one area{% if not user.email_confirmed_at %}, once you confirm your email address{% endif %}.</p>
+      <p class="small">Pro adds daily emails, contractor phone numbers and licenses, every area and lead type, CSV export and no sponsors.</p>
+      <a class="button" href="{% url 'billing:subscribe' %}">Upgrade to Pro — {{ PRICE_DISPLAY }}</a>
     {% endif %}
   </section>
   <section class="card">
@@ -30,11 +31,12 @@
       <p>Turned off.</p>
     {% endif %}
     <a class="button secondary" href="{% url 'digests:preferences' %}">Change digest settings</a>
+    {% if subscription and subscription.is_active %}<a class="button secondary" href="{% url 'digests:export' %}">Download CSV (last 30 days)</a>{% endif %}
   </section>
   <section class="card">
     <h2>Sign-in</h2>
     <p>{{ user.email }}</p>
-    <a href="{% url 'password_change' %}">Change password</a>
+    {% if user.has_usable_password %}<a href="{% url 'password_change' %}">Change password</a>{% else %}<a href="{% url 'password_set' %}">Set a password</a>{% endif %}
   </section>
 </div>
 {% endblock %}

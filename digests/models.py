@@ -83,7 +83,9 @@ class DigestPreference(models.Model):
     def keyword_list(self) -> list[str]:
         return [k.strip() for k in self.keywords.split(",") if k.strip()]
 
-    def is_due(self, now) -> bool:
-        if self.frequency == self.WEEKLY and timezone.localtime(now).weekday() != 0 and self.last_sent_at:
+    def is_due(self, now, frequency: str | None = None) -> bool:
+        """`frequency` overrides the subscriber's choice (the free plan is weekly whatever they picked)."""
+        frequency = frequency or self.frequency
+        if frequency == self.WEEKLY and timezone.localtime(now).weekday() != 0 and self.last_sent_at:
             return False
-        return self.last_sent_at is None or now - self.last_sent_at >= self.INTERVALS[self.frequency]
+        return self.last_sent_at is None or now - self.last_sent_at >= self.INTERVALS[frequency]

@@ -79,6 +79,13 @@ def webhook(request):
     kind = event["type"]
     if kind == "checkout.session.completed" and obj.get("mode") == "subscription" and obj.get("subscription"):
         stripe_sync.refresh_subscription(obj["subscription"])
+    elif (
+        kind in ("checkout.session.completed", "checkout.session.async_payment_succeeded")
+        and obj.get("mode") == "payment"
+    ):
+        from sponsors.payments import sync_session
+
+        sync_session(obj["id"])  # re-read from Stripe rather than trust the payload
     elif kind in SUBSCRIPTION_EVENTS:
         stripe_sync.refresh_subscription(obj["id"])
     return HttpResponse(status=200)

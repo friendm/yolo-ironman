@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}{% if target_label %}{{ target_label }} permits in {{ area_name }}{% else %}Building permits in {{ area_name }}{% endif %}, {{ state_name }} · {{ SITE_NAME }}{% endblock %}
+{% block meta %}<meta name="description" content="{{ total }} {% if target_label %}{{ target_label|lower }} {% endif %}permits issued or filed in {{ area_name }}, {{ state_name }} in the last {{ window_days }} days, with contractors and job values. Get new ones by email, free.">
+<link rel="canonical" href="{{ request.build_absolute_uri }}">{% endblock %}
+{% block content %}
+<p class="small"><a href="{% url 'public:index' %}">All areas</a>{% if target %} · <a href="{{ area_page }}">{{ area_name }}</a>{% endif %}</p>
+<h1>{% if target_label %}{{ target_label }} permits in {{ area_name }}{% else %}Building permits in {{ area_name }}{% endif %}, {{ state_name }}</h1>
+<p class="lead left">{{ total }} in the last {{ window_days }} days{% if target_who %}: leads for {{ target_who|lower }}{% endif %}.</p>
+
+<div class="cta card">
+  <strong>Get {% if target_label %}{{ target_label|lower }} permits{% else %}new permits{% endif %} in {{ area_name }} by email, free.</strong>
+  Weekly, with street addresses and contractors. Pro adds daily emails and contractor phone numbers.
+  <a class="button compact" href="{{ signup_url }}">Get them free</a>
+</div>
+
+{% if by_target %}
+<h2>By kind of lead</h2>
+<ul class="tags">
+  {% for t in by_target %}<li><a href="{{ t.url }}"{% if t.key == target %} class="current"{% endif %}>{{ t.label }} <span>{{ t.count }}</span></a></li>{% endfor %}
+</ul>
+{% endif %}
+
+<h2>Latest {% if total > rows|length %}{{ rows|length }} of {{ total }}{% endif %}</h2>
+{% if rows %}
+<div class="table-wrap"><table class="permits">
+  <thead><tr><th>Date</th><th>Work</th><th>Street</th><th>Value</th><th>Contractor</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+    <tr>
+      <td>{{ r.date|date:"M j"|default:"—" }}</td>
+      <td>{{ r.type|default:"—" }}<div class="small">{{ r.labels|join:" · " }}</div>{% if r.description %}<div class="small">{{ r.description|truncatechars:120 }}</div>{% endif %}</td>
+      <td>{{ r.street|default:"—" }}</td>
+      <td>{% if r.value %}${{ r.value|floatformat:"0g" }}{% else %}—{% endif %}</td>
+      <td>{{ r.contractor|default:"—" }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+<p class="small">House numbers and contractor phone numbers are in the email digest. <a href="{{ signup_url }}">Get it free</a>.</p>
+{% else %}
+<p>No permits in the last {{ window_days }} days yet. <a href="{{ signup_url }}">Get them by email</a> as they come in.</p>
+{% endif %}
+{% endblock %}

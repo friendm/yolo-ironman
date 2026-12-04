@@ -15,4 +15,9 @@ def coverage() -> dict:
 
 
 def site(request):
-    return {"SITE_NAME": settings.SITE_NAME, "PRICE_DISPLAY": settings.PRICE_DISPLAY, "COVERAGE": coverage()}
+    return {
+        "SITE_NAME": settings.SITE_NAME,
+        "PRICE_DISPLAY": settings.PRICE_DISPLAY,
+        "COVERAGE": coverage(),
+        "FREE": {"areas": settings.FREE_MAX_AREAS, "targets": settings.FREE_MAX_TARGETS},
+    }

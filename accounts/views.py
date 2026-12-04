@@ -1,5 +1,7 @@
-from django.contrib.auth import login
+from django.contrib import messages
+from django.contrib.auth import login, update_session_auth_hash
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.forms import SetPasswordForm
 from django.shortcuts import redirect, render
 
 from config.ratelimit import limit_posts
@@ -31,3 +33,17 @@ def account(request):
             "preference": DigestPreference.objects.get_or_create(user=request.user)[0],
         },
     )
+
+
+@login_required
+def set_password(request):
+    """Free sign-ups have no password; this sets one (users who have one use the change-password page)."""
+    if request.user.has_usable_password():
+        return redirect("password_change")
+    form = SetPasswordForm(request.user, request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        update_session_auth_hash(request, form.user)
+        messages.success(request, "Password set. You can now sign in with your email and password.")
+        return redirect("account")
+    return render(request, "accounts/set_password.html", {"form": form})

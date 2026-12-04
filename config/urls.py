@@ -6,6 +6,7 @@ from django.views.generic import TemplateView
 from django_otp.admin import OTPAdminSite
 
 from accounts.admin_login import AdminLoginForm
+from records import public
 
 if settings.ADMIN_REQUIRE_2FA:
     # The admin sign-in form then also asks for a code from the staff member's authenticator app.
@@ -22,4 +23,8 @@ urlpatterns = [
     path("", include("accounts.urls")),
     path("billing/", include("billing.urls")),
     path("digest/", include("digests.urls")),
+    path("permits/", include("records.urls")),
+    path("", include("sponsors.urls")),
+    path("sitemap.xml", public.sitemap, name="sitemap"),
+    path("robots.txt", public.robots, name="robots"),
 ]
