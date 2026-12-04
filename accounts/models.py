@@ -33,6 +33,9 @@ class User(AbstractUser):
     # Set when the user clicks the confirmation link (free sign-up) or a paid subscription starts.
     # Free digests only go to confirmed addresses.
     email_confirmed_at = models.DateTimeField(null=True, blank=True)
+    # First-touch marketing source at sign-up: Google Ads click ID (gclid/gbraid/wbraid) with its time,
+    # and utm_* tags. Used to upload offline conversions (a Pro upgrade weeks after the click).
+    attribution = models.JSONField(default=dict, blank=True)
 
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS: list[str] = []

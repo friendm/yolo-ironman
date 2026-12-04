@@ -8,6 +8,8 @@
   {% block meta %}{% endblock %}
   <link rel="preload" href="{% static 'fonts/inter-latin.woff2' %}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{% static 'site.css' %}">
+  {% if ADS.enabled %}{% if conversion %}<meta name="ads-conversion" content="{{ conversion.send_to }}"{% if conversion.value is not None %} data-value="{{ conversion.value }}" data-currency="{{ conversion.currency }}"{% endif %}{% if conversion.transaction_id %} data-transaction="{{ conversion.transaction_id }}"{% endif %}>{% endif %}
+  <script src="{% static 'js/ads.js' %}" data-ads-id="{{ ADS.id }}" defer></script>{% endif %}
 </head>
 <body>
   <header class="site-header">
@@ -36,6 +38,8 @@
         <a href="{% url 'free_signup' %}">Free digest</a>
         <a href="{% url 'signup' %}">Pro</a>
         <a href="{% url 'sponsors:advertise' %}">Advertise</a>
+        <a href="{% url 'marketing:privacy' %}">Privacy</a>
+        <a href="{% url 'marketing:opt_out' %}">Do Not Sell or Share My Info</a>
         <span>&copy; {% now "Y" %}</span>
       </div>
     </div>

@@ -14,6 +14,8 @@ class Subscription(models.Model):
     status = models.CharField(max_length=32, default="incomplete")
     current_period_end = models.DateTimeField(null=True, blank=True)
     cancel_at_period_end = models.BooleanField(default=False)
+    # When the subscription first became active (the Pro conversion time for ad reporting).
+    started_at = models.DateTimeField(null=True, blank=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):

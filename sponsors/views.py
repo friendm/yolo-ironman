@@ -64,7 +64,14 @@ def thanks(request):
             sponsor = payments.sync_session(session_id)
         except (stripe.StripeError, StripeNotConfigured):
             log.exception("Could not sync sponsor checkout")  # the webhook will catch up
-    return render(request, "sponsors/thanks.html", {"sponsor": sponsor})
+    context = {"sponsor": sponsor}
+    if sponsor and sponsor.paid_at:
+        from marketing.tracking import conversion
+
+        context["conversion"] = conversion(
+            "GOOGLE_ADS_SPONSOR_LABEL", value=sponsor.price_cents / 100, transaction_id=session_id
+        )
+    return render(request, "sponsors/thanks.html", context)
 
 
 def audience() -> list[dict]:

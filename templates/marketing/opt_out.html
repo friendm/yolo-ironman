@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Do Not Sell or Share My Personal Information · {{ SITE_NAME }}{% endblock %}
+{% block meta %}<meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+<div class="card narrow">
+  <h1>Do Not Sell or Share My Personal Information</h1>
+  <p>We don't sell your personal information. We use Google Ads measurement to see which of our ads lead to sign-ups, which some state laws treat as "sharing". You can turn it off for this browser.</p>
+  {% if gpc %}
+    <p><span class="badge ok">Opted out</span> Your browser sends Global Privacy Control, so ad tags are already off.</p>
+  {% elif opted_out %}
+    <p><span class="badge ok">Opted out</span> Ad tags are off in this browser.</p>
+    <form method="post">{% csrf_token %}<input type="hidden" name="action" value="opt_in"><button class="button secondary" type="submit">Turn ad measurement back on</button></form>
+  {% else %}
+    <form method="post">{% csrf_token %}<button class="button" type="submit">Opt out in this browser</button></form>
+  {% endif %}
+  <p class="small">The opt-out is stored in a cookie, so it applies to this browser only. See our <a href="{% url 'marketing:privacy' %}">privacy policy</a>.</p>
+</div>
+{% endblock %}

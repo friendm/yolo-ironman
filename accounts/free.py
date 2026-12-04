@@ -13,6 +13,8 @@ from django.utils import timezone
 
 from config.ratelimit import limit_posts
 from digests.models import DigestPreference
+from marketing.attribution import save_to_user
+from marketing.tracking import conversion
 
 from .forms import FreeSignupForm
 from .models import User
@@ -72,6 +74,7 @@ def free_signup(request):
         user = User.objects.filter(email__iexact=email).first()
         if user is None:
             user = User.objects.create_user(email=email)  # no password: they sign in from the email link
+            save_to_user(request, user)
             DigestPreference.objects.create(
                 user=user,
                 frequency=settings.FREE_FREQUENCY,
@@ -92,8 +95,12 @@ def free_confirm(request, token):
     user = user_from_token(token)
     if user is None:
         return render(request, "accounts/free_confirmed.html", {"invalid": True}, status=400)
-    if user.email_confirmed_at is None:
+    newly = user.email_confirmed_at is None
+    if newly:
         user.email_confirmed_at = timezone.now()
         user.save(update_fields=["email_confirmed_at"])
     login(request, user, backend="django.contrib.auth.backends.ModelBackend")
-    return render(request, "accounts/free_confirmed.html", {"preference": getattr(user, "digest", None)})
+    context = {"preference": getattr(user, "digest", None)}
+    if newly:  # a signup counts once, not on every click of the link
+        context["conversion"] = conversion("GOOGLE_ADS_SIGNUP_LABEL", transaction_id=f"signup-{user.pk}")
+    return render(request, "accounts/free_confirmed.html", context)

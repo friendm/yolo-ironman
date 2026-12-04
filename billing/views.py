@@ -47,7 +47,17 @@ def success(request):
         except (stripe.StripeError, stripe_sync.StripeNotConfigured):
             # The webhook will catch up; the page just says so.
             log.exception("Could not sync checkout session")
-    return render(request, "billing/success.html", {"subscription": getattr(request.user, "subscription", None)})
+    sub = getattr(request.user, "subscription", None)
+    context = {"subscription": sub}
+    if sub and sub.is_active and session_id:
+        from django.conf import settings
+
+        from marketing.tracking import conversion
+
+        context["conversion"] = conversion(
+            "GOOGLE_ADS_PRO_LABEL", value=settings.PRO_CONVERSION_VALUE, transaction_id=session_id
+        )
+    return render(request, "billing/success.html", context)
 
 
 @login_required

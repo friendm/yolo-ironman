@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Privacy policy · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<article class="card wide prose">
+  <h1>Privacy policy</h1>
+  <p class="small">Last updated December 4, 2026.</p>
+
+  <h2>What we collect</h2>
+  <ul>
+    <li><strong>Your account:</strong> email address, company name if you give it, the areas and lead types you pick, and your digest settings.</li>
+    <li><strong>Payments:</strong> handled by Stripe. We keep your Stripe customer and subscription IDs and status; we never see or store your card number.</li>
+    <li><strong>Where you came from:</strong> if you arrive from an ad or a tagged link, the ad click ID and campaign tags in that link, saved with your account when you sign up.</li>
+    <li><strong>Usage:</strong> standard server logs (IP address, pages, time), and whether you clicked a sponsor link in a digest (counted per sponsor, not shared with them by name).</li>
+  </ul>
+
+  <h2>Permit data</h2>
+  <p>The permits we publish and email come from public records released by cities and counties. Pages on this site leave out house numbers and contractor phone numbers; property owners' names are not shown.</p>
+
+  <h2>How we use it</h2>
+  <ul>
+    <li>To send the digests you asked for and run your account.</li>
+    <li>To show one sponsor message in free digests. Sponsors see how many emails carried their message and how many clicks it got, never who you are.</li>
+    <li>To measure our own advertising: when you sign up or subscribe after clicking one of our Google ads, Google Ads is told a conversion happened.</li>
+  </ul>
+
+  <h2>Who we share it with</h2>
+  <p>Service providers that run the site for us: Stripe (payments), our email provider (sending digests), our hosting provider, and Google Ads (ad measurement, described above). We don't sell email addresses or give them to sponsors.</p>
+
+  <h2>Cookies</h2>
+  <p>We use cookies to keep you signed in and to protect forms. If our Google Ads measurement is on, Google's tag sets advertising cookies. Under some state laws (for example California's), sharing data for advertising may count as "sharing"; you can turn it off below.</p>
+
+  <h2>Your choices</h2>
+  <ul>
+    <li><a href="{% url 'marketing:opt_out' %}">Do Not Sell or Share My Personal Information</a>: stops our ad tags loading in your browser. We also honor Global Privacy Control signals.</li>
+    <li>Every digest has a one-click unsubscribe.</li>
+    <li>To see, correct or delete your data, {% if contact %}email <a href="mailto:{{ contact }}">{{ contact }}</a>{% else %}contact us from the email address on your account{% endif %}. We answer within 30 days.</li>
+  </ul>
+
+  <h2>Keeping it</h2>
+  <p>We keep account data while your account is open and delete it within 90 days of a deletion request, except where we must keep payment records.</p>
+</article>
+{% endblock %}

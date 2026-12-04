@@ -6,6 +6,7 @@ from django.shortcuts import redirect, render
 
 from config.ratelimit import limit_posts
 from digests.models import DigestPreference
+from marketing.attribution import save_to_user
 
 from .forms import SignupForm
 
@@ -17,6 +18,7 @@ def signup(request):
     form = SignupForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
         user = form.save()
+        save_to_user(request, user)
         DigestPreference.objects.create(user=user)
         login(request, user, backend="django.contrib.auth.backends.ModelBackend")
         return redirect("billing:subscribe")
