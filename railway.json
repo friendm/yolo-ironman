@@ -4,10 +4,7 @@
     "builder": "RAILPACK"
   },
   "deploy": {
-    "preDeployCommand": [
-      "sh -c 'python manage.py migrate --noinput && python manage.py createcachetable'"
-    ],
-    "startCommand": "sh -c 'python manage.py collectstatic --noinput && exec gunicorn config.wsgi --workers 2 --access-logfile -'",
+    "startCommand": "sh -c 'python manage.py migrate --noinput && python manage.py createcachetable && python manage.py collectstatic --noinput && exec gunicorn config.wsgi --workers 2 --access-logfile -'",
     "healthcheckPath": "/healthz",
     "restartPolicyType": "ON_FAILURE"
   }
