@@ -302,3 +302,6 @@ a.state-card:hover { border-color: rgba(167, 139, 250, 0.45); }
 table.leaderboard td.rank { font-weight: 700; color: var(--muted); width: 48px; }
 table.leaderboard tr.podium td.rank { color: #c4b5fd; }
 table.leaderboard tr.podium td a { font-weight: 600; }
+
+/* Written summaries on public pages */
+.summary { font-size: 17px; line-height: 1.7; color: var(--text); max-width: 760px; margin: 0 0 20px; }

@@ -15,6 +15,7 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db.models import Count, Q
+from django.db.models.functions import Coalesce
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -28,6 +29,7 @@ from digests.plans import plan_for
 from permits.leads import TARGETS, targets_for, work_and_detail
 
 from .models import Contractor, Permit
+from .narrative import city_of, contractor_summary, pretty_name
 from .public import area_url, street_only
 
 WINDOW_DAYS = 90
@@ -69,6 +71,16 @@ def active_contractors(state: str | None = None, minimum: int = MIN_INDEXED):
     return qs.order_by("-recent", "name")
 
 
+def _has_history(jurisdictions: list[str], cutoff) -> bool:
+    """Do we hold any permits for these areas from the window before? (Not yet, right after launch.)"""
+    return (
+        Permit.objects.filter(jurisdiction__in=jurisdictions)
+        .annotate(day=Coalesce("status_date", "opened_date"))
+        .filter(day__lt=cutoff, day__gte=cutoff - timedelta(days=WINDOW_DAYS))
+        .exists()
+    )
+
+
 @cache_page(CACHE_SECONDS)
 def detail(request, state, slug):
     pk = slug.rsplit("-", 1)[-1]
@@ -81,12 +93,15 @@ def detail(request, state, slug):
     permits = list(_recent([contractor.pk]).order_by("-status_date", "-opened_date", "-record_id"))
     kinds: Counter[str] = Counter()
     areas: Counter[str] = Counter()
+    cities: Counter[str] = Counter()
     total = Decimal(0)
     rows = []
     for p in permits:
         tags = targets_for(p.record_type, p.description, p.name)
         kinds.update(tags)
         areas[p.jurisdiction] += 1
+        if city := city_of(p.address):
+            cities[city] += 1
         total += p.job_value or 0
         if len(rows) < SHOWN:
             rows.append(
@@ -104,7 +119,26 @@ def detail(request, state, slug):
         request.user.is_authenticated
         and DigestPreference.objects.filter(user=request.user, contractors=contractor).exists()
     )
+    cutoff = _cutoff()
+    prev_count = (
+        Permit.objects.filter(contractor=contractor)
+        .annotate(day=Coalesce("status_date", "opened_date"))
+        .filter(day__lt=cutoff, day__gte=cutoff - timedelta(days=WINDOW_DAYS))
+        .count()
+    )
     context = {
+        "summary": contractor_summary(
+            contractor.name,
+            len(permits),
+            WINDOW_DAYS,
+            kinds,
+            areas,
+            cities,
+            total,
+            prev_count,
+            has_history=_has_history(list(areas), cutoff),
+        ),
+        "display_name": pretty_name(contractor.name),
         "c": contractor,
         "state_name": STATE_NAMES.get(contractor.state, contractor.state),
         "count": len(permits),

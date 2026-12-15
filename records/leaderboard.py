@@ -26,6 +26,7 @@ from permits.leads import TARGETS, targets_for
 
 from .contractor_pages import contractor_url
 from .models import Permit
+from .narrative import leaderboard_summary
 from .public import _split, area_url, areas
 
 PERIODS = {30: "30 days", 90: "90 days", 365: "12 months"}
@@ -128,6 +129,14 @@ def area(request, state, area):
     title_kind = f"{TARGETS[kind][0]} " if kind else ""
     context = {
         **data,
+        "summary": leaderboard_summary(
+            _split(jurisdiction)[0],
+            PERIODS[period],
+            data["rows"],
+            data["contractors"],
+            data["permits"],
+            kind,
+        ),
         "rows": data["rows"][:SHOWN],
         "jurisdiction": jurisdiction,
         "area_name": name,

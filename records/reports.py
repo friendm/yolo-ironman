@@ -27,6 +27,7 @@ from permits.leads import TARGETS, targets_for, work_and_detail
 
 from .contractor_pages import contractor_url
 from .models import Permit
+from .narrative import report_summary
 from .public import _split, area_url, areas, street_only
 
 CACHE_SECONDS = 6 * 3600
@@ -89,7 +90,7 @@ def stats(jurisdiction: str, year: int, month: int) -> dict:
         "prev_total": len(prev),
         "total_change": change(len(permits), len(prev)),
         "kinds": [
-            {"label": TARGETS[k][0], "n": n, "change": change(n, prev_kinds[k])}
+            {"key": k, "label": TARGETS[k][0], "n": n, "change": change(n, prev_kinds[k])}
             for k, n in sorted(kinds.items(), key=lambda kv: -kv[1])
         ],
         "top": [{**r, "url": contractor_url(r["c"])} for r in top],
@@ -151,6 +152,17 @@ def month(request, state, area, ym):
     py, pm = _prev(year, mon)
     context = {
         **data,
+        "summary": report_summary(
+            name,
+            date(year, mon, 1).strftime("%B %Y"),
+            data["total"],
+            data["total_change"],
+            date(py, pm, 1).strftime("%B"),
+            data["kinds"],
+            data["top"],
+            data["biggest"],
+            data["value"],
+        ),
         "jurisdiction": jurisdiction,
         "area_name": name,
         "state_name": STATE_NAMES.get(st, st),

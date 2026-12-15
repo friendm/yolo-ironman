@@ -65,12 +65,18 @@ def _clean(name: str) -> str:
     return _SPACES.sub(" ", name).strip()
 
 
+_PLACE = re.compile(r"^([A-Za-z .'-]+,\s*)?[A-Z]{2}(,\s*(United States|USA|US))?$|^(United States|USA)$", re.I)
+
+
 def display_name(name: str | None) -> str | None:
-    """The name as given, with spacing and stray punctuation tidied; None for owner-builders and blanks."""
+    """The name as given, with spacing and stray punctuation tidied; None for owner-builders, blanks and
+    values that are only a place ("GA, United States")."""
     if not name:
         return None
     text = _clean(str(name)).strip(" ,.;-")
-    return None if text.upper() in NOT_A_CONTRACTOR else text or None
+    if text.upper() in NOT_A_CONTRACTOR or _PLACE.match(text):
+        return None
+    return text or None
 
 
 def match_key(name: str | None) -> str | None:

@@ -8,6 +8,8 @@
 <h1>Most permits pulled in {{ area_name }}</h1>
 <p class="lead left">{% if kind_label %}{{ kind_label }}: {% endif %}{{ permits }} permit{{ permits|pluralize }} by {{ contractors }} contractor{{ contractors|pluralize }}, {{ start|date:"M j" }} – {{ end|date:"M j, Y" }}.</p>
 
+<p class="summary">{{ summary }}</p>
+
 <div class="filters">
   <ul class="tags">{% for p, label, url in periods %}<li><a href="{{ url }}"{% if p == period %} class="current"{% endif %}>{{ label }}</a></li>{% endfor %}</ul>
   <ul class="tags">{% for k, label, url in kinds %}<li><a href="{{ url }}"{% if k == kind or not k and not kind %} class="current"{% endif %}>{{ label }}</a></li>{% endfor %}</ul>
