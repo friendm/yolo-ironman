@@ -40,7 +40,14 @@ def reward_for(user) -> str | None:
     if kind is None:
         start = max(timezone.now(), referrer.pro_until or timezone.now())
         referrer.pro_until = start + timedelta(days=settings.REFERRAL_PRO_DAYS)
-        referrer.save(update_fields=["pro_until"])
+        fields = ["pro_until"]
+        if not referrer.pro_metro:  # Pro earned this way is one-metro Pro: the metro of their areas
+            from permits.metros import guess
+
+            pref = getattr(referrer, "digest", None)
+            referrer.pro_metro = guess(pref.jurisdictions if pref else ()) or ""
+            fields.append("pro_metro")
+        referrer.save(update_fields=fields)
         kind = "pro_time"
     user.referral_rewarded_at = timezone.now()
     user.save(update_fields=["referral_rewarded_at"])

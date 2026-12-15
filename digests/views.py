@@ -48,14 +48,15 @@ def unsubscribe(request, token):
 @login_required
 def export_csv(request):
     """Pro: the last 30 days of permits in the subscriber's areas and lead types, as CSV."""
-    if not plan_for(request.user).paid:
+    plan = plan_for(request.user)
+    if not plan.paid:
         messages.info(request, "CSV export is part of Pro.")
         return redirect("billing:subscribe")
     pref, _ = DigestPreference.objects.get_or_create(user=request.user)
     if not pref.jurisdictions:
         messages.error(request, "Pick your areas first; the export covers them.")
         return redirect("digests:preferences")
-    qs = recent(EXPORT_DAYS).filter(jurisdiction__in=pref.jurisdictions)
+    qs = recent(EXPORT_DAYS).filter(jurisdiction__in=plan.area_filter(pref.jurisdictions))
     buffer = _Echo()
     writer = csv.writer(buffer)
     lines = (writer.writerow(r) for r in chain([COLUMNS], rows(qs, pref.targets or ())))

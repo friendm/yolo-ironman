@@ -1,0 +1,9 @@
+{% if plan.metro %}
+  <p>Covers the <strong>{{ metro_name }}</strong> metro.{% if PRICE_DISPLAY_ALL and subscription.is_active %} Need more? Switch to every metro ({{ PRICE_DISPLAY_ALL }}) under Manage billing.{% endif %}</p>
+  <form method="post" action="{% url 'billing:change_metro' %}" class="inline-form field">{% csrf_token %}
+    <label for="{{ metro_form.metro.id_for_label }}">Move to</label> {{ metro_form.metro }}
+    <button type="submit" class="button secondary small">Change metro</button>
+  </form>
+{% else %}
+  <p>Covers every metro.</p>
+{% endif %}

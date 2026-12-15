@@ -38,16 +38,35 @@ def get_or_create_customer(user) -> Subscription:
     return Subscription.objects.create(user=user, stripe_customer_id=customer["id"])
 
 
-def create_checkout_session(user) -> str:
-    """Start a Stripe Checkout session for the subscription and return its URL."""
+def price_for(tier: str) -> str:
+    if tier == Subscription.ALL_METROS:
+        if not settings.STRIPE_PRICE_ID_ALL:
+            raise StripeNotConfigured("Set STRIPE_PRICE_ID_ALL")
+        return settings.STRIPE_PRICE_ID_ALL
+    return settings.STRIPE_PRICE_ID
+
+
+def tier_of(stripe_sub) -> str:
+    items = (stripe_sub.get("items") or {}).get("data") or []
+    prices = {(item.get("price") or {}).get("id") for item in items}
+    if settings.STRIPE_PRICE_ID_ALL and settings.STRIPE_PRICE_ID_ALL in prices:
+        return Subscription.ALL_METROS
+    return Subscription.ONE_METRO
+
+
+def create_checkout_session(user, tier: str = Subscription.ONE_METRO, metro: str = "") -> str:
+    """Start a Stripe Checkout session for the subscription and return its URL. The metro is kept on
+    the user (it's ours, not billing's) and in the subscription's metadata for reference."""
     sub = get_or_create_customer(user)
+    price = price_for(tier)
     session = _plain(
         stripe.checkout.Session.create(
             api_key=_key(),
             mode="subscription",
             customer=sub.stripe_customer_id,
             client_reference_id=str(user.pk),
-            line_items=[{"price": settings.STRIPE_PRICE_ID, "quantity": 1}],
+            line_items=[{"price": price, "quantity": 1}],
+            subscription_data={"metadata": {"tier": tier, "metro": metro}},
             success_url=settings.SITE_URL + reverse("billing:success") + "?session_id={CHECKOUT_SESSION_ID}",
             cancel_url=settings.SITE_URL + reverse("billing:subscribe"),
             allow_promotion_codes=True,
@@ -87,6 +106,7 @@ def apply_subscription(stripe_sub) -> Subscription | None:
     sub.status = stripe_sub["status"]
     sub.current_period_end = _period_end(stripe_sub)
     sub.cancel_at_period_end = bool(stripe_sub.get("cancel_at_period_end"))
+    sub.tier = tier_of(stripe_sub)  # switching price in the billing portal changes the plan
     sub.save()
     if sub.is_active and sub.started_at is None:
         sub.started_at = timezone.now()

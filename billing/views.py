@@ -8,7 +8,10 @@ from django.shortcuts import redirect, render
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
+from permits import metros
+
 from . import stripe_sync
+from .forms import MetroForm, PlanForm
 from .models import Subscription
 
 log = logging.getLogger(__name__)
@@ -22,20 +25,95 @@ SUBSCRIPTION_EVENTS = {
 }
 
 
+def _default_metro(user) -> str:
+    if user.pro_metro in metros.METROS:
+        return user.pro_metro
+    pref = getattr(user, "digest", None)
+    return metros.guess(pref.jurisdictions if pref else ()) or ""
+
+
 @login_required
 def subscribe(request):
     if request.user.has_active_subscription:
         return redirect("account")
-    if request.method == "POST":
+    initial = {"metro": request.GET.get("metro") or _default_metro(request.user)}
+    if request.GET.get("plan") == Subscription.ALL_METROS:
+        initial["tier"] = Subscription.ALL_METROS
+    form = PlanForm(request.POST or None, initial=initial)
+    if request.method == "POST" and form.is_valid():
+        tier, metro = form.cleaned_data["tier"], form.cleaned_data["metro"]
+        if tier == Subscription.ALL_METROS:
+            metro = ""
+        user = request.user
+        if user.pro_metro != metro:
+            user.pro_metro = metro
+            user.save(update_fields=["pro_metro"])
         try:
-            return redirect(stripe_sync.create_checkout_session(request.user))
+            return redirect(stripe_sync.create_checkout_session(user, tier, metro))
         except stripe_sync.StripeNotConfigured:
             log.error("Checkout attempted but Stripe is not configured")
             messages.error(request, "Payments aren't set up yet. Please try again later.")
         except stripe.StripeError:
             log.exception("Stripe checkout failed")
             messages.error(request, "We couldn't reach the payment provider. Please try again.")
-    return render(request, "billing/subscribe.html")
+    return render(request, "billing/subscribe.html", {"form": form, "metro_areas": metro_areas()})
+
+
+def metro_areas() -> list[tuple[str, list[str]]]:
+    """Each metro and the areas in it, for the checkout page."""
+    from permits.sources import state_of
+
+    def label(j: str) -> str:
+        state = state_of(j)
+        return j[: -len(state) - 2] if state and j.endswith(", " + state) else j
+
+    listed = []
+    for key, name in metros.choices():
+        areas = [label(j) for j in metros.jurisdictions_in(key)]
+        covers = metros.METROS[key].covers
+        listed.append((name, areas if areas or not covers else [covers]))
+    return listed
+
+
+@login_required
+@require_POST
+def change_metro(request):
+    """A one-metro subscriber moves their plan to another metro, at most once every METRO_CHANGE_DAYS.
+    Areas outside the new metro come off their digest."""
+    from datetime import timedelta
+
+    from django.conf import settings
+    from django.utils import timezone
+
+    from digests.models import DigestPreference
+    from digests.plans import plan_for
+
+    user = request.user
+    form = MetroForm(request.POST)
+    plan = plan_for(user)
+    if not form.is_valid() or not plan.paid:
+        return redirect("account")
+    if plan.metro is None:
+        messages.info(request, "Your plan already covers every metro.")
+        return redirect("account")
+    metro = form.cleaned_data["metro"]
+    if metro == user.pro_metro:
+        return redirect("account")
+    wait = timedelta(days=settings.METRO_CHANGE_DAYS)
+    if user.pro_metro and user.pro_metro_changed_at and timezone.now() - user.pro_metro_changed_at < wait:
+        next_change = timezone.localtime(user.pro_metro_changed_at + wait)
+        messages.error(request, f"You can change your metro again on {next_change:%B %-d}.")
+        return redirect("account")
+    user.pro_metro, user.pro_metro_changed_at = metro, timezone.now()
+    user.save(update_fields=["pro_metro", "pro_metro_changed_at"])
+    pref = DigestPreference.objects.filter(user=user).first()
+    if pref and pref.jurisdictions:
+        kept = [j for j in pref.jurisdictions if metros.metro_of(j) == metro]
+        if kept != pref.jurisdictions:
+            pref.jurisdictions = kept
+            pref.save(update_fields=["jurisdictions"])
+    messages.success(request, f"Your Pro plan now covers {metros.name(metro)}. Pick your areas there.")
+    return redirect("digests:preferences")
 
 
 @login_required
@@ -54,9 +132,8 @@ def success(request):
 
         from marketing.tracking import conversion
 
-        context["conversion"] = conversion(
-            "GOOGLE_ADS_PRO_LABEL", value=settings.PRO_CONVERSION_VALUE, transaction_id=session_id
-        )
+        value = settings.PRO_ALL_CONVERSION_VALUE if sub.tier == sub.ALL_METROS else settings.PRO_CONVERSION_VALUE
+        context["conversion"] = conversion("GOOGLE_ADS_PRO_LABEL", value=value, transaction_id=session_id)
     return render(request, "billing/success.html", context)
 
 

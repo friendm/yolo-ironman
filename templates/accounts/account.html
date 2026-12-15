@@ -10,17 +10,19 @@
       {% if subscription.current_period_end %}
         {% if subscription.cancel_at_period_end %}Ends{% else %}Renews{% endif %} {{ subscription.current_period_end|date:"M j, Y" }}.
       {% endif %}</p>
+      {% include "accounts/_plan_scope.html" %}
       <form method="post" action="{% url 'billing:portal' %}">{% csrf_token %}<button type="submit" class="button secondary">Manage billing</button></form>
     {% elif subscription and subscription.status == "past_due" %}
       <p><span class="badge warn">Payment due</span> Your last payment didn't go through, so digests are paused.</p>
       <form method="post" action="{% url 'billing:portal' %}">{% csrf_token %}<button type="submit" class="button">Update payment method</button></form>
     {% elif user.has_pro %}
       <p><span class="badge ok">Pro</span> Earned from referrals, until {{ user.pro_until|date:"M j, Y" }}.</p>
-      <a class="button" href="{% url 'billing:subscribe' %}">Subscribe to keep Pro — {{ PRICE_DISPLAY }}</a>
+      {% include "accounts/_plan_scope.html" %}
+      <a class="button" href="{% url 'billing:subscribe' %}">Subscribe to keep Pro — {{ PRICE_DISPLAY }} per metro</a>
     {% else %}
       <p><span class="badge">Free plan</span> A weekly digest for one area{% if not user.email_confirmed_at %}, once you confirm your email address{% endif %}.</p>
-      <p class="small">Pro adds daily emails, contractor phone numbers and licenses, every area and lead type, CSV export and no sponsors.</p>
-      <a class="button" href="{% url 'billing:subscribe' %}">Upgrade to Pro — {{ PRICE_DISPLAY }}</a>
+      <p class="small">Pro adds daily emails, contractor phone numbers and licenses, every area in your metro and every lead type, CSV export and no sponsors.</p>
+      <a class="button" href="{% url 'billing:subscribe' %}">Upgrade to Pro — {{ PRICE_DISPLAY }} per metro</a>
     {% endif %}
   </section>
   <section class="card">

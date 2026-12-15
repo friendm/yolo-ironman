@@ -330,3 +330,13 @@ textarea.copy { width: 100%; padding: 12px; border-radius: var(--radius-sm); bor
 .char-count.low { color: var(--warn); }
 .form-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 .table-wrap + .advertise-layout { margin-top: 24px; }
+
+/* Pro checkout: which areas each metro covers */
+.metro-list { margin-top: 16px; padding: 18px 24px; }
+.metro-list summary { cursor: pointer; font-weight: 600; }
+.metro-list dl { margin: 14px 0 0; }
+.metro-list dt { font-weight: 600; margin-top: 10px; }
+.metro-list dd { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
+.inline-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 14px; }
+.inline-form select { width: auto; max-width: 100%; }
+.button.small { padding: 6px 12px; font-size: 14px; }

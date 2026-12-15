@@ -46,6 +46,9 @@ class User(AbstractUser):
         null=True, blank=True, help_text="When this user's referrer was rewarded for them (once)."
     )
     pro_until = models.DateTimeField(null=True, blank=True, help_text="Pro features earned from referrals.")
+    # The metro a one-metro Pro plan covers (a permits.metros key); blank means every metro.
+    pro_metro = models.CharField(max_length=40, blank=True)
+    pro_metro_changed_at = models.DateTimeField(null=True, blank=True)
 
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS: list[str] = []

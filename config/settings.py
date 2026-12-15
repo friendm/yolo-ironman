@@ -179,9 +179,15 @@ SERVER_EMAIL = DEFAULT_FROM_EMAIL
 # Stripe
 STRIPE_SECRET_KEY = os.environ.get("STRIPE_SECRET_KEY", "")
 STRIPE_WEBHOOK_SECRET = os.environ.get("STRIPE_WEBHOOK_SECRET", "")
+# Pro is sold per metro. STRIPE_PRICE_ID is the one-metro price; STRIPE_PRICE_ID_ALL (optional) covers
+# every metro. Without it, only the one-metro plan is offered.
 STRIPE_PRICE_ID = os.environ.get("STRIPE_PRICE_ID", "")
-# Shown on the pricing page; the amount actually charged is whatever STRIPE_PRICE_ID is set to in Stripe.
+STRIPE_PRICE_ID_ALL = os.environ.get("STRIPE_PRICE_ID_ALL", "")
+# Shown on the pricing page; the amounts actually charged are whatever the Stripe prices are set to.
 PRICE_DISPLAY = os.environ.get("PRICE_DISPLAY", "$49/month")
+PRICE_DISPLAY_ALL = os.environ.get("PRICE_DISPLAY_ALL", "$149/month")
+# Days between changes of a one-metro plan's metro.
+METRO_CHANGE_DAYS = int(os.environ.get("METRO_CHANGE_DAYS", "30"))
 
 # Digests leave out records whose type contains any of these words (case-insensitive). Atlanta's
 # Building search also returns licenses, tree cases, complaints and the like.
@@ -241,6 +247,7 @@ GOOGLE_ADS_PRO_LABEL = os.environ.get("GOOGLE_ADS_PRO_LABEL", "").strip()
 GOOGLE_ADS_SPONSOR_LABEL = os.environ.get("GOOGLE_ADS_SPONSOR_LABEL", "").strip()
 # Value reported for a Pro conversion (first month), and the names used in the offline-conversion export.
 PRO_CONVERSION_VALUE = float(os.environ.get("PRO_CONVERSION_VALUE", "49"))
+PRO_ALL_CONVERSION_VALUE = float(os.environ.get("PRO_ALL_CONVERSION_VALUE", "149"))
 GOOGLE_ADS_PRO_CONVERSION_NAME = os.environ.get("GOOGLE_ADS_PRO_CONVERSION_NAME", "Pro subscription")
 # Postal address printed in every digest's footer (CAN-SPAM requires one in commercial email).
 MAILING_ADDRESS = os.environ.get("MAILING_ADDRESS", "").strip()

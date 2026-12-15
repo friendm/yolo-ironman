@@ -27,9 +27,13 @@ def signup(request):
 
 @login_required
 def account(request):
+    from billing.forms import MetroForm
+    from digests.plans import plan_for
     from marketing.referrals import share_url
+    from permits.metros import name
 
     user = request.user
+    plan = plan_for(user)
     return render(
         request,
         "accounts/account.html",
@@ -39,6 +43,9 @@ def account(request):
             "share_url": share_url(user),
             "referred": user.referrals.count(),
             "converted": user.referrals.exclude(referral_rewarded_at=None).count(),
+            "plan": plan,
+            "metro_name": name(plan.metro),
+            "metro_form": MetroForm(initial={"metro": plan.metro}) if plan.metro else None,
         },
     )
 

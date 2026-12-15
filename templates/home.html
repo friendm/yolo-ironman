@@ -14,7 +14,7 @@
       <a class="button secondary large" href="{% url 'public:index' %}">Browse permits</a>
     {% endif %}
   </div>
-  <p class="hero-note">No card. Free weekly digest for one area. Pro is {{ PRICE_DISPLAY }}.</p>
+  <p class="hero-note">No card. Free weekly digest for one area. Pro is {{ PRICE_DISPLAY }} per metro.</p>
 
   <div class="card preview" aria-label="A sample digest">
     <div class="preview-bar"><i></i><i></i><i></i><span>Your digest · New homes · Gwinnett County, GA</span></div>
@@ -139,11 +139,11 @@
     </div>
     <div class="card plan featured">
       <h3>Pro <span class="chip">Most popular</span></h3>
-      <p class="price">{{ PRICE_DISPLAY }}</p>
-      <p class="small">For teams that call on leads every day.</p>
+      <p class="price">{{ PRICE_DISPLAY }} <small>per metro</small></p>
+      <p class="small">For teams that call on leads every day.{% if PRICE_DISPLAY_ALL %} Every metro: {{ PRICE_DISPLAY_ALL }}.{% endif %}</p>
       <ul>
         <li>Daily digest, every morning</li>
-        <li>Every area and all 17 lead types</li>
+        <li>Every city and county in your metro, all 17 lead types</li>
         <li>Contractor phone numbers and licenses</li>
         <li>CSV export, no sponsors</li>
       </ul>

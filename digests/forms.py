@@ -30,7 +30,17 @@ class PreferenceForm(forms.ModelForm):
     def __init__(self, *args, plan=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.plan = plan
-        self.fields["jurisdictions"].choices = jurisdiction_choices()
+        choices = jurisdiction_choices()
+        if plan is not None and plan.metro:
+            # A one-metro plan picks areas in its metro; the account page changes the metro.
+            from permits.metros import name
+
+            choices = [(g, [a for a in areas if plan.covers(a[0])]) for g, areas in choices]
+            choices = [(g, areas) for g, areas in choices if areas]
+            self.fields[
+                "jurisdictions"
+            ].help_text = f"Your Pro plan covers the {name(plan.metro)} metro: pick any of its cities and counties."
+        self.fields["jurisdictions"].choices = choices
         if plan is not None and not plan.paid:
             # The free plan's schedule is fixed; its limits are shown up front and checked below.
             del self.fields["frequency"]
