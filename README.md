@@ -94,6 +94,15 @@ own labels ("CONTRACTOR:", "ESTIMATED COST:" ...), so it doesn't depend on colum
 layout has its own parser (`FORMATS`). Reports are read newest first, and the scan stops after two that
 end before the window.
 
+## Growth features
+
+| Feature | Where | Notes |
+| --- | --- | --- |
+| Referrals | Account page link (`?ref=CODE`), forward link in every digest | When a referred user first subscribes to Pro, the referrer gets a month: Stripe credit if they pay (`REFERRAL_CREDIT_CENTS`), else `REFERRAL_PRO_DAYS` of Pro. Once per referral. |
+| Contractor pages | `/contractors/`, `/contractors/<state>/`, `/contractors/<state>/<name>-<id>/` | 90-day activity, areas, lead types, recent permits (no phones or house numbers). Under 2 permits: noindex. Follow a contractor to get their permits anywhere (free plan: `FREE_MAX_FOLLOWS`). |
+| Monthly reports | `/reports/`, `/reports/<state>/<area>/<yyyy-mm>/` | Totals and change on the month before, lead types, top 10 contractors, biggest jobs; `card.png` is a 1200x630 share image. |
+| Outreach | Admin: Prospects; `import_prospects`, `export_outreach` | Each prospect gets a private sample page (`/sample/<token>/`, noindex) with their area's recent leads, full addresses, contractor names; views and the signup that follows are tracked. `export_outreach -o out.csv --mark-contacted` writes a personalized first email per prospect for an outreach tool. Send it from a separate domain. |
+
 ## Privacy
 
 Permit records are public, but many name a homeowner, owner or applicant with their address, phone or

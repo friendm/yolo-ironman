@@ -62,3 +62,6 @@ def save_to_user(request, user) -> None:
             fields.append("referred_by")
     if fields:
         user.save(update_fields=fields)
+    from .outreach import credit_signup
+
+    credit_signup(request, user)

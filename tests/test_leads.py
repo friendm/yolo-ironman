@@ -71,3 +71,11 @@ def test_work_and_detail_does_not_repeat_the_label():
     )
     assert work_and_detail("", "Electrical Only; Use: House") == ("Electrical Only", "Use: House")
     assert work_and_detail("Residential New", "3 bed home") == ("Residential New", "3 bed home")
+
+
+def test_short_kinds_read_naturally():
+    from permits.leads import short_kinds
+
+    assert short_kinds(["new_homes", "demolition"]) == "new home and demolition"
+    assert short_kinds(["pools"]) == "pool"
+    assert short_kinds([]) == "building"
