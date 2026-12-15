@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Most active contractors in {{ state_name }} · {{ SITE_NAME }}{% endblock %}
+{% block meta %}<meta name="description" content="The contractors pulling the most building permits in {{ state_name }} over the last 90 days.">{% endblock %}
+{% block content %}
+<p class="crumbs"><a href="{% url 'contractors:index' %}">Contractors</a></p>
+<h1>Most active contractors in {{ state_name }}</h1>
+<p class="lead left">Ranked by building permits in the last 90 days.</p>
+{% if top %}
+<div class="table-wrap"><table class="permits">
+  <thead><tr><th>#</th><th>Contractor</th><th class="num">Permits</th></tr></thead>
+  <tbody>{% for c, url in top %}<tr><td>{{ forloop.counter }}</td><td><a href="{{ url }}">{{ c.name }}</a></td><td class="num">{{ c.recent }}</td></tr>{% endfor %}</tbody>
+</table></div>
+{% else %}<p>No contractors with recent permits yet.</p>{% endif %}
+{% endblock %}

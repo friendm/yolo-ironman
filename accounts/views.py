@@ -27,12 +27,18 @@ def signup(request):
 
 @login_required
 def account(request):
+    from marketing.referrals import share_url
+
+    user = request.user
     return render(
         request,
         "accounts/account.html",
         {
-            "subscription": getattr(request.user, "subscription", None),
-            "preference": DigestPreference.objects.get_or_create(user=request.user)[0],
+            "subscription": getattr(user, "subscription", None),
+            "preference": DigestPreference.objects.get_or_create(user=user)[0],
+            "share_url": share_url(user),
+            "referred": user.referrals.count(),
+            "converted": user.referrals.exclude(referral_rewarded_at=None).count(),
         },
     )
 

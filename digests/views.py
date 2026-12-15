@@ -25,7 +25,10 @@ def preferences(request):
         form.save()
         messages.success(request, "Digest settings saved.")
         return redirect("account")
-    return render(request, "digests/preferences.html", {"form": form, "plan": plan})
+    from records.contractor_pages import contractor_url
+
+    follows = [(c, contractor_url(c)) for c in pref.contractors.order_by("name")]
+    return render(request, "digests/preferences.html", {"form": form, "plan": plan, "follows": follows})
 
 
 # The signed token is the authorization; mail clients send RFC 8058 one-click POSTs without a CSRF token.

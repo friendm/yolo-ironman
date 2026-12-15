@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Contractor leaderboards: most permits pulled · {{ SITE_NAME }}{% endblock %}
+{% block meta %}<meta name="description" content="Which contractors pulled the most building permits in each city and county over the last 90 days.">{% endblock %}
+{% block content %}
+<h1>Contractor leaderboards</h1>
+<p class="lead left">Who pulled the most building permits in each city and county over the last 90 days.</p>
+<div class="grid">{% for group, areas in groups %}
+  <section class="card"><h2>{{ group }}</h2>
+    <ul class="plain">{% for a in areas %}<li><a href="{{ a.url }}">{{ a.name }}</a> <span class="small">{{ a.contractors }} contractors · {{ a.n }} permits</span></li>{% endfor %}</ul>
+  </section>
+{% empty %}<p>No leaderboards yet.</p>{% endfor %}</div>
+{% endblock %}

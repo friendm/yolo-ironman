@@ -50,3 +50,32 @@ def test_targets(record_type, description, expected):
     from permits.leads import targets_for
 
     assert targets_for(record_type, description) == expected
+
+
+def test_work_label_reads_catch_all_types_from_the_description():
+    from permits.leads import work_label
+
+    assert work_label("Fire Repair, Sign, Above Ground Pool, Mech", "Mechanical Only; Use: Single Family") == (
+        "Mechanical Only"
+    )
+    assert work_label("Residential New", "anything") == "Residential New"
+    assert work_label(None) == ""
+
+
+def test_work_and_detail_does_not_repeat_the_label():
+    from permits.leads import work_and_detail
+
+    assert work_and_detail("Fire Repair, Sign, Above Ground Pool, Mech", "Plumbing and Gas; Use: House") == (
+        "Plumbing and Gas",
+        "Use: House",
+    )
+    assert work_and_detail("", "Electrical Only; Use: House") == ("Electrical Only", "Use: House")
+    assert work_and_detail("Residential New", "3 bed home") == ("Residential New", "3 bed home")
+
+
+def test_short_kinds_read_naturally():
+    from permits.leads import short_kinds
+
+    assert short_kinds(["new_homes", "demolition"]) == "new home and demolition"
+    assert short_kinds(["pools"]) == "pool"
+    assert short_kinds([]) == "building"

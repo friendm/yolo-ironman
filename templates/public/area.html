@@ -5,7 +5,7 @@
 {% block content %}
 <p class="small"><a href="{% url 'public:index' %}">All areas</a>{% if target %} · <a href="{{ area_page }}">{{ area_name }}</a>{% endif %}</p>
 <h1>{% if target_label %}{{ target_label }} permits in {{ area_name }}{% else %}Building permits in {{ area_name }}{% endif %}, {{ state_name }}</h1>
-<p class="lead left">{{ total }} in the last {{ window_days }} days{% if target_who %}: leads for {{ target_who|lower }}{% endif %}.</p>
+<p class="lead left"><a href="{{ leaderboard_url }}">Contractor leaderboard</a> · <a href="{{ reports_url }}">Monthly reports</a> · {{ total }} in the last {{ window_days }} days{% if target_who %}: leads for {{ target_who|lower }}{% endif %}.</p>
 
 <div class="cta card">
   <strong>Get {% if target_label %}{{ target_label|lower }} permits{% else %}new permits{% endif %} in {{ area_name }} by email, free.</strong>

@@ -28,7 +28,7 @@ if not SECRET_KEY:
 
 # Public base URL, used in emails and Stripe redirect URLs. No trailing slash.
 SITE_URL = os.environ.get("SITE_URL", "http://localhost:8000").rstrip("/")
-SITE_NAME = os.environ.get("SITE_NAME", "Permit Digest")
+SITE_NAME = os.environ.get("SITE_NAME", "New Pulls")
 
 ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1")
 if os.environ.get("RAILWAY_PUBLIC_DOMAIN"):
@@ -202,6 +202,7 @@ FREE_MAX_AREAS = int(os.environ.get("FREE_MAX_AREAS", "1"))
 FREE_MAX_TARGETS = int(os.environ.get("FREE_MAX_TARGETS", "2"))
 FREE_MAX_PERMITS = int(os.environ.get("FREE_MAX_PERMITS", "150"))
 FREE_SHOW_CONTRACTOR_CONTACT = env_bool("FREE_SHOW_CONTRACTOR_CONTACT", False)
+FREE_MAX_FOLLOWS = int(os.environ.get("FREE_MAX_FOLLOWS", "3"))
 
 # Self-serve sponsorships (the Advertise page): a weekly price per slot, how many sponsors may share one
 # area and lead type at once, and who reviews new orders.
@@ -243,6 +244,10 @@ PRO_CONVERSION_VALUE = float(os.environ.get("PRO_CONVERSION_VALUE", "49"))
 GOOGLE_ADS_PRO_CONVERSION_NAME = os.environ.get("GOOGLE_ADS_PRO_CONVERSION_NAME", "Pro subscription")
 # Postal address printed in every digest's footer (CAN-SPAM requires one in commercial email).
 MAILING_ADDRESS = os.environ.get("MAILING_ADDRESS", "").strip()
+# Referrals: when someone you referred first subscribes to Pro, you get a month of Pro: this much Stripe
+# credit if you pay already, otherwise REFERRAL_PRO_DAYS of Pro features.
+REFERRAL_CREDIT_CENTS = int(os.environ.get("REFERRAL_CREDIT_CENTS", "4900"))
+REFERRAL_PRO_DAYS = int(os.environ.get("REFERRAL_PRO_DAYS", "30"))
 # Where privacy questions and requests go (shown on the privacy policy).
 PRIVACY_CONTACT_EMAIL = os.environ.get("PRIVACY_CONTACT_EMAIL", "")
 

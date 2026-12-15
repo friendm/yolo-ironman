@@ -115,9 +115,53 @@ TARGETS: dict[str, tuple[str, str]] = {
 }
 
 
+# How each target reads in a sentence: "12 new home and demolition permits".
+SHORT = {
+    "job_site": "job-site",
+    "new_homes": "new home",
+    "new_commercial": "new commercial",
+    "commercial_buildouts": "commercial build-out",
+    "residential_remodels": "remodel",
+    "demolition": "demolition",
+    "roofing": "roofing",
+    "pools": "pool",
+    "hvac": "HVAC",
+    "electrical": "electrical",
+    "plumbing": "plumbing",
+    "fire_safety": "fire sprinkler and alarm",
+    "low_voltage": "low-voltage",
+    "solar": "solar",
+    "signs": "sign",
+    "site_work": "site work",
+    "temp_power": "temporary power",
+}
+
+
+def short_kinds(targets, limit: int = 2) -> str:
+    """'new home and demolition' for a list of target keys (or 'building' for none)."""
+    words = [SHORT[t] for t in targets if t in SHORT][:limit]
+    return " and ".join([", ".join(words[:-1]), words[-1]] if len(words) > 2 else words) or "building"
+
+
 # Catch-all permit types that name several kinds of work (Gwinnett: "Fire Repair, Sign, Above Ground Pool,
 # Mech"); the description says which one it is.
 _CATCH_ALL = re.compile(r"fire repair,? sign", re.I)
+
+
+def work_label(record_type: str | None, description: str | None = None) -> str:
+    """The permit type to show people: for catch-all types, the description's first clause instead."""
+    if (not record_type or _CATCH_ALL.search(record_type)) and description:
+        return description.split(";", 1)[0].strip() or (record_type or "")
+    return record_type or ""
+
+
+def work_and_detail(record_type: str | None, description: str | None) -> tuple[str, str]:
+    """(label, the rest of the description) without repeating the label taken from it."""
+    label = work_label(record_type, description)
+    detail = description or ""
+    if label and detail.startswith(label):
+        detail = detail[len(label) :].lstrip(" ;,")
+    return label, detail
 
 
 def targets_for(record_type: str | None, description: str | None = None, name: str | None = None) -> list[str]:

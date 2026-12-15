@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Contractors pulling permits · {{ SITE_NAME }}{% endblock %}
+{% block meta %}<meta name="description" content="Who's pulling building permits, state by state: the most active contractors in the last {{ window_days }} days.">{% endblock %}
+{% block content %}
+<h1>Contractors pulling permits</h1>
+<p class="lead left">See who's building, where, and how much. Follow a contractor to get every permit they pull.</p>
+<div class="grid">{% for s in states %}
+  <a class="card state-card" href="{{ s.url }}"><h2>{{ s.name }}</h2><p class="small">{{ s.n }} active contractor{{ s.n|pluralize }}</p></a>
+{% empty %}<p>No contractors with recent permits yet.</p>{% endfor %}</div>
+{% endblock %}

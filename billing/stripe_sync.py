@@ -91,6 +91,9 @@ def apply_subscription(stripe_sub) -> Subscription | None:
     if sub.is_active and sub.started_at is None:
         sub.started_at = timezone.now()
         sub.save(update_fields=["started_at"])
+        from marketing.referrals import reward_for
+
+        reward_for(sub.user)  # first time this subscription is active: thank whoever referred them
     if sub.is_active and sub.user.email_confirmed_at is None:
         # A paid subscription vouches for the address: if it lapses, the free digest keeps going.
         sub.user.email_confirmed_at = timezone.now()

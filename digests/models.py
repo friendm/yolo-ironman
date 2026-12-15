@@ -72,6 +72,12 @@ class DigestPreference(models.Model):
         blank=True,
         help_text="Kinds of leads to include (keys of permits.leads.TARGETS); none chosen means every permit.",
     )
+    contractors = models.ManyToManyField(
+        "records.Contractor",
+        blank=True,
+        related_name="followers",
+        help_text="Contractors followed: their new permits are included wherever they are.",
+    )
     is_enabled = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
     last_sent_at = models.DateTimeField(null=True, blank=True)

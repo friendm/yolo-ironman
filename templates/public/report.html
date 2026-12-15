@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}{{ area_name }} building permits, {{ month_name }} · {{ SITE_NAME }}{% endblock %}
+{% block meta %}<meta name="description" content="{{ total }} building permits in {{ area_name }}, {{ state_name }} in {{ month_name }}{% if total_change is not None %} ({% if total_change >= 0 %}+{% endif %}{{ total_change }}% on {{ prev_name }}){% endif %}: top contractors, biggest jobs and permits by kind of work.">
+<meta property="og:type" content="article">
+<meta property="og:title" content="{{ area_name }} building permits, {{ month_name }}">
+<meta property="og:description" content="{{ total }} permits. Top contractors, biggest jobs, and what's being built.">
+<meta property="og:url" content="{{ page_url }}">
+<meta property="og:image" content="{{ card_url }}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="{{ page_url }}">{% endblock %}
+{% block content %}
+<p class="crumbs"><a href="{% url 'reports:index' %}">Reports</a> · <a href="{{ reports_page }}">{{ area_name }}</a></p>
+<h1>{{ area_name }} building permits, {{ month_name }}</h1>
+<p class="lead left">{% if partial %}Month to date. {% endif %}{{ total }} permits{% if total_change is not None %}, {% if total_change >= 0 %}up {{ total_change }}%{% else %}down {{ total_change|cut:"-" }}%{% endif %} on <a href="{{ prev_url }}">{{ prev_name }}</a>{% endif %}{% if value %}, ${{ value|floatformat:"0g" }} in declared job value{% endif %}.</p>
+
+<div class="stats report-stats">
+  <div class="stat"><b>{{ total }}</b><span>permits</span></div>
+  <div class="stat"><b>{{ leads }}</b><span>sales leads</span></div>
+  <div class="stat"><b>{% if value %}${{ value|floatformat:"0g" }}{% else %}—{% endif %}</b><span>declared value</span></div>
+  <div class="stat"><b>{{ top|length }}</b><span>top contractors ranked</span></div>
+</div>
+
+{% if kinds %}
+<h2>By kind of work</h2>
+<div class="table-wrap"><table class="permits">
+  <thead><tr><th>Kind of work</th><th class="num">Permits</th>{% if prev_total %}<th class="num">vs {{ prev_name }}</th>{% endif %}</tr></thead>
+  <tbody>{% for k in kinds %}<tr><td>{{ k.label }}</td><td class="num">{{ k.n }}</td>{% if prev_total %}<td class="num">{% if k.change is None %}new{% elif k.change >= 0 %}<span class="up">+{{ k.change }}%</span>{% else %}<span class="down">{{ k.change }}%</span>{% endif %}</td>{% endif %}</tr>{% endfor %}</tbody>
+</table></div>
+{% endif %}
+
+{% if top %}
+<h2>Most active contractors</h2>
+<div class="table-wrap"><table class="permits">
+  <thead><tr><th>#</th><th>Contractor</th><th class="num">Permits</th><th class="num">Declared value</th></tr></thead>
+  <tbody>{% for r in top %}<tr><td>{{ forloop.counter }}</td><td><a href="{{ r.url }}">{{ r.c.name }}</a></td><td class="num">{{ r.n }}</td><td class="num">{% if r.value %}${{ r.value|floatformat:"0g" }}{% else %}—{% endif %}</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endif %}
+
+{% if biggest %}
+<h2>Biggest jobs</h2>
+<div class="table-wrap"><table class="permits">
+  <thead><tr><th>Work</th><th>Street</th><th>Contractor</th><th class="num">Value</th></tr></thead>
+  <tbody>{% for b in biggest %}<tr><td>{{ b.type|default:"—" }}</td><td>{{ b.street|default:"—" }}</td><td>{% if b.contractor_url %}<a href="{{ b.contractor_url }}">{{ b.contractor }}</a>{% else %}—{% endif %}</td><td class="num">${{ b.value|floatformat:"0g" }}</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endif %}
+
+<section class="card cta-band">
+  <h2>Get {{ area_name }}'s new permits every week, free.</h2>
+  <p>With the contractor and the job value. Pro adds daily emails and phone numbers.</p>
+  <a class="button large" href="{{ signup_url }}">Get leads free</a>
+</section>
+<p class="small">Share this report: <a href="{{ card_url }}">image for LinkedIn</a> · From public permit records; see <a href="{{ area_page }}">this month's permits</a>.</p>
+{% endblock %}
