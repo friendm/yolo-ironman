@@ -80,11 +80,16 @@ impact fees) and Accela "TMP" draft applications. Both are configurable: `DIGEST
 | `johnscreek_arcgis` | Johns Creek | "Building Permits Issued" layer on ArcGIS Online | Working, issue dates only, updated daily. Runs daily |
 | `gwinnett_pdf` | Gwinnett County (unincorporated) | Weekly "Building Permits Issued" PDFs | Working, about a week late, with contractor and cost. Runs daily, looking back 21 days |
 | `dekalb_pdf` | DeKalb County (unincorporated) | Monthly "Permits Issued" PDFs | Working, 4–6 weeks late, with contractor and value. Runs daily, looking back 75 days. Owner names dropped |
+| `dekalb_arcgis` | DeKalb County (unincorporated) | The county GIS server's live permit-application layer (Hansen) | Working, current (about 40 new applications a day). Contractor only when the county marks the contact as one; owner and project names dropped. Same numbers as `dekalb_pdf`, so they merge |
+| `fayette_pdf` | Fayette County (unincorporated) | "Permits Issued (Detailed)" PDFs: month to date, re-posted weekly | Working, up to a week late, with contractor, phone and value. Owners and owner-builders dropped |
+| `douglas_pdf` | Douglas County (unincorporated) | Monthly "Building Permits with Permit Square Footage" PDFs, read by word position | Working, posted on the 1st for the month before, with contractor, phone, value and parcel |
 
 **Checked and blocked** (details in the sheet's Notes): Sandy Springs and Smyrna (OpenGov, public search
 switched off), Brookhaven (Cityworks, login), Roswell (Tyler-hosted EnerGov, firewall rejects scrapers),
 Marietta and South Fulton (SagesGov, CAPTCHA), Dunwoody and Decatur (city sites refuse cloud networks),
-Mableton (Cloudpermit, login), Fulton County (no online records). Shovels (an aggregator API) needs an API key.
+Mableton (Cloudpermit, login), Fulton County (no online records), Cherokee County (site refuses automated
+requests), Forsyth County (publishes counts only, no permit list). Henry and Clayton have no public list
+(SagesGov and EnerGov portals). Shovels (an aggregator API) needs an API key.
 
 ### PDF reports
 

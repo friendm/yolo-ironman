@@ -156,6 +156,75 @@ DEKALB_PDF = PdfReportSource(
     newest_first=False,
 )
 
+# DeKalb's live permit applications (Hansen) on the county GIS server: every application in unincorporated
+# DeKalb, updated through the day, with work type, status, issue date and declared value. Its contact is the
+# contractor only when primaryContactType is "2"; owners' and applicants' names are dropped, and project
+# names (often the owner's surname) aren't requested. Numbers match the monthly PDFs, so the two merge.
+DEKALB_ARCGIS = ArcGISSource(
+    key="dekalb_arcgis",
+    jurisdiction="DeKalb County (unincorporated), GA",
+    layer_url="https://dcgis.dekalbcountyga.gov/mapping/rest/services/Building_Permit_Applications/MapServer/0",
+    fields=FieldMap(
+        record_id="applicationNumber",
+        record_type="WorkTypeDescription",
+        status="statusDescription",
+        opened_date="addedDateTime",
+        status_date="issuedDateTime",
+        address="locationLine1",
+        description="OccupancyTypeDescription",
+        job_value=("declaredValuation", "calculatedValuation"),
+        contractor="primaryContactName",
+        contractor_phone="primaryContactPhone",
+    ),
+    # addedDateTime is when the application was created (numbers run in its order); applicationDateTime
+    # and lastModifiedDateTime move when old records are touched, which would resurface years-old permits.
+    date_field="addedDateTime",
+    order_field="OBJECTID",
+    out_fields=(
+        "OBJECTID",
+        "applicationNumber",
+        "WorkTypeDescription",
+        "statusDescription",
+        "addedDateTime",
+        "issuedDateTime",
+        "locationLine1",
+        "OccupancyTypeDescription",
+        "declaredValuation",
+        "calculatedValuation",
+        "squareFootage",
+        "primaryContactType",
+        "primaryContactName",
+        "primaryContactPhone",
+    ),
+    contractor_when=("primaryContactType", ("2",)),
+    min_lookback_days=3,
+)
+
+# Fayette's "Permits Issued (Detailed)" PDFs for unincorporated Fayette: a month-to-date report re-posted
+# every week, then monthly ones. Permit number, address, issue date, contractor and phone, valuation, square
+# footage. Owners' names are dropped, and so is the contractor when it's the owner (owner-builders).
+FAYETTE_PDF = PdfReportSource(
+    key="fayette_pdf",
+    jurisdiction="Fayette County (unincorporated), GA",
+    index_url="https://fayettecountyga.gov/departments/building_safety/building_permits_issued.php",
+    link_pattern=r"Permits ?Issued[^\"]*\.pdf",
+    report_format="fayette",
+    min_lookback_days=21,
+)
+
+# Douglas's monthly "Building Permits with Permit Square Footage" PDFs: every permit issued in the month with
+# type, status, description, address, valuation, parcel, subdivision, contractor and phone. Posted on the
+# 1st for the month before, so the ingest looks back 45 days. (The page's other two reports are summaries.)
+DOUGLAS_PDF = PdfReportSource(
+    key="douglas_pdf",
+    jurisdiction="Douglas County (unincorporated), GA",
+    index_url="https://douglascountyga.gov/941/Monthly-Building-Reports",
+    link_pattern=r"/DocumentCenter/View/\d+",
+    link_text_pattern=r"Square Footage",
+    report_format="douglas",
+    min_lookback_days=45,
+)
+
 SOURCES: dict[str, ArcGISSource | AccelaSource | PdfReportSource | SocrataSource] = {
     s.key: s
     for s in (
@@ -167,6 +236,9 @@ SOURCES: dict[str, ArcGISSource | AccelaSource | PdfReportSource | SocrataSource
         JOHNSCREEK_ARCGIS,
         GWINNETT_PDF,
         DEKALB_PDF,
+        DEKALB_ARCGIS,
+        FAYETTE_PDF,
+        DOUGLAS_PDF,
     )
 }
 
