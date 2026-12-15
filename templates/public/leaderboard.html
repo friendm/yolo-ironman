@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Top {{ title_kind|lower }}contractors in {{ area_name }}, last {{ period_name }} · {{ SITE_NAME }}{% endblock %}
+{% block meta %}<meta name="description" content="Leaderboard: the {{ title_kind|lower }}contractors who pulled the most building permits in {{ area_name }}, {{ state_name }} over the last {{ period_name }}{% if rows %}, led by {{ rows.0.c.name }} with {{ rows.0.n }}{% endif %}.">
+<link rel="canonical" href="{{ canonical }}">
+{% if kind or period != 90 %}<meta name="robots" content="noindex, follow">{% endif %}{% endblock %}
+{% block content %}
+<p class="crumbs"><a href="{% url 'leaderboards:index' %}">Leaderboards</a> · <a href="{{ area_page }}">{{ area_name }} permits</a> · <a href="{{ reports_page }}">Monthly reports</a></p>
+<h1>Most permits pulled in {{ area_name }}</h1>
+<p class="lead left">{% if kind_label %}{{ kind_label }}: {% endif %}{{ permits }} permit{{ permits|pluralize }} by {{ contractors }} contractor{{ contractors|pluralize }}, {{ start|date:"M j" }} – {{ end|date:"M j, Y" }}.</p>
+
+<div class="filters">
+  <ul class="tags">{% for p, label, url in periods %}<li><a href="{{ url }}"{% if p == period %} class="current"{% endif %}>{{ label }}</a></li>{% endfor %}</ul>
+  <ul class="tags">{% for k, label, url in kinds %}<li><a href="{{ url }}"{% if k == kind or not k and not kind %} class="current"{% endif %}>{{ label }}</a></li>{% endfor %}</ul>
+</div>
+
+{% if rows %}
+<div class="table-wrap"><table class="permits leaderboard">
+  <thead><tr><th class="num">#</th><th>Contractor</th><th class="num">Permits</th><th class="num">Declared value</th>{% if not kind %}<th>Mostly</th>{% endif %}{% if has_previous %}<th class="num">vs previous {{ period_name }}</th>{% endif %}</tr></thead>
+  <tbody>{% for r in rows %}
+    <tr{% if r.rank <= 3 %} class="podium"{% endif %}>
+      <td class="num rank">{{ r.rank }}</td>
+      <td><a href="{{ r.url }}">{{ r.c.name }}</a></td>
+      <td class="num">{{ r.n }}</td>
+      <td class="num">{% if r.value %}${{ r.value|floatformat:"0g" }}{% else %}—{% endif %}</td>
+      {% if not kind %}<td class="small">{{ r.main|default:"—" }}</td>{% endif %}
+      {% if has_previous %}<td class="num">{% if r.new %}<span class="chip">new</span>{% elif r.move is None %}—{% elif r.move > 0 %}<span class="up">▲ {{ r.move }}</span>{% elif r.move < 0 %}<span class="down">▼ {{ r.move|cut:"-" }}</span>{% else %}<span class="muted">–</span>{% endif %}</td>{% endif %}
+    </tr>{% endfor %}</tbody>
+</table></div>
+{% if contractors > rows|length %}<p class="small">Top {{ rows|length }} of {{ contractors }}.</p>{% endif %}
+{% else %}
+<p>No permits with a named contractor in this period.</p>
+{% endif %}
+
+<section class="card cta-band">
+  <h2>See who's pulling permits in {{ area_name }} as it happens.</h2>
+  <p>New permits by email with the contractor on each one, free weekly. Follow any contractor on their page.</p>
+  <a class="button large" href="{{ signup_url }}">Get leads free</a>
+</section>
+<p class="small">Ranked by permits naming the contractor, from public records. Only sources that publish contractor names are ranked.</p>
+{% endblock %}

@@ -100,6 +100,7 @@ end before the window.
 | --- | --- | --- |
 | Referrals | Account page link (`?ref=CODE`), forward link in every digest | When a referred user first subscribes to Pro, the referrer gets a month: Stripe credit if they pay (`REFERRAL_CREDIT_CENTS`), else `REFERRAL_PRO_DAYS` of Pro. Once per referral. |
 | Contractor pages | `/contractors/`, `/contractors/<state>/`, `/contractors/<state>/<name>-<id>/` | 90-day activity, areas, lead types, recent permits (no phones or house numbers). Under 2 permits: noindex. Follow a contractor to get their permits anywhere (free plan: `FREE_MAX_FOLLOWS`). |
+| Leaderboards | `/leaderboards/`, `/leaderboards/<state>/<area>/?period=30\|90\|365&type=<lead type>` | Contractors ranked by permits pulled in an area (a county or a city, as the sources cover it), with declared value, main kind of work and movement against the previous period. Filtered views are noindex. |
 | Monthly reports | `/reports/`, `/reports/<state>/<area>/<yyyy-mm>/` | Totals and change on the month before, lead types, top 10 contractors, biggest jobs; `card.png` is a 1200x630 share image. |
 | Outreach | Admin: Prospects; `import_prospects`, `export_outreach` | Each prospect gets a private sample page (`/sample/<token>/`, noindex) with their area's recent leads, full addresses, contractor names; views and the signup that follows are tracked. `export_outreach -o out.csv --mark-contacted` writes a personalized first email per prospect for an outreach tool. Send it from a separate domain. |
 

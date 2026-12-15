@@ -131,6 +131,7 @@ def _page(request, state: str, area: str, target: str | None):
         ],
         "area_page": area_url(jurisdiction),
         "reports_url": reverse("reports:area", args=[state, area]),
+        "leaderboard_url": reverse("leaderboards:area", args=[state, area]),
         "signup_url": reverse("free_signup")
         + "?"
         + urlencode({"area": jurisdiction, **({"target": target} if target else {})}),
@@ -167,8 +168,10 @@ def sitemap(request):
         urls.append(settings.SITE_URL + area_url(jurisdiction))
         urls.extend(settings.SITE_URL + area_url(jurisdiction, k) for k in TARGETS)
     from .contractor_pages import sitemap_urls
+    from .leaderboard import sitemap_urls as leaderboard_urls
     from .reports import sitemap_urls as report_urls
 
+    urls.extend(leaderboard_urls())
     urls.extend(sitemap_urls())
     urls.extend(report_urls())
     body = "".join(f"<url><loc>{u}</loc><changefreq>daily</changefreq></url>" for u in urls)

@@ -21,7 +21,7 @@
 </div>
 
 <div class="grid">
-  {% if areas %}<section class="card"><h2>Where</h2><ul class="plain">{% for a, n, url in areas %}<li><a href="{{ url }}">{{ a }}</a> <span class="small">{{ n }}</span></li>{% endfor %}</ul></section>{% endif %}
+  {% if areas %}<section class="card"><h2>Where</h2><ul class="plain">{% for a, n, url, board in areas %}<li><a href="{{ url }}">{{ a }}</a> <span class="small">{{ n }} · <a href="{{ board }}">leaderboard</a></span></li>{% endfor %}</ul></section>{% endif %}
   {% if kinds %}<section class="card"><h2>Kind of work</h2><ul class="plain">{% for k, n in kinds %}<li>{{ k }} <span class="small">{{ n }}</span></li>{% endfor %}</ul></section>{% endif %}
 </div>
 

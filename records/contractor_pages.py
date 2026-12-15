@@ -36,6 +36,12 @@ SHOWN = 25
 CACHE_SECONDS = 3600
 
 
+def leaderboard_url(jurisdiction: str) -> str:
+    from .leaderboard import leaderboard_url as url
+
+    return url(jurisdiction)
+
+
 def contractor_url(c: Contractor) -> str:
     return reverse(
         "contractors:detail", args=[(c.state or "us").lower(), f"{slugify(c.name)[:60] or 'contractor'}-{c.pk}"]
@@ -104,7 +110,7 @@ def detail(request, state, slug):
         "count": len(permits),
         "total_value": total,
         "kinds": [(TARGETS[k][0], n) for k, n in kinds.most_common()],
-        "areas": [(a, n, area_url(a)) for a, n in areas.most_common(8)],
+        "areas": [(a, n, area_url(a), leaderboard_url(a)) for a, n in areas.most_common(8)],
         "rows": rows,
         "window_days": WINDOW_DAYS,
         "indexable": len(permits) >= MIN_INDEXED,
