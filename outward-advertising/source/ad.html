@@ -1,0 +1,112 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face { font-family: "Inter"; src: url("../../static/fonts/inter-latin.woff2") format("woff2"); font-weight: 100 900; }
+* { box-sizing: border-box; margin: 0; }
+html, body { width: 100%; height: 100%; }
+body { font-family: Inter, sans-serif; color: #ededf4; background: #09090f; overflow: hidden; -webkit-font-smoothing: antialiased; }
+.frame { position: relative; width: 100%; height: 100%; padding: var(--pad); display: flex; gap: var(--gap);
+  background: radial-gradient(ellipse 80% 60% at 15% 0%, rgba(124, 92, 255, 0.30), transparent 60%),
+              radial-gradient(ellipse 60% 50% at 100% 100%, rgba(109, 93, 252, 0.18), transparent 60%), #09090f; }
+.frame::before { content: ""; position: absolute; inset: 0; opacity: .35;
+  background-image: radial-gradient(rgba(255,255,255,.08) 1px, transparent 1px); background-size: 26px 26px; }
+.text, .cards { position: relative; }
+.landscape .frame { flex-direction: row; align-items: center; }
+.landscape .text { flex: 1.05; }
+.landscape .cards { flex: 1; }
+.square .frame, .portrait .frame { flex-direction: column; justify-content: flex-start; }
+.brand { display: flex; align-items: center; gap: .45em; font-weight: 700; font-size: var(--brand); letter-spacing: -.01em; }
+.mark { width: 1.35em; height: 1.35em; border-radius: .32em; background: linear-gradient(135deg, #a78bfa, #6d5dfc);
+  box-shadow: 0 0 24px rgba(124,92,255,.55); display: grid; place-items: center; }
+.mark i { display: block; width: .62em; height: .1em; background: #fff; border-radius: 1em; box-shadow: 0 .2em 0 #fff, 0 -.2em 0 #fff; opacity: .95; }
+h1 { font-size: var(--h1); line-height: 1.04; letter-spacing: -.035em; font-weight: 800; margin-top: var(--gap-sm); }
+h1 em { font-style: normal; background: linear-gradient(90deg, #c4b5fd, #8b7bff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.sub { font-size: var(--sub); line-height: 1.35; color: #b4b4c8; margin-top: var(--gap-sm); max-width: 30em; }
+.cta { display: inline-flex; align-items: center; gap: .5em; margin-top: var(--gap-sm); font-weight: 700; font-size: var(--sub);
+  padding: .6em 1.05em; border-radius: .6em; color: #fff; background: linear-gradient(180deg, #8b75ff, #6d5dfc);
+  box-shadow: 0 10px 30px -8px rgba(124,92,255,.7); }
+.cta small { font-weight: 500; opacity: .85; }
+.card { background: rgba(19,19,29,.92); border: 1px solid rgba(255,255,255,.1); border-radius: var(--r); padding: var(--cpad);
+  box-shadow: 0 30px 60px -25px rgba(0,0,0,.8), 0 1px 0 rgba(255,255,255,.05) inset; }
+.card + .card { margin-top: var(--gap-sm); }
+.bar { font-size: var(--meta); color: #8b8ba3; display: flex; gap: .35em; align-items: center; margin-bottom: .7em; }
+.bar i { width: .55em; height: .55em; border-radius: 50%; background: rgba(255,255,255,.15); }
+.bar span { margin-left: .4em; }
+.row { display: flex; justify-content: space-between; gap: 1em; }
+.chips { display: flex; gap: .35em; flex-wrap: wrap; margin-bottom: .35em; }
+.chip { font-size: var(--chip); font-weight: 600; color: #c4b5fd; background: rgba(167,139,250,.13); border: 1px solid rgba(167,139,250,.28);
+  padding: .18em .6em; border-radius: 1em; }
+.title { font-weight: 650; font-size: var(--title); }
+.meta { font-size: var(--meta); color: #9a9ab0; margin-top: .25em; }
+.value { font-weight: 750; font-size: var(--title); text-align: right; white-space: nowrap; }
+.value .meta { font-weight: 500; }
+.badge { position: absolute; right: var(--pad); top: var(--pad); font-weight: 700; font-size: var(--meta); color: #4ade80;
+  border: 1px solid rgba(74,222,128,.35); background: rgba(74,222,128,.1); padding: .35em .8em; border-radius: 1em; }
+.areas { display: flex; flex-wrap: wrap; gap: .4em; margin-top: var(--gap-sm); }
+.areas span { font-size: var(--meta); color: #d6d6e4; border: 1px solid rgba(255,255,255,.14); border-radius: 1em; padding: .3em .8em; background: rgba(255,255,255,.04); }
+/* logo-only assets */
+.logo .frame { align-items: center; justify-content: center; padding: 0; }
+.logo .brand { font-size: var(--logo); }
+</style></head>
+<body>
+<div class="frame" id="frame"></div>
+<script>
+const P = new URLSearchParams(location.search);
+const W = +P.get("w"), H = +P.get("h"), concept = P.get("c");
+const shape = P.get("shape") || (W / H > 1.4 ? "landscape" : W / H > 0.95 ? "square" : "portrait");
+document.body.className = shape;
+const u = Math.min(W, H);  // sizes scale with the short side
+const S = shape === "landscape"
+  ? { pad: W*.05, gap: W*.045, h1: u*.105, sub: u*.04, brand: u*.042, title: u*.031, meta: u*.024, chip: u*.021, cpad: u*.032, r: u*.026, gsm: u*.03 }
+  : { pad: W*.065, gap: W*.05, h1: W*.083, sub: W*.034, brand: W*.036, title: W*.029, meta: W*.023, chip: W*.02, cpad: W*.034, r: W*.024, gsm: W*.028 };
+const root = document.documentElement.style;
+for (const [k, v] of Object.entries({ "--pad": S.pad, "--gap": S.gap, "--h1": S.h1, "--sub": S.sub, "--brand": S.brand,
+  "--title": S.title, "--meta": S.meta, "--chip": S.chip, "--cpad": S.cpad, "--r": S.r, "--gap-sm": S.gsm, "--logo": u * .3 }))
+  root.setProperty(k, v + "px");
+
+const permits = {
+  home: ["New homes", "Single family, detached · 4 bed", "Maple Ridge Ct, Snellville · Summit Ridge Homes", "$612,400", "Issued today"],
+  buildout: ["Commercial build-outs", "Interior finish · office, 3,340 sq ft", "Peachtree St NE, Atlanta · Northline Builders", "$148,500", "Issued today"],
+  demo: ["Demolition", "Residential demolition, whole structure", "Willow Bend Dr, Alpharetta · Clearpath Demolition", "$20,000", "Issued yesterday"],
+  reroof: ["Roofing", "Reroof, tear-off · 32 squares", "Cedar Hollow Ln, Lawrenceville · Hartwell Roofing", "$18,900", "Issued today"],
+  addition: ["Additions & remodels", "Kitchen and primary bath remodel", "Briarcliff Rd NE, Atlanta · Oak & Iron Renovation", "$86,000", "Issued today"],
+  hvac: ["HVAC", "Change-out, 2 systems · 4 ton", "Old Norcross Rd, Duluth · BlueLine Air", "$14,200", "Issued today"],
+  pool: ["Pools", "In-ground pool with spa", "Fieldstone Way, Johns Creek · Crystal Cove Pools", "$74,500", "Issued yesterday"],
+};
+const C = {
+  general: { h: "Your next customer just <em>pulled a permit.</em>", s: "New building permits in your area, sorted by the work you sell. Free in your inbox every Monday.", rows: ["home", "buildout", "demo"] },
+  dumpster: { h: "Know which jobs need a <em>dumpster</em> before anyone calls.", s: "New demolition, remodel and new-home permits near your yard, with the contractor's name. Free weekly.", rows: ["demo", "addition", "home"], bar: "Job-site services · Gwinnett County" },
+  roofing: { h: "Every new <em>reroof permit</em> in your county.", s: "See who's roofing what, and for how much, the week the permit is issued. Free every Monday.", rows: ["reroof", "home", "addition"], bar: "Roofing · Gwinnett County" },
+  suppliers: { h: "See who's building, and <em>how big the job is.</em>", s: "Contractor, job value and street for every new permit. Built for suppliers, subs and service companies. Free.", rows: ["buildout", "home", "pool"], bar: "Commercial build-outs · City of Atlanta" },
+  atlanta: { h: "Every new <em>Atlanta-area</em> building permit.", s: "One free email every Monday, sorted by the kind of work you do.", rows: ["home", "hvac", "reroof"], areas: ["Atlanta", "Gwinnett", "DeKalb", "Alpharetta", "Johns Creek"] },
+};
+const c = C[concept];
+const frame = document.getElementById("frame");
+const brand = `<div class="brand"><div class="mark"><i></i></div>New Pulls</div>`;
+if (shape === "logo" || concept === "logo") {
+  document.body.className = "logo";
+  frame.innerHTML = brand;
+} else {
+  const maxRows = shape === "landscape" ? 3 : shape === "square" ? 2 : 3;
+  const rows = c.rows.slice(0, maxRows).map((k, i) => {
+    const [chip, title, meta, value, when] = permits[k];
+    return `<div class="card">${i === 0 ? `<div class="bar"><i></i><i></i><i></i><span>${c.bar || "Your digest · Atlanta metro"}</span></div>` : ""}
+      <div class="row"><div><div class="chips"><span class="chip">${chip}</span></div><div class="title">${title}</div><div class="meta">${meta}</div></div>
+      <div class="value">${value}<div class="meta">${when}</div></div></div></div>`;
+  }).join("");
+  const areas = c.areas ? `<div class="areas">${c.areas.map(a => `<span>${a}</span>`).join("")}</div>` : "";
+  frame.innerHTML = `<div class="text">${brand}<h1>${c.h}</h1><p class="sub">${c.s}</p>${areas}<div class="cta">Get leads free <small>· no card</small></div></div>
+    <div class="cards">${rows}</div>${shape === "landscape" ? "" : '<div class="badge">FREE</div>'}`;
+  // Fit: drop permit cards from the bottom, then shrink everything, until nothing spills off the canvas.
+  const fits = () => document.documentElement.scrollHeight <= H + 1 && [...frame.children].every(el => el.getBoundingClientRect().bottom <= H - S.pad * 0.6);
+  const cards = frame.querySelector(".cards");
+  while (!fits() && cards.children.length > 1) cards.lastElementChild.remove();
+  let scale = 1;
+  while (!fits() && scale > 0.6) {
+    scale -= 0.04;
+    for (const k of ["--h1", "--sub", "--title", "--meta", "--chip", "--cpad", "--gap-sm", "--brand"])
+      root.setProperty(k, parseFloat(root.getPropertyValue(k)) * (1 - 0.04 / (scale + 0.04)) + "px");
+  }
+}
+</script>
+</body></html>
