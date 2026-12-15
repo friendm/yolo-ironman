@@ -1,4 +1,4 @@
-{% autoescape off %}{{ count }} new permit{{ count|pluralize }}{% if shown < count %} (showing the first {{ shown }}){% endif %}{% if not plan.paid %}
+{% autoescape off %}{{ count }} new permit{{ count|pluralize }}{% if shown < count %} (showing the first {{ shown }}){% endif %}{% if PRO_ENABLED and not plan.paid %}
 Free weekly digest. Upgrade to Pro ({{ PRICE_DISPLAY }} per metro) for daily emails, contractor phone numbers, every area in your metro and every lead type, CSV export and no sponsors: {{ upgrade_url }}{% endif %}
 {% if sponsor %}
 -- Sponsored by {{ sponsor.company }} --

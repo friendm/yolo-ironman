@@ -42,7 +42,7 @@
         <a href="{% url 'reports:index' %}">Reports</a>
         <a href="{% url 'leaderboards:index' %}">Leaderboards</a>
         <a href="{% url 'free_signup' %}">Free digest</a>
-        <a href="{% url 'signup' %}">Pro</a>
+        {% if PRO_ENABLED %}<a href="{% url 'signup' %}">Pro</a>{% endif %}
         <a href="{% url 'sponsors:advertise' %}">Advertise</a>
         <a href="{% url 'marketing:privacy' %}">Privacy</a>
         <a href="{% url 'marketing:opt_out' %}">Do Not Sell or Share My Info</a>

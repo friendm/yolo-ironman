@@ -14,7 +14,7 @@
       <a class="button secondary large" href="{% url 'public:index' %}">Browse permits</a>
     {% endif %}
   </div>
-  <p class="hero-note">No card. Free weekly digest for one area. Pro is {{ PRICE_DISPLAY }} per metro.</p>
+  <p class="hero-note">No card. Free weekly digest for your area.{% if PRO_ENABLED %} Pro is {{ PRICE_DISPLAY }} per metro.{% endif %}</p>
 
   <div class="card preview" aria-label="A sample digest">
     <div class="preview-bar"><i></i><i></i><i></i><span>Your digest · New homes · Gwinnett County, GA</span></div>
@@ -51,7 +51,7 @@
     <div class="stat"><b>{{ COVERAGE.jurisdictions }}+</b><span>cities and counties</span></div>
     <div class="stat"><b>{{ COVERAGE.states }}{% if COVERAGE.dc %} + DC{% endif %}</b><span>states</span></div>
     <div class="stat"><b>17</b><span>lead types</span></div>
-    <div class="stat"><b>Daily</b><span>every morning with Pro</span></div>
+    {% if PRO_ENABLED %}<div class="stat"><b>Daily</b><span>every morning with Pro</span></div>{% else %}<div class="stat"><b>$0</b><span>free, no card</span></div>{% endif %}
   </div>
 </section>
 
@@ -87,7 +87,7 @@
     <div class="card feature">
       <div class="icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9"/><path d="M16 3.1a4 4 0 0 1 0 7.8"/></svg></div>
       <h2>The contractor, attached</h2>
-      <p>Who's doing the work, their license and, with Pro, their phone number, so you can call the same day.</p>
+      <p>Who's doing the work{% if PRO_ENABLED %}, their license and, with Pro, their phone number, so you can call the same day{% else %} and how big the job is, so you know who to call on{% endif %}.</p>
     </div>
     <div class="card feature">
       <div class="icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-5.4-7-11a7 7 0 0 1 14 0c0 5.6-7 11-7 11Z"/><circle cx="12" cy="10" r="2.5"/></svg></div>
@@ -96,8 +96,9 @@
     </div>
     <div class="card feature">
       <div class="icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="M4 9h16M9 20V9"/></svg></div>
-      <h2>Export to your CRM</h2>
-      <p>Pro subscribers get CSV exports by area and lead type, ready for your sales team.</p>
+      {% if PRO_ENABLED %}<h2>Export to your CRM</h2>
+      <p>Pro subscribers get CSV exports by area and lead type, ready for your sales team.</p>{% else %}<h2>Free, sponsor-supported</h2>
+      <p>No card and no trial. Each digest carries one short message from a local business, and that pays for it.</p>{% endif %}
     </div>
     <div class="card feature">
       <div class="icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v12H5.2L4 17.2V4Z"/><path d="M8 9h8M8 12h5"/></svg></div>
@@ -122,21 +123,22 @@
 <section class="section" id="pricing">
   <div class="section-head">
     <span class="kicker">Pricing</span>
-    <h2>Start free. Upgrade when it pays.</h2>
+    <h2>{% if PRO_ENABLED %}Start free. Upgrade when it pays.{% else %}Free. Every week.{% endif %}</h2>
   </div>
-  <div class="pricing">
+  <div class="pricing{% if not PRO_ENABLED %} single{% endif %}">
     <div class="card plan">
       <h3>Free</h3>
       <p class="price">$0 <small>forever</small></p>
-      <p class="small">For trying it out in your area.</p>
+      <p class="small">{% if PRO_ENABLED %}For trying it out in your area.{% else %}New permits in your area, every Monday.{% endif %}</p>
       <ul>
         <li>Weekly digest, every Monday</li>
         <li>{{ FREE.areas }} area, up to {{ FREE.targets }} lead types</li>
         <li>Addresses, job values, contractor names</li>
         <li>Includes a sponsor message</li>
       </ul>
-      <a class="button secondary" href="{% url 'free_signup' %}">Get leads free</a>
+      <a class="button{% if PRO_ENABLED %} secondary{% endif %}" href="{% url 'free_signup' %}">Get leads free</a>
     </div>
+{% if PRO_ENABLED %}
     <div class="card plan featured">
       <h3>Pro <span class="chip">Most popular</span></h3>
       <p class="price">{{ PRICE_DISPLAY }} <small>per metro</small></p>
@@ -149,6 +151,7 @@
       </ul>
       <a class="button" href="{% url 'signup' %}">Start Pro</a>
     </div>
+{% endif %}
   </div>
 </section>
 

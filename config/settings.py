@@ -179,6 +179,9 @@ SERVER_EMAIL = DEFAULT_FROM_EMAIL
 # Stripe
 STRIPE_SECRET_KEY = os.environ.get("STRIPE_SECRET_KEY", "")
 STRIPE_WEBHOOK_SECRET = os.environ.get("STRIPE_WEBHOOK_SECRET", "")
+# Pro (paid plans). Off: the site is free and sponsor-supported only. Pro pages, prices and upgrade
+# prompts are hidden and new checkouts are closed; anyone already on Pro keeps it.
+PRO_ENABLED = env_bool("PRO_ENABLED", False)
 # Pro is sold per metro. STRIPE_PRICE_ID is the one-metro price; STRIPE_PRICE_ID_ALL (optional) covers
 # every metro. Without it, only the one-metro plan is offered.
 STRIPE_PRICE_ID = os.environ.get("STRIPE_PRICE_ID", "")

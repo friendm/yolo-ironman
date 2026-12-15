@@ -112,6 +112,7 @@ def build_email(
         "sponsor_url": placement.click_url(sponsor) if sponsor else None,
         "upgrade_url": settings.SITE_URL + reverse("billing:subscribe"),
         "PRICE_DISPLAY": settings.PRICE_DISPLAY,
+        "PRO_ENABLED": settings.PRO_ENABLED,
         "SITE_NAME": settings.SITE_NAME,
         "count": len(permits),
         "shown": len(shown),

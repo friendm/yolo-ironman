@@ -3,6 +3,7 @@ import logging
 import stripe
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.views import redirect_to_login
 from django.http import HttpResponse, HttpResponseBadRequest
 from django.shortcuts import redirect, render
 from django.views.decorators.csrf import csrf_exempt
@@ -32,8 +33,13 @@ def _default_metro(user) -> str:
     return metros.guess(pref.jurisdictions if pref else ()) or ""
 
 
-@login_required
 def subscribe(request):
+    from django.conf import settings
+
+    if not settings.PRO_ENABLED:  # free-only: checkout is closed; existing subscribers manage billing as before
+        return redirect("account" if request.user.is_authenticated else "free_signup")
+    if not request.user.is_authenticated:
+        return redirect_to_login(request.get_full_path())
     if request.user.has_active_subscription:
         return redirect("account")
     initial = {"metro": request.GET.get("metro") or _default_metro(request.user)}

@@ -340,3 +340,4 @@ textarea.copy { width: 100%; padding: 12px; border-radius: var(--radius-sm); bor
 .inline-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 14px; }
 .inline-form select { width: auto; max-width: 100%; }
 .button.small { padding: 6px 12px; font-size: 14px; }
+.pricing.single { grid-template-columns: minmax(280px, 420px); justify-content: center; }

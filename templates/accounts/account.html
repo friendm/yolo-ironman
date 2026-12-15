@@ -18,11 +18,11 @@
     {% elif user.has_pro %}
       <p><span class="badge ok">Pro</span> Earned from referrals, until {{ user.pro_until|date:"M j, Y" }}.</p>
       {% include "accounts/_plan_scope.html" %}
-      <a class="button" href="{% url 'billing:subscribe' %}">Subscribe to keep Pro — {{ PRICE_DISPLAY }} per metro</a>
+      {% if PRO_ENABLED %}<a class="button" href="{% url 'billing:subscribe' %}">Subscribe to keep Pro — {{ PRICE_DISPLAY }} per metro</a>{% endif %}
     {% else %}
-      <p><span class="badge">Free plan</span> A weekly digest for one area{% if not user.email_confirmed_at %}, once you confirm your email address{% endif %}.</p>
-      <p class="small">Pro adds daily emails, contractor phone numbers and licenses, every area in your metro and every lead type, CSV export and no sponsors.</p>
-      <a class="button" href="{% url 'billing:subscribe' %}">Upgrade to Pro — {{ PRICE_DISPLAY }} per metro</a>
+      <p><span class="badge">Free{% if PRO_ENABLED %} plan{% endif %}</span> A weekly digest for one area{% if not user.email_confirmed_at %}, once you confirm your email address{% endif %}.</p>
+      {% if PRO_ENABLED %}<p class="small">Pro adds daily emails, contractor phone numbers and licenses, every area in your metro and every lead type, CSV export and no sponsors.</p>
+      <a class="button" href="{% url 'billing:subscribe' %}">Upgrade to Pro — {{ PRICE_DISPLAY }} per metro</a>{% endif %}
     {% endif %}
   </section>
   <section class="card">
@@ -40,9 +40,9 @@
   </section>
   <section class="card">
     <h2>Refer and earn</h2>
-    <p class="small">Share your link. When someone you referred subscribes to Pro, you get a month of Pro free.</p>
+    <p class="small">Share your link.{% if PRO_ENABLED %} When someone you referred subscribes to Pro, you get a month of Pro free.{% else %} Know a contractor or supplier who'd want these leads? Send them this.{% endif %}</p>
     <p><input class="copy" type="text" readonly value="{{ share_url }}" aria-label="Your referral link"></p>
-    <p class="small">{{ referred }} signed up{% if converted %} · {{ converted }} went Pro{% endif %}</p>
+    <p class="small">{{ referred }} signed up{% if PRO_ENABLED and converted %} · {{ converted }} went Pro{% endif %}</p>
   </section>
   <section class="card">
     <h2>Sign-in</h2>
