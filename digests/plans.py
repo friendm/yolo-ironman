@@ -34,9 +34,9 @@ def free_plan() -> Plan:
 
 
 def plan_for(user) -> Plan:
-    return PAID if user.has_active_subscription else free_plan()
+    return PAID if user.has_pro else free_plan()
 
 
 def can_receive(user) -> bool:
     """Paying subscribers always; free users once they've confirmed their address."""
-    return user.is_active and (user.has_active_subscription or user.email_confirmed_at is not None)
+    return user.is_active and (user.has_pro or user.email_confirmed_at is not None)

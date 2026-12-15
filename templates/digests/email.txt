@@ -18,6 +18,8 @@ Free weekly digest. Upgrade to Pro ({{ PRICE_DISPLAY }}) for daily emails, contr
   Value: ${{ p.job_value|floatformat:"0g" }}{% endif %}{% if p.url %}
   {{ p.url }}{% endif %}
 {% endfor %}{% endfor %}
+Know someone who'd want these leads? Send them your link (a free month of Pro for you if they subscribe): {{ forward_url }}
+
 --
 Change areas, leads, keywords or frequency: {{ account_url }}
 Unsubscribe: {{ unsubscribe_url }}{% if MAILING_ADDRESS %}

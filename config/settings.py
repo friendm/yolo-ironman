@@ -243,6 +243,10 @@ PRO_CONVERSION_VALUE = float(os.environ.get("PRO_CONVERSION_VALUE", "49"))
 GOOGLE_ADS_PRO_CONVERSION_NAME = os.environ.get("GOOGLE_ADS_PRO_CONVERSION_NAME", "Pro subscription")
 # Postal address printed in every digest's footer (CAN-SPAM requires one in commercial email).
 MAILING_ADDRESS = os.environ.get("MAILING_ADDRESS", "").strip()
+# Referrals: when someone you referred first subscribes to Pro, you get a month of Pro: this much Stripe
+# credit if you pay already, otherwise REFERRAL_PRO_DAYS of Pro features.
+REFERRAL_CREDIT_CENTS = int(os.environ.get("REFERRAL_CREDIT_CENTS", "4900"))
+REFERRAL_PRO_DAYS = int(os.environ.get("REFERRAL_PRO_DAYS", "30"))
 # Where privacy questions and requests go (shown on the privacy policy).
 PRIVACY_CONTACT_EMAIL = os.environ.get("PRIVACY_CONTACT_EMAIL", "")
 

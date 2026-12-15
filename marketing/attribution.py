@@ -7,6 +7,7 @@ from django.utils import timezone
 CLICK_IDS = ("gclid", "gbraid", "wbraid")  # Google Ads click IDs (web, iOS app-to-web, web-to-app)
 UTM = ("utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content")
 SESSION_KEY = "attribution"
+REFERRER_KEY = "referrer_code"
 MAX_LEN = 200
 
 
@@ -32,6 +33,9 @@ class AttributionMiddleware:
 
     def __call__(self, request):
         if request.method == "GET" and request.GET:
+            ref = request.GET.get("ref", "").strip()[:16]
+            if ref and not request.session.get(REFERRER_KEY):
+                request.session[REFERRER_KEY] = ref
             data = from_request(request)
             if data:
                 current = request.session.get(SESSION_KEY) or {}
@@ -42,8 +46,19 @@ class AttributionMiddleware:
 
 
 def save_to_user(request, user) -> None:
-    """Copy the session's attribution onto a new account (once; later sign-ins don't overwrite it)."""
-    data = request.session.get(SESSION_KEY) if hasattr(request, "session") else None
+    """Copy the session's attribution and referrer onto a new account (once; later visits don't overwrite)."""
+    if not hasattr(request, "session"):
+        return
+    fields = []
+    data = request.session.get(SESSION_KEY)
     if data and not user.attribution:
         user.attribution = dict(data)
-        user.save(update_fields=["attribution"])
+        fields.append("attribution")
+    code = request.session.get(REFERRER_KEY)
+    if code and user.referred_by_id is None:
+        referrer = type(user).objects.filter(referral_code=code).exclude(pk=user.pk).first()
+        if referrer is not None:
+            user.referred_by = referrer
+            fields.append("referred_by")
+    if fields:
+        user.save(update_fields=fields)

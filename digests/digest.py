@@ -92,6 +92,7 @@ def build_email(
     shown = permits[: min(MAX_PERMITS, plan.max_permits or MAX_PERMITS)]
     context = {
         "plan": plan,
+        "forward_url": f"{settings.SITE_URL}{reverse('free_signup')}?ref={pref.user.get_referral_code()}",
         "MAILING_ADDRESS": settings.MAILING_ADDRESS,
         "sponsor": sponsor,
         "sponsor_url": placement.click_url(sponsor) if sponsor else None,

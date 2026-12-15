@@ -288,3 +288,6 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
 .prose p, .prose li { color: var(--muted); }
 .prose strong { color: var(--text); }
 .prose ul { padding-left: 20px; }
+
+input.copy { width: 100%; padding: 10px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-strong);
+  background: rgba(0, 0, 0, 0.35); color: var(--text); font: inherit; font-size: 14px; }
