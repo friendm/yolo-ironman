@@ -114,6 +114,13 @@ TEMPLATES = [
 WSGI_APPLICATION = "config.wsgi.application"
 
 # Postgres in production (Railway sets DATABASE_URL); SQLite for local development and tests.
+# Without DEBUG, a missing DATABASE_URL is an error: falling back to a SQLite file inside the container would
+# "migrate" a throwaway file that's lost on every deploy, while the real database stays empty.
+if not DEBUG and not os.environ.get("DATABASE_URL", "").strip():
+    raise ImproperlyConfigured(
+        "Set DATABASE_URL (on Railway: a reference to the Postgres service's DATABASE_URL), "
+        "or DJANGO_DEBUG=1 for local development."
+    )
 DATABASES = {
     "default": dj_database_url.config(
         default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}",
