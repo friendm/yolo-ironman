@@ -1,4 +1,6 @@
-{% autoescape off %}{{ count }} new permit{{ count|pluralize }}{% if shown < count %} (showing the first {{ shown }}){% endif %}{% if PRO_ENABLED and not plan.paid %}
+{% autoescape off %}{% if welcome %}Welcome to {{ SITE_NAME }}. Here are the {{ count }} permit{{ count|pluralize }} from the past week that match your areas and lead types, so you don't have to wait. Your regular digest arrives {{ next_digest }}. Change areas or lead types: {{ preferences_url }}
+
+{% endif %}{{ count }} {% if welcome %}permit{{ count|pluralize }} from the past week{% else %}new permit{{ count|pluralize }}{% endif %}{% if shown < count %} (showing the first {{ shown }}){% endif %}{% if PRO_ENABLED and not plan.paid %}
 Free weekly digest. Upgrade to Pro ({{ PRICE_DISPLAY }} per metro) for daily emails, contractor phone numbers, every area in your metro and every lead type, CSV export and no sponsors: {{ upgrade_url }}{% endif %}
 {% if sponsor %}
 -- Sponsored by {{ sponsor.company }} --

@@ -117,3 +117,11 @@ def test_allauths_own_pages_defer_to_ours(client, settings):
     assert client.get("/accounts/password/reset/").status_code == 404
     settings.SOCIALACCOUNT_PROVIDERS = {}
     assert client.post("/accounts/google/login/").status_code == 404
+
+
+def test_new_google_user_gets_the_welcome_email_with_last_weeks_permits(mailoutbox):
+    factories.permit("ROOF-1", jurisdiction="City of Atlanta, GA", record_type="Residential Re-Roof")
+    prefill = {PREFILL_KEY: {"area": "City of Atlanta, GA", "targets": ["roofing"]}}
+    sign_in(*google("roofer@example.com"), session=prefill)
+    assert len(mailoutbox) == 1 and mailoutbox[0].subject.startswith("Welcome:")
+    assert "ROOF-1" in mailoutbox[0].body

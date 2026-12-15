@@ -2,7 +2,9 @@
 <html lang="en"><head><meta charset="utf-8"><title>{{ SITE_NAME }}</title></head>
 <body style="margin:0;padding:16px;background:#f6f7f9;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#1d2430;">
 <div style="max-width:720px;margin:0 auto;background:#ffffff;border:1px solid #e3e6ea;border-radius:8px;padding:20px;">
-  <h1 style="font-size:20px;margin:0 0 4px;">{{ count }} new permit{{ count|pluralize }}</h1>
+  {% if welcome %}<h1 style="font-size:20px;margin:0 0 4px;">Welcome to {{ SITE_NAME }}</h1>
+  <p style="margin:0 0 12px;">Here are the {{ count }} permit{{ count|pluralize }} from the past week that match your areas and lead types, so you don't have to wait. Your regular digest arrives {{ next_digest }}. <a href="{{ preferences_url }}" style="color:#1f5fbf;">Change areas or lead types</a>.</p>
+  {% else %}<h1 style="font-size:20px;margin:0 0 4px;">{{ count }} new permit{{ count|pluralize }}</h1>{% endif %}
   {% if shown < count %}<p style="margin:0 0 12px;color:#5b6573;">Showing the first {{ shown }}.</p>{% endif %}
   {% if PRO_ENABLED and not plan.paid %}<p style="margin:8px 0 12px;padding:10px 12px;background:#f3f7fd;border:1px solid #d6e3f5;border-radius:6px;font-size:14px;">You're on the free weekly digest. <a href="{{ upgrade_url }}" style="color:#1f5fbf;font-weight:600;">Upgrade to Pro ({{ PRICE_DISPLAY }} per metro)</a> for daily emails, contractor phone numbers and licenses, every area in your metro and every lead type, CSV export and no sponsors.</p>{% endif %}
   {% if sponsor %}{% include "sponsors/_email_block.html" %}{% endif %}
