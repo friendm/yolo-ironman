@@ -3,7 +3,8 @@
 {% block content %}
 <div class="card narrow">
   <h1>Create your account</h1>
-  <p>Next you'll pay {{ PRICE_DISPLAY }} securely through Stripe.</p>
+  <p>Next you'll choose your metro and pay {{ PRICE_DISPLAY }} securely through Stripe.</p>
+  {% url 'billing:subscribe' as subscribe_url %}{% include "accounts/_social.html" with next=subscribe_url or_label="or with your email" %}
   <form method="post">{% csrf_token %}
     {% include "_form.html" %}
     <button type="submit" class="button">Continue to payment</button>

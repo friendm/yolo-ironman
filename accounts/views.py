@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import login, update_session_auth_hash
 from django.contrib.auth.decorators import login_required
@@ -13,6 +14,8 @@ from .forms import SignupForm
 
 @limit_posts("signup")
 def signup(request):
+    if not settings.PRO_ENABLED:  # free-only: the paid sign-up is closed
+        return redirect("free_signup")
     if request.user.is_authenticated:
         return redirect("account")
     form = SignupForm(request.POST or None)
@@ -27,9 +30,13 @@ def signup(request):
 
 @login_required
 def account(request):
+    from billing.forms import MetroForm
+    from digests.plans import plan_for
     from marketing.referrals import share_url
+    from permits.metros import name
 
     user = request.user
+    plan = plan_for(user)
     return render(
         request,
         "accounts/account.html",
@@ -39,6 +46,9 @@ def account(request):
             "share_url": share_url(user),
             "referred": user.referrals.count(),
             "converted": user.referrals.exclude(referral_rewarded_at=None).count(),
+            "plan": plan,
+            "metro_name": name(plan.metro),
+            "metro_form": MetroForm(initial={"metro": plan.metro}) if plan.metro else None,
         },
     )
 

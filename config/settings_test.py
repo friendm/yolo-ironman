@@ -11,11 +11,16 @@ os.environ.setdefault("STRIPE_WEBHOOK_SECRET", "whsec_test_dummy")
 os.environ.setdefault("STRIPE_PRICE_ID", "price_test_dummy")
 os.environ.setdefault("DJANGO_SECURE_SSL_REDIRECT", "0")
 os.environ.setdefault("ADMIN_URL", "secret-admin")
+os.environ.setdefault("PRO_ENABLED", "1")  # the Pro flows are tested; tests of free-only mode turn it off
 os.environ.pop("EMAIL_HOST", None)
 
 from .settings import *  # noqa: E402,F403
 
 EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
 PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
-STORAGES = {**STORAGES, "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"}}  # noqa: F405
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.InMemoryStorage"},
+    "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+}
+SPONSOR_IMAGES_ENABLED = True
 CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}

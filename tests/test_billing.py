@@ -15,6 +15,8 @@ from . import factories
 
 pytestmark = pytest.mark.django_db
 
+ONE_METRO = {"tier": "metro", "metro": "atlanta"}
+
 
 def stripe_obj(data):
     return stripe.StripeObject.construct_from(data, "sk_test_dummy")
@@ -63,12 +65,13 @@ def test_subscribe_creates_customer_and_redirects_to_checkout(client, user_witho
             "stripe.checkout.Session.create", return_value=stripe_obj({"url": "https://checkout.stripe.test/x"})
         ) as sess,
     ):
-        resp = client.post(reverse("billing:subscribe"))
+        resp = client.post(reverse("billing:subscribe"), ONE_METRO)
     assert resp.status_code == 302 and resp.url == "https://checkout.stripe.test/x"
     assert cust.call_args.kwargs["email"] == user_without_sub.email
     kwargs = sess.call_args.kwargs
     assert kwargs["customer"] == "cus_new" and kwargs["mode"] == "subscription"
     assert kwargs["line_items"] == [{"price": "price_test_dummy", "quantity": 1}]
+    assert kwargs["subscription_data"] == {"metadata": {"tier": "metro", "metro": "atlanta"}}
     assert kwargs["success_url"].startswith("https://permits.example.com/billing/success/?session_id=")
     assert Subscription.objects.get(user=user_without_sub).status == "incomplete"
 
@@ -80,7 +83,7 @@ def test_subscribe_reuses_existing_customer(client, user_without_sub):
         mock.patch("stripe.Customer.create") as cust,
         mock.patch("stripe.checkout.Session.create", return_value=stripe_obj({"url": "https://c.test"})) as sess,
     ):
-        client.post(reverse("billing:subscribe"))
+        client.post(reverse("billing:subscribe"), ONE_METRO)
     cust.assert_not_called()
     assert sess.call_args.kwargs["customer"] == "cus_old"
 
@@ -91,7 +94,7 @@ def test_subscribe_when_stripe_is_down_shows_a_message(client, user_without_sub)
         mock.patch("stripe.Customer.create", return_value=stripe_obj({"id": "cus_new"})),
         mock.patch("stripe.checkout.Session.create", side_effect=stripe.APIConnectionError("down")),
     ):
-        resp = client.post(reverse("billing:subscribe"))
+        resp = client.post(reverse("billing:subscribe"), ONE_METRO)
     assert resp.status_code == 200 and "couldn&#x27;t reach" in resp.content.decode()
 
 

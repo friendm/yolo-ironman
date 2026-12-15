@@ -49,12 +49,14 @@ class Command(BaseCommand):
                 if clicked and now - clicked > MAX_CLICK_AGE:
                     continue
                 converted = sub.started_at
+                all_metros = sub.tier == sub.ALL_METROS
+                value = settings.PRO_ALL_CONVERSION_VALUE if all_metros else settings.PRO_CONVERSION_VALUE
                 writer.writerow(
                     [
                         gclid,
                         settings.GOOGLE_ADS_PRO_CONVERSION_NAME,
                         timezone.localtime(converted).strftime("%Y-%m-%d %H:%M:%S%z"),
-                        f"{settings.PRO_CONVERSION_VALUE:.2f}",
+                        f"{value:.2f}",
                         "USD",
                     ]
                 )

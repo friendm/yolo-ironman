@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Container, Iterator
 from datetime import date
 
 from . import accela, arcgis, ckan, csvfile, odata, pdfreports, socrata, xlsxreports
@@ -216,7 +216,9 @@ def kind(source: Source) -> str:
     return {**kinds, CkanSource: "ckan", CsvSource: "csv", XlsxReportSource: "xlsx", ODataSource: "odata"}[type(source)]
 
 
-def fetch(source: Source, since: date | None, until: date | None, limit: int | None = None) -> Iterator[Permit]:
+def fetch(
+    source: Source, since: date | None, until: date | None, limit: int | None = None, known: Container[str] = ()
+) -> Iterator[Permit]:
     """Run whichever scraper the source needs. ArcGIS and Socrata sources accept no dates (everything)."""
     if isinstance(source, ArcGISSource):
         return arcgis.fetch(source, since, until, limit=limit)
@@ -227,7 +229,7 @@ def fetch(source: Source, since: date | None, until: date | None, limit: int | N
     if since is None or until is None:
         raise ValueError(f"{source.key} needs a date range")
     if isinstance(source, AccelaSource):
-        return accela.fetch(source, since, until, limit=limit)
+        return accela.fetch(source, since, until, limit=limit, known=known)
     if isinstance(source, CkanSource):
         return ckan.fetch(source, since, until, limit=limit)
     if isinstance(source, CsvSource):

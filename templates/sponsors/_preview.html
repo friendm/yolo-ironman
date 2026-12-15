@@ -5,9 +5,12 @@ policy blocks inline styles). The admin has an exact rendering and a test-email 
   <div class="ad-email">
     <div class="ad-email-title">12 new permits</div>
     <div class="ad-block">
+      <img class="ad-image" data-preview-image alt="" hidden>
+      <div class="ad-text">
       <div class="ad-label">Sponsored · <span data-preview="company" data-placeholder="Your company">{{ p.company|default:"Your company" }}</span></div>
       <div class="ad-headline" data-preview="headline" data-placeholder="Your headline">{{ p.headline|default:"Your headline" }}</div>
       <div class="ad-body"><span data-preview="body" data-placeholder="One or two sentences about what you offer.">{{ p.body|default:"One or two sentences about what you offer." }}</span> <span class="ad-link" data-preview="link_text" data-placeholder="Learn more">{{ p.link_text|default:"Learn more" }}</span></div>
+      </div>
     </div>
     <div class="ad-permit"><span class="ad-chip">New homes</span><b>RESBLD2026-02341 · Single Family - Detached</b><span>Issued Nov 24 · $480,185</span><span>Smokehouse Path, Lawrenceville · Contractor: Summit Ridge Homes</span></div>
     <div class="ad-permit"><span class="ad-chip">Demolition and redevelopment</span><b>BB-202610201 · Residential Demolition</b><span>Issued Nov 22 · $20,000</span><span>Willow Bend Dr, Alpharetta</span></div>

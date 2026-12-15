@@ -3,20 +3,28 @@
 {% block content %}
 <div class="section-head">
   <span class="kicker">Pro</span>
-  <h1>Every lead, every morning</h1>
+  <h1>Every lead in your metro, every morning</h1>
 </div>
 <div class="card plan featured narrow">
   <h3>Pro</h3>
-  <p class="price">{{ PRICE_DISPLAY }}</p>
-  <p class="small">Cancel any time from your account.</p>
+  <p class="price">{{ PRICE_DISPLAY }} <small>per metro</small></p>
+  <p class="small">Cancel any time from your account.{% if PRICE_DISPLAY_ALL %} Every metro: {{ PRICE_DISPLAY_ALL }}.{% endif %}</p>
   <ul>
     <li>Daily digest, every morning</li>
-    <li>{{ COVERAGE.jurisdictions }}+ cities and counties across {{ COVERAGE.states }} states{% if COVERAGE.dc %} and DC{% endif %}</li>
-    <li>Every area and all 17 lead types</li>
+    <li>Every city and county in your metro, all 17 lead types</li>
     <li>Contractor phone numbers and licenses</li>
     <li>CSV export, no sponsors</li>
   </ul>
-  <form method="post">{% csrf_token %}<button type="submit" class="button large">Continue to secure payment</button></form>
-  <p class="small">You'll enter your card on Stripe's page; we never see your card number.</p>
+  <form method="post">{% csrf_token %}
+    {% include "_form.html" %}
+    <button type="submit" class="button large">Continue to secure payment</button>
+  </form>
+  <p class="small">You'll enter your card on Stripe's page; we never see your card number. You can move your plan to another metro once a month.</p>
 </div>
+<details class="card narrow metro-list">
+  <summary>What's in each metro</summary>
+  <dl>{% for name, areas in metro_areas %}
+    <dt>{{ name }}</dt><dd>{{ areas|join:", " }}</dd>
+  {% endfor %}</dl>
+</details>
 {% endblock %}

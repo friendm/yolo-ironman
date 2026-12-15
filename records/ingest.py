@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Iterable
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 
 from django.db import transaction
@@ -114,11 +114,24 @@ def merge(permits: Iterable[ScrapedPermit], batch_size: int = 200) -> tuple[int,
     return fetched, created
 
 
+def _known_details(source) -> set[str]:
+    """Record ids whose detail pages were already read (they have a contractor): not fetched again."""
+    if not getattr(source, "detail_pages", False):
+        return set()
+    recent = timezone.localdate() - timedelta(days=120)
+    return set(
+        Permit.objects.filter(source=source.key, contractor__isnull=False, first_seen_at__date__gte=recent).values_list(
+            "record_id", flat=True
+        )
+    )
+
+
 def run(source_key: str, since: date, until: date) -> IngestRun:
     source = SOURCES[source_key]
     record = IngestRun.objects.create(source=source_key, since=since, until=until)
     try:
-        scraped = fetch(source, since, until)
+        known = _known_details(source)
+        scraped = fetch(source, since, until, known=known) if known else fetch(source, since, until)
         record.fetched, record.created = merge(scraped)
     except Exception as exc:  # recorded on the run, then re-raised for the caller
         record.error = f"{type(exc).__name__}: {exc}"

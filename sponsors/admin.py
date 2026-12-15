@@ -1,7 +1,9 @@
+from django import forms
 from django.contrib import admin
 from django.urls import reverse
 from django.utils.html import format_html
 
+from . import images
 from .models import Sponsor, SponsorDay
 from .placement import report_url
 
@@ -13,14 +15,35 @@ class SponsorDayInline(admin.TabularInline):
     can_delete = False
 
 
+class SponsorAdminForm(forms.ModelForm):
+    link_url = forms.URLField(max_length=500, assume_scheme="https")
+
+    class Meta:
+        model = Sponsor
+        fields = "__all__"
+
+    def clean_image(self):
+        image = self.cleaned_data.get("image")
+        # A new upload goes through the same checks and clean-up as the Advertise page's.
+        if image and image is not self.instance.image and hasattr(image, "content_type"):
+            return images.clean(image)
+        return image
+
+
 @admin.register(Sponsor)
 class SponsorAdmin(admin.ModelAdmin):
+    form = SponsorAdminForm
     list_display = ("company", "headline", "status", "starts_on", "ends_on", "shown", "clicked", "paid_at")
     list_filter = ("status",)
     search_fields = ("company", "headline", "contact_email")
-    readonly_fields = ("email_preview", "created_at", "paid_at", "stripe_session_id", "report_link")
+    readonly_fields = ("image_preview", "email_preview", "created_at", "paid_at", "stripe_session_id", "report_link")
     inlines = [SponsorDayInline]
     actions = ["approve", "pause", "send_test"]
+
+    @admin.display(description="Image as uploaded")
+    def image_preview(self, obj):
+        src = images.url(obj, absolute=False)
+        return format_html('<img src="{}" alt="" width="160">', src) if src else "-"
 
     @admin.display(description="Preview")
     def email_preview(self, obj):

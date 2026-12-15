@@ -96,7 +96,7 @@ def fetch(
     session: PoliteSession | None = None,
     limit: int | None = None,
 ) -> Iterator[Permit]:
-    session = session or PoliteSession(delay=0.5)
+    session = session or PoliteSession()
     count = 0
     offset = 0
     while True:

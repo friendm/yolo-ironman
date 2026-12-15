@@ -45,7 +45,8 @@ def preference_from_token(token: str) -> DigestPreference | None:
 
 def permits_for(pref: DigestPreference, now, plan: Plan | None = None):
     plan = plan or plan_for(pref.user)
-    areas = list(pref.jurisdictions or ())[: plan.max_areas]  # a lapsed subscriber keeps their first choices
+    # A lapsed subscriber keeps their first choices; a one-metro plan only reaches its own metro.
+    areas = plan.area_filter(list(pref.jurisdictions or ())[: plan.max_areas])
     targets = list(pref.targets or ())[: plan.max_targets]
     since = pref.last_sent_at or pref.created_at
     qs = Permit.objects.filter(first_seen_at__gt=since, first_seen_at__lte=now)
@@ -83,8 +84,10 @@ def permits_for(pref: DigestPreference, now, plan: Plan | None = None):
         # Shown in the email: the subscriber's own targets this permit fits (all of them if none chosen).
         p.target_labels = [TARGETS[t][0] for t in tags if not wanted or t in wanted]
         picked[p.pk] = p
-    # Followed contractors: every new permit of theirs, in any area and of any kind.
+    # Followed contractors: every new permit of theirs, in any area (of the plan's metro) and of any kind.
     for p in qs.filter(contractor_id__in=followed).select_related("contractor").order_by(*order):
+        if not plan.covers(p.jurisdiction):
+            continue
         if p.pk in picked:
             picked[p.pk].target_labels = [*picked[p.pk].target_labels, FOLLOWED_LABEL]
             continue
@@ -109,6 +112,7 @@ def build_email(
         "sponsor_url": placement.click_url(sponsor) if sponsor else None,
         "upgrade_url": settings.SITE_URL + reverse("billing:subscribe"),
         "PRICE_DISPLAY": settings.PRICE_DISPLAY,
+        "PRO_ENABLED": settings.PRO_ENABLED,
         "SITE_NAME": settings.SITE_NAME,
         "count": len(permits),
         "shown": len(shown),

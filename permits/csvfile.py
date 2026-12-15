@@ -103,7 +103,7 @@ def fetch(
     session: PoliteSession | None = None,
     limit: int | None = None,
 ) -> Iterator[Permit]:
-    session = session or PoliteSession(delay=0.5, timeout=300)
+    session = session or PoliteSession(timeout=300)
     count = 0
     seen: set[str] = set()
     for i, url in enumerate(urls(source, since, until)):

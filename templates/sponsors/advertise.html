@@ -18,7 +18,7 @@
 <div class="card">
   <h2>Book a sponsorship</h2>
   <p class="small">You pay now; we review your message within one business day and refund it if we can't run it.</p>
-  <form method="post">{% csrf_token %}
+  <form method="post" enctype="multipart/form-data">{% csrf_token %}
     {% include "_form.html" %}
     <div class="form-actions">
       <button type="submit" class="button" name="action" value="pay">Continue to payment</button>

@@ -62,6 +62,11 @@ INSTALLED_APPS = [
     "django_otp.plugins.otp_totp",
     "django_otp.plugins.otp_static",
     "axes",
+    "allauth",
+    "allauth.account",
+    "allauth.socialaccount",
+    "allauth.socialaccount.providers.google",
+    "allauth.socialaccount.providers.microsoft",
     "accounts",
     "billing",
     "records",
@@ -79,6 +84,7 @@ MIDDLEWARE = [
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "marketing.attribution.AttributionMiddleware",
+    "allauth.account.middleware.AccountMiddleware",
     "django_otp.middleware.OTPMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
@@ -128,6 +134,36 @@ AUTHENTICATION_BACKENDS = [
     "axes.backends.AxesStandaloneBackend",
     "django.contrib.auth.backends.ModelBackend",
 ]
+
+# "Continue with Google / Microsoft" (django-allauth, social sign-in only: our own views keep handling email
+# sign-up, passwords and confirmation). Each button appears once its OAuth client ID and secret are set.
+# Redirect URIs to register: <SITE_URL>/accounts/google/login/callback/ and
+# <SITE_URL>/accounts/microsoft/login/callback/.
+SOCIAL_APPS = {
+    provider: {"client_id": os.environ[f"{env}_CLIENT_ID"], "secret": os.environ[f"{env}_CLIENT_SECRET"]}
+    for provider, env in (("google", "GOOGLE_OAUTH"), ("microsoft", "MICROSOFT_OAUTH"))
+    if os.environ.get(f"{env}_CLIENT_ID") and os.environ.get(f"{env}_CLIENT_SECRET")
+}
+SOCIALACCOUNT_PROVIDERS = {
+    "google": {"SCOPE": ["openid", "email"], "AUTH_PARAMS": {"prompt": "select_account"}},
+    # "common": personal (Outlook.com, Hotmail) and work or school accounts.
+    "microsoft": {"TENANT": "common", "SCOPE": ["User.Read"]},
+}
+for _provider, _app in SOCIAL_APPS.items():
+    SOCIALACCOUNT_PROVIDERS[_provider]["APPS"] = [_app]
+SOCIALACCOUNT_ONLY = True
+ACCOUNT_USER_MODEL_USERNAME_FIELD = None
+ACCOUNT_LOGIN_METHODS = {"email"}
+ACCOUNT_SIGNUP_FIELDS = ["email*"]
+ACCOUNT_EMAIL_VERIFICATION = "none"  # our own confirmation email covers addresses the provider didn't verify
+SOCIALACCOUNT_EMAIL_VERIFICATION = "none"
+SOCIALACCOUNT_AUTO_SIGNUP = True
+SOCIALACCOUNT_EMAIL_AUTHENTICATION = True  # a provider-verified email signs in to the account with that email
+SOCIALACCOUNT_EMAIL_AUTHENTICATION_AUTO_CONNECT = True
+SOCIALACCOUNT_LOGIN_ON_GET = False  # the buttons POST, with a CSRF token
+SOCIALACCOUNT_STORE_TOKENS = False
+SOCIALACCOUNT_ADAPTER = "accounts.social.SocialAdapter"
+ACCOUNT_SIGNUP_REDIRECT_URL = "digests:preferences"  # a new account picks (or checks) its areas first
 LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "account"
 LOGOUT_REDIRECT_URL = "home"
@@ -140,8 +176,28 @@ USE_TZ = True
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 STATICFILES_DIRS = [BASE_DIR / "static"]
+# Uploaded files (sponsor images) go to an S3-compatible bucket when one is configured: a Railway bucket,
+# Cloudflare R2 or S3. Map the bucket's credentials to these names (Railway: variable references).
+BUCKET_NAME = os.environ.get("AWS_STORAGE_BUCKET_NAME", "").strip()
+_BUCKET_STORAGE = {
+    "BACKEND": "storages.backends.s3.S3Storage",
+    "OPTIONS": {
+        "bucket_name": BUCKET_NAME,
+        "endpoint_url": os.environ.get("AWS_S3_ENDPOINT_URL") or None,
+        "region_name": os.environ.get("AWS_S3_REGION_NAME") or None,
+        "access_key": os.environ.get("AWS_ACCESS_KEY_ID", ""),
+        "secret_key": os.environ.get("AWS_SECRET_ACCESS_KEY", ""),
+        "addressing_style": os.environ.get("AWS_S3_ADDRESSING_STYLE") or None,
+        "default_acl": None,  # private: the site serves the files itself
+        "querystring_auth": True,
+        "file_overwrite": False,
+    },
+}
+MEDIA_ROOT = BASE_DIR / "media"
+# Sponsor image uploads: on with a bucket, or locally while developing (Railway's own disk doesn't keep files).
+SPONSOR_IMAGES_ENABLED = env_bool("SPONSOR_IMAGES_ENABLED", bool(BUCKET_NAME) or DEBUG)
 STORAGES = {
-    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "default": _BUCKET_STORAGE if BUCKET_NAME else {"BACKEND": "django.core.files.storage.FileSystemStorage"},
     "staticfiles": {
         "BACKEND": (
             "django.contrib.staticfiles.storage.StaticFilesStorage"
@@ -179,9 +235,18 @@ SERVER_EMAIL = DEFAULT_FROM_EMAIL
 # Stripe
 STRIPE_SECRET_KEY = os.environ.get("STRIPE_SECRET_KEY", "")
 STRIPE_WEBHOOK_SECRET = os.environ.get("STRIPE_WEBHOOK_SECRET", "")
+# Pro (paid plans). Off: the site is free and sponsor-supported only. Pro pages, prices and upgrade
+# prompts are hidden and new checkouts are closed; anyone already on Pro keeps it.
+PRO_ENABLED = env_bool("PRO_ENABLED", False)
+# Pro is sold per metro. STRIPE_PRICE_ID is the one-metro price; STRIPE_PRICE_ID_ALL (optional) covers
+# every metro. Without it, only the one-metro plan is offered.
 STRIPE_PRICE_ID = os.environ.get("STRIPE_PRICE_ID", "")
-# Shown on the pricing page; the amount actually charged is whatever STRIPE_PRICE_ID is set to in Stripe.
+STRIPE_PRICE_ID_ALL = os.environ.get("STRIPE_PRICE_ID_ALL", "")
+# Shown on the pricing page; the amounts actually charged are whatever the Stripe prices are set to.
 PRICE_DISPLAY = os.environ.get("PRICE_DISPLAY", "$49/month")
+PRICE_DISPLAY_ALL = os.environ.get("PRICE_DISPLAY_ALL", "$149/month")
+# Days between changes of a one-metro plan's metro.
+METRO_CHANGE_DAYS = int(os.environ.get("METRO_CHANGE_DAYS", "30"))
 
 # Digests leave out records whose type contains any of these words (case-insensitive). Atlanta's
 # Building search also returns licenses, tree cases, complaints and the like.
@@ -241,6 +306,7 @@ GOOGLE_ADS_PRO_LABEL = os.environ.get("GOOGLE_ADS_PRO_LABEL", "").strip()
 GOOGLE_ADS_SPONSOR_LABEL = os.environ.get("GOOGLE_ADS_SPONSOR_LABEL", "").strip()
 # Value reported for a Pro conversion (first month), and the names used in the offline-conversion export.
 PRO_CONVERSION_VALUE = float(os.environ.get("PRO_CONVERSION_VALUE", "49"))
+PRO_ALL_CONVERSION_VALUE = float(os.environ.get("PRO_ALL_CONVERSION_VALUE", "149"))
 GOOGLE_ADS_PRO_CONVERSION_NAME = os.environ.get("GOOGLE_ADS_PRO_CONVERSION_NAME", "Pro subscription")
 # Postal address printed in every digest's footer (CAN-SPAM requires one in commercial email).
 MAILING_ADDRESS = os.environ.get("MAILING_ADDRESS", "").strip()
@@ -272,14 +338,16 @@ CONTENT_SECURITY_POLICY = "; ".join(
         "default-src 'self'",
         "script-src 'self'" + (_ADS_SCRIPT if _ADS else ""),
         "style-src 'self'",
-        "img-src 'self' data:" + (_ADS_IMG if _ADS else ""),
+        "img-src 'self' data: blob:" + (_ADS_IMG if _ADS else ""),  # blob: the ad image preview
         "font-src 'self'",
         "connect-src 'self'" + (_ADS_CONNECT if _ADS else ""),
         "frame-src " + ("https://td.doubleclick.net https://www.googletagmanager.com" if _ADS else "'none'"),
         "object-src 'none'",
         "base-uri 'none'",
         "frame-ancestors 'none'",
-        "form-action 'self' https://checkout.stripe.com https://billing.stripe.com",
+        "form-action 'self' https://checkout.stripe.com https://billing.stripe.com"
+        + (" https://accounts.google.com" if "google" in SOCIAL_APPS else "")
+        + (" https://login.microsoftonline.com" if "microsoft" in SOCIAL_APPS else ""),
     ]
     + ([] if DEBUG else ["upgrade-insecure-requests"])
 )
@@ -307,3 +375,17 @@ LOGGING = {
     "root": {"handlers": ["console"], "level": os.environ.get("LOG_LEVEL", "INFO")},
     "loggers": {"django.db.backends": {"level": "WARNING"}},
 }
+
+# Error monitoring (sentry.io): on when SENTRY_DSN is set. Server-side only, so the CSP is unchanged.
+# No personal data is sent: no IP addresses, cookies, request bodies or user emails.
+SENTRY_DSN = os.environ.get("SENTRY_DSN", "").strip()
+if SENTRY_DSN:
+    import sentry_sdk
+
+    sentry_sdk.init(
+        dsn=SENTRY_DSN,
+        environment=os.environ.get("SENTRY_ENVIRONMENT") or os.environ.get("RAILWAY_ENVIRONMENT_NAME") or "production",
+        release=os.environ.get("RAILWAY_GIT_COMMIT_SHA") or None,
+        send_default_pii=False,
+        traces_sample_rate=float(os.environ.get("SENTRY_TRACES_SAMPLE_RATE", "0")),
+    )

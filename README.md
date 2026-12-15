@@ -178,7 +178,22 @@ Two services from this repo, plus Postgres.
    - `ADMIN_URL`: a secret path for the admin, e.g. `python -c "import secrets; print(secrets.token_urlsafe(9))"`
    - `SITE_URL`: `https://<your domain>` (also the default `DJANGO_CSRF_TRUSTED_ORIGINS`)
    - `DJANGO_ALLOWED_HOSTS`: your domain (the Railway domain is added automatically)
-   - `STRIPE_SECRET_KEY`, `STRIPE_PRICE_ID`, `STRIPE_WEBHOOK_SECRET`, `PRICE_DISPLAY`
+   - Pro is off by default (free, sponsor-supported launch). To sell it, set `PRO_ENABLED=1` and
+     `STRIPE_PRICE_ID` (one metro), `PRICE_DISPLAY`, optionally `STRIPE_PRICE_ID_ALL` and `PRICE_DISPLAY_ALL`
+     (every metro). Sponsorships use Stripe whatever this is: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`.
+   - "Continue with Google / Microsoft" (optional; each button appears once both of its values are set):
+     `GOOGLE_OAUTH_CLIENT_ID` / `GOOGLE_OAUTH_CLIENT_SECRET` (Google Cloud console → APIs & Services → Credentials →
+     OAuth client ID, type Web application) and `MICROSOFT_OAUTH_CLIENT_ID` / `MICROSOFT_OAUTH_CLIENT_SECRET`
+     (Microsoft Entra admin center → App registrations; supported account types: any organizational directory
+     and personal Microsoft accounts; add a client secret). Redirect URIs:
+     `https://<your domain>/accounts/google/login/callback/` and `https://<your domain>/accounts/microsoft/login/callback/`.
+   - Sponsor images (optional): add a bucket (Railway: New → Bucket; or Cloudflare R2 / S3) and map its
+     credentials onto the web service as `AWS_STORAGE_BUCKET_NAME`, `AWS_S3_ENDPOINT_URL`, `AWS_ACCESS_KEY_ID`,
+     `AWS_SECRET_ACCESS_KEY` and, if needed, `AWS_S3_REGION_NAME` (Railway variable references work). The
+     bucket stays private: the site serves the images. Without a bucket, the upload field is hidden.
+   - `SENTRY_DSN` (optional): errors go to sentry.io, without personal data; set it on the cron service too,
+     where it also reports each failing scraper and alerts if the daily run fails or doesn't run
+     (Sentry Crons monitor `daily-ingest`). `SENTRY_TRACES_SAMPLE_RATE` (default 0) turns on performance traces.
    - `MAILING_ADDRESS`: your postal address, printed in every digest's footer (required for commercial email)
    - `SPONSOR_REVIEW_EMAIL` (who reviews new sponsorships); optionally `SPONSOR_WEEKLY_PRICE_CENTS`,
      `SPONSOR_MAX_PER_SLOT`, `SPONSOR_MAX_WEEKS` and the `FREE_*` limits
@@ -205,7 +220,12 @@ Two services from this repo, plus Postgres.
 Accela Citizen Access is an ASP.NET WebForms site. A search posts the search form back with `__EVENTTARGET` set
 to the search button; results come back 10 to a page, and each next page is a postback to the grid's
 "Next >" link with the current page's view state. Postbacks must send `Referer` and `Origin` or ACA rejects
-them as cross-site request forgery. Requests are spaced 1.5 s apart (ArcGIS: 0.5 s), with retries and backoff.
+them as cross-site request forgery.
+
+All scrapers share `permits/http.py`'s `PoliteSession`: it identifies itself as `NewPullsBot` with a link to
+the site's `/bot/` page, obeys each host's robots.txt (Disallow and Crawl-delay), waits at least 1 s between
+requests (Accela: 2 s), makes one request at a time, and retries busy servers with backoff and `Retry-After`.
+Accela detail pages are read once per permit, not on every daily look-back.
 
 - **Atlanta** has Start/End date fields, so the scraper runs one search per day (~140 records, ~30 s a day).
   Paging continues past the "100+" in the grid header.

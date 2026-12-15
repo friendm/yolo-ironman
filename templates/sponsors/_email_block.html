@@ -1,6 +1,10 @@
 {# The sponsor message exactly as it appears in a digest (inline styles, for email apps). #}
 <div style="margin:12px 0 4px;padding:12px 14px;border:1px solid #e3e6ea;border-radius:6px;background:#fbfbfc;">
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%"><tr>
+    {% if sponsor.image_url %}<td width="84" valign="top" style="padding:0 14px 0 0;width:84px;"><a href="{{ sponsor_url }}"><img src="{{ sponsor.image_url }}" width="84" alt="{{ sponsor.company }}" style="display:block;width:84px;max-width:84px;height:auto;border:0;border-radius:4px;"></a></td>{% endif %}
+    <td valign="top">
     <div style="font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:#8a93a0;">Sponsored · {{ sponsor.company }}</div>
     <div style="font-weight:600;margin:2px 0;">{{ sponsor.headline }}</div>
     <div style="font-size:14px;color:#3a4350;">{{ sponsor.body }} <a href="{{ sponsor_url }}" style="color:#1f5fbf;">{{ sponsor.link_text }}</a></div>
+    </td></tr></table>
   </div>

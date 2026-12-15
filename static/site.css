@@ -330,3 +330,31 @@ textarea.copy { width: 100%; padding: 12px; border-radius: var(--radius-sm); bor
 .char-count.low { color: var(--warn); }
 .form-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 .table-wrap + .advertise-layout { margin-top: 24px; }
+
+/* Pro checkout: which areas each metro covers */
+.metro-list { margin-top: 16px; padding: 18px 24px; }
+.metro-list summary { cursor: pointer; font-weight: 600; }
+.metro-list dl { margin: 14px 0 0; }
+.metro-list dt { font-weight: 600; margin-top: 10px; }
+.metro-list dd { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
+.inline-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 14px; }
+.inline-form select { width: auto; max-width: 100%; }
+.button.small { padding: 6px 12px; font-size: 14px; }
+.pricing.single { grid-template-columns: minmax(280px, 420px); justify-content: center; }
+
+/* Continue with Google / Microsoft */
+.social-signin, .social-after { margin: 18px 0; }
+.social-signin form + form, .social-after form + form { margin-top: 10px; }
+.button.social { width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px; }
+.social-icon { width: 18px; height: 18px; flex: none; background: center / contain no-repeat; }
+.social-icon.google { background-image: url("icons/google.svg"); }
+.social-icon.microsoft { background-image: url("icons/microsoft.svg"); }
+.or { display: flex; align-items: center; gap: 12px; color: var(--faint); font-size: 13px; margin: 18px 0; }
+.or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+.ad-block { display: flex; gap: 14px; align-items: flex-start; }
+.ad-image { width: 84px; height: auto; border-radius: 4px; flex: none; }
+.ad-image[hidden] { display: none; }
+.ad-text { min-width: 0; }
+.field input[type=file] { color: var(--muted); font: inherit; font-size: 14px; }
+.field input[type=file]::file-selector-button { font: inherit; font-weight: 600; color: var(--text); background: var(--surface-2);
+  border: 1px solid var(--border-strong); border-radius: var(--radius-sm); padding: 8px 14px; margin-right: 12px; cursor: pointer; }

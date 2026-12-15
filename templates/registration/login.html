@@ -3,6 +3,7 @@
 {% block content %}
 <div class="card narrow">
   <h1>Sign in</h1>
+  {% include "accounts/_social.html" with or_label="or with your email" %}
   <form method="post">{% csrf_token %}
     {% include "_form.html" %}
     <input type="hidden" name="next" value="{{ next }}">
