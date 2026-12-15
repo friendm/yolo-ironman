@@ -341,3 +341,13 @@ textarea.copy { width: 100%; padding: 12px; border-radius: var(--radius-sm); bor
 .inline-form select { width: auto; max-width: 100%; }
 .button.small { padding: 6px 12px; font-size: 14px; }
 .pricing.single { grid-template-columns: minmax(280px, 420px); justify-content: center; }
+
+/* Continue with Google / Microsoft */
+.social-signin, .social-after { margin: 18px 0; }
+.social-signin form + form, .social-after form + form { margin-top: 10px; }
+.button.social { width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px; }
+.social-icon { width: 18px; height: 18px; flex: none; background: center / contain no-repeat; }
+.social-icon.google { background-image: url("icons/google.svg"); }
+.social-icon.microsoft { background-image: url("icons/microsoft.svg"); }
+.or { display: flex; align-items: center; gap: 12px; color: var(--faint); font-size: 13px; margin: 18px 0; }
+.or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--border); }

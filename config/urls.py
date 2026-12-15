@@ -2,7 +2,7 @@ from django.conf import settings
 from django.contrib import admin
 from django.http import HttpResponse
 from django.urls import include, path
-from django.views.generic import TemplateView
+from django.views.generic import RedirectView, TemplateView
 from django_otp.admin import OTPAdminSite
 
 from accounts.admin_login import AdminLoginForm
@@ -21,6 +21,9 @@ urlpatterns = [
     path("healthz", lambda request: HttpResponse("ok", content_type="text/plain"), name="healthz"),
     path(settings.ADMIN_URL, admin.site.urls),
     path("", include("accounts.urls")),
+    # allauth's own sign-in page would offer only the social buttons; ours has both.
+    path("accounts/login/", RedirectView.as_view(pattern_name="login", query_string=True)),
+    path("accounts/", include("allauth.urls")),  # social sign-in only (SOCIALACCOUNT_ONLY)
     path("billing/", include("billing.urls")),
     path("digest/", include("digests.urls")),
     path("permits/", include("records.urls")),

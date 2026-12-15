@@ -1,0 +1,4 @@
+{% load socialaccount %}{% for id, name in SOCIAL_PROVIDERS %}
+<form method="post" action="{% provider_login_url id process='login' next=next|default:'' %}">{% csrf_token %}
+  <button type="submit" class="button secondary social"><span class="social-icon {{ id }}" aria-hidden="true"></span>Continue with {{ name }}</button>
+</form>{% endfor %}

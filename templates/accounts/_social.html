@@ -1,0 +1,6 @@
+{% if SOCIAL_PROVIDERS %}
+<div class="social-signin">
+  {% include "accounts/_social_buttons.html" %}
+  <div class="or"><span>{{ or_label|default:"or" }}</span></div>
+</div>
+{% endif %}

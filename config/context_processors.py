@@ -21,11 +21,18 @@ def coverage() -> dict:
     }
 
 
+def _social():
+    from accounts.social import enabled_providers
+
+    return enabled_providers()
+
+
 def site(request):
     return {
         "SITE_NAME": settings.SITE_NAME,
         "SITE_URL": settings.SITE_URL,
         "PRO_ENABLED": settings.PRO_ENABLED,
+        "SOCIAL_PROVIDERS": _social(),
         "PRICE_DISPLAY": settings.PRICE_DISPLAY,
         "PRICE_DISPLAY_ALL": settings.PRICE_DISPLAY_ALL if settings.STRIPE_PRICE_ID_ALL else "",
         "COVERAGE": coverage(),

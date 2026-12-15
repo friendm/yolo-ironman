@@ -62,6 +62,11 @@ INSTALLED_APPS = [
     "django_otp.plugins.otp_totp",
     "django_otp.plugins.otp_static",
     "axes",
+    "allauth",
+    "allauth.account",
+    "allauth.socialaccount",
+    "allauth.socialaccount.providers.google",
+    "allauth.socialaccount.providers.microsoft",
     "accounts",
     "billing",
     "records",
@@ -79,6 +84,7 @@ MIDDLEWARE = [
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "marketing.attribution.AttributionMiddleware",
+    "allauth.account.middleware.AccountMiddleware",
     "django_otp.middleware.OTPMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
@@ -128,6 +134,36 @@ AUTHENTICATION_BACKENDS = [
     "axes.backends.AxesStandaloneBackend",
     "django.contrib.auth.backends.ModelBackend",
 ]
+
+# "Continue with Google / Microsoft" (django-allauth, social sign-in only: our own views keep handling email
+# sign-up, passwords and confirmation). Each button appears once its OAuth client ID and secret are set.
+# Redirect URIs to register: <SITE_URL>/accounts/google/login/callback/ and
+# <SITE_URL>/accounts/microsoft/login/callback/.
+SOCIAL_APPS = {
+    provider: {"client_id": os.environ[f"{env}_CLIENT_ID"], "secret": os.environ[f"{env}_CLIENT_SECRET"]}
+    for provider, env in (("google", "GOOGLE_OAUTH"), ("microsoft", "MICROSOFT_OAUTH"))
+    if os.environ.get(f"{env}_CLIENT_ID") and os.environ.get(f"{env}_CLIENT_SECRET")
+}
+SOCIALACCOUNT_PROVIDERS = {
+    "google": {"SCOPE": ["openid", "email"], "AUTH_PARAMS": {"prompt": "select_account"}},
+    # "common": personal (Outlook.com, Hotmail) and work or school accounts.
+    "microsoft": {"TENANT": "common", "SCOPE": ["User.Read"]},
+}
+for _provider, _app in SOCIAL_APPS.items():
+    SOCIALACCOUNT_PROVIDERS[_provider]["APPS"] = [_app]
+SOCIALACCOUNT_ONLY = True
+ACCOUNT_USER_MODEL_USERNAME_FIELD = None
+ACCOUNT_LOGIN_METHODS = {"email"}
+ACCOUNT_SIGNUP_FIELDS = ["email*"]
+ACCOUNT_EMAIL_VERIFICATION = "none"  # our own confirmation email covers addresses the provider didn't verify
+SOCIALACCOUNT_EMAIL_VERIFICATION = "none"
+SOCIALACCOUNT_AUTO_SIGNUP = True
+SOCIALACCOUNT_EMAIL_AUTHENTICATION = True  # a provider-verified email signs in to the account with that email
+SOCIALACCOUNT_EMAIL_AUTHENTICATION_AUTO_CONNECT = True
+SOCIALACCOUNT_LOGIN_ON_GET = False  # the buttons POST, with a CSRF token
+SOCIALACCOUNT_STORE_TOKENS = False
+SOCIALACCOUNT_ADAPTER = "accounts.social.SocialAdapter"
+ACCOUNT_SIGNUP_REDIRECT_URL = "digests:preferences"  # a new account picks (or checks) its areas first
 LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "account"
 LOGOUT_REDIRECT_URL = "home"
@@ -289,7 +325,9 @@ CONTENT_SECURITY_POLICY = "; ".join(
         "object-src 'none'",
         "base-uri 'none'",
         "frame-ancestors 'none'",
-        "form-action 'self' https://checkout.stripe.com https://billing.stripe.com",
+        "form-action 'self' https://checkout.stripe.com https://billing.stripe.com"
+        + (" https://accounts.google.com" if "google" in SOCIAL_APPS else "")
+        + (" https://login.microsoftonline.com" if "microsoft" in SOCIAL_APPS else ""),
     ]
     + ([] if DEBUG else ["upgrade-insecure-requests"])
 )

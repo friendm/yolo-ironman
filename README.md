@@ -181,6 +181,12 @@ Two services from this repo, plus Postgres.
    - Pro is off by default (free, sponsor-supported launch). To sell it, set `PRO_ENABLED=1` and
      `STRIPE_PRICE_ID` (one metro), `PRICE_DISPLAY`, optionally `STRIPE_PRICE_ID_ALL` and `PRICE_DISPLAY_ALL`
      (every metro). Sponsorships use Stripe whatever this is: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`.
+   - "Continue with Google / Microsoft" (optional; each button appears once both of its values are set):
+     `GOOGLE_OAUTH_CLIENT_ID` / `GOOGLE_OAUTH_CLIENT_SECRET` (Google Cloud console → APIs & Services → Credentials →
+     OAuth client ID, type Web application) and `MICROSOFT_OAUTH_CLIENT_ID` / `MICROSOFT_OAUTH_CLIENT_SECRET`
+     (Microsoft Entra admin center → App registrations; supported account types: any organizational directory
+     and personal Microsoft accounts; add a client secret). Redirect URIs:
+     `https://<your domain>/accounts/google/login/callback/` and `https://<your domain>/accounts/microsoft/login/callback/`.
    - `SENTRY_DSN` (optional): errors go to sentry.io, without personal data; set it on the cron service too,
      where it also reports each failing scraper and alerts if the daily run fails or doesn't run
      (Sentry Crons monitor `daily-ingest`). `SENTRY_TRACES_SAMPLE_RATE` (default 0) turns on performance traces.

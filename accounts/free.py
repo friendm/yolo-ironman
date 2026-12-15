@@ -75,6 +75,10 @@ def free_signup(request):
         following = Contractor.objects.filter(pk=int(request.GET["follow"])).first()
         if following:
             initial["follow"] = following.pk
+    # "Continue with Google / Microsoft" from this page keeps the area and lead types it was opened with.
+    from .social import PREFILL_KEY
+
+    request.session[PREFILL_KEY] = {"area": initial.get("area"), "targets": initial.get("targets", [])}
     form = FreeSignupForm(request.POST or None, initial=initial)
     if request.method == "POST" and form.is_valid():
         email = form.cleaned_data["email"]

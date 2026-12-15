@@ -1,0 +1,3 @@
+{% extends "base.html" %}
+{% comment %}allauth's own pages (sign-in errors, the rare extra step) in the site's layout.{% endcomment %}
+{% block title %}{% block head_title %}{% endblock %} · {{ SITE_NAME }}{% endblock %}
