@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Monthly building permit reports · {{ SITE_NAME }}{% endblock %}
+{% block meta %}<meta name="description" content="Monthly building permit reports for {{ COVERAGE.jurisdictions }}+ US cities and counties: top contractors, biggest jobs and trends.">{% endblock %}
+{% block content %}
+<h1>Monthly permit reports</h1>
+<p class="lead left">{{ month_name }}: what was permitted, who's building, and the biggest jobs, city by city.</p>
+<div class="table-wrap"><table class="permits">
+  <thead><tr><th>Area</th><th class="num">Permits</th></tr></thead>
+  <tbody>{% for r in rows %}<tr><td><a href="{{ r.url }}">{{ r.area }}</a></td><td class="num">{{ r.n }}</td></tr>{% empty %}<tr><td colspan="2">No reports yet.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endblock %}

@@ -120,6 +120,22 @@ TARGETS: dict[str, tuple[str, str]] = {
 _CATCH_ALL = re.compile(r"fire repair,? sign", re.I)
 
 
+def work_label(record_type: str | None, description: str | None = None) -> str:
+    """The permit type to show people: for catch-all types, the description's first clause instead."""
+    if (not record_type or _CATCH_ALL.search(record_type)) and description:
+        return description.split(";", 1)[0].strip() or (record_type or "")
+    return record_type or ""
+
+
+def work_and_detail(record_type: str | None, description: str | None) -> tuple[str, str]:
+    """(label, the rest of the description) without repeating the label taken from it."""
+    label = work_label(record_type, description)
+    detail = description or ""
+    if label and detail.startswith(label):
+        detail = detail[len(label) :].lstrip(" ;,")
+    return label, detail
+
+
 def targets_for(record_type: str | None, description: str | None = None, name: str | None = None) -> list[str]:
     """Every target this permit is a lead for, in TARGETS order."""
     rtype = "" if _CATCH_ALL.search(record_type or "") else (record_type or "")

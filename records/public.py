@@ -23,7 +23,7 @@ from django.utils.text import slugify
 from django.views.decorators.cache import cache_page
 
 from digests.models import STATE_NAMES, jurisdiction_choices
-from permits.leads import TARGETS, targets_for
+from permits.leads import TARGETS, targets_for, work_and_detail
 
 from .models import Permit
 
@@ -104,12 +104,12 @@ def _page(request, state: str, area: str, target: str | None):
             rows.append(
                 {
                     "date": p.status_date or p.opened_date,
-                    "type": p.record_type,
+                    "type": work_and_detail(p.record_type, p.description)[0],
                     "labels": [TARGETS[t][0] for t in tags],
                     "street": street_only(p.address),
                     "value": p.job_value,
                     "contractor": p.contractor.name if p.contractor else "",
-                    "description": p.description,
+                    "description": work_and_detail(p.record_type, p.description)[1],
                 }
             )
     name, st = _split(jurisdiction)
@@ -130,6 +130,7 @@ def _page(request, state: str, area: str, target: str | None):
             if counts[k]
         ],
         "area_page": area_url(jurisdiction),
+        "reports_url": reverse("reports:area", args=[state, area]),
         "signup_url": reverse("free_signup")
         + "?"
         + urlencode({"area": jurisdiction, **({"target": target} if target else {})}),
@@ -166,8 +167,10 @@ def sitemap(request):
         urls.append(settings.SITE_URL + area_url(jurisdiction))
         urls.extend(settings.SITE_URL + area_url(jurisdiction, k) for k in TARGETS)
     from .contractor_pages import sitemap_urls
+    from .reports import sitemap_urls as report_urls
 
     urls.extend(sitemap_urls())
+    urls.extend(report_urls())
     body = "".join(f"<url><loc>{u}</loc><changefreq>daily</changefreq></url>" for u in urls)
     xml = f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{body}</urlset>'
     return HttpResponse(xml, content_type="application/xml")

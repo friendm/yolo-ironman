@@ -294,3 +294,6 @@ input.copy { width: 100%; padding: 10px 12px; border-radius: var(--radius-sm); b
 a.state-card { color: var(--text); display: block; }
 a.state-card:hover { border-color: rgba(167, 139, 250, 0.45); }
 .follows li { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.report-stats { margin: 24px 0 8px; }
+.up { color: var(--ok); }
+.down { color: var(--danger); }

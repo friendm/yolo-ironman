@@ -25,7 +25,7 @@ from django.views.decorators.http import require_POST
 
 from digests.models import STATE_NAMES, DigestPreference
 from digests.plans import plan_for
-from permits.leads import TARGETS, targets_for
+from permits.leads import TARGETS, targets_for, work_and_detail
 
 from .models import Contractor, Permit
 from .public import area_url, street_only
@@ -86,12 +86,12 @@ def detail(request, state, slug):
             rows.append(
                 {
                     "date": p.status_date or p.opened_date,
-                    "type": p.record_type,
+                    "type": work_and_detail(p.record_type, p.description)[0],
                     "labels": [TARGETS[t][0] for t in tags],
                     "street": street_only(p.address),
                     "area": p.jurisdiction,
                     "value": p.job_value,
-                    "description": p.description,
+                    "description": work_and_detail(p.record_type, p.description)[1],
                 }
             )
     following = (
