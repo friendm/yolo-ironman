@@ -1,5 +1,8 @@
 from django.contrib import admin
+from django.template.response import TemplateResponse
+from django.urls import path
 
+from . import health
 from .models import Contractor, IngestRun, Permit
 
 
@@ -34,3 +37,19 @@ class ContractorAdmin(admin.ModelAdmin):
 class IngestRunAdmin(admin.ModelAdmin):
     list_display = ("source", "since", "until", "started_at", "finished_at", "fetched", "created", "error")
     list_filter = ("source",)
+    change_list_template = "admin/records/ingestrun/change_list.html"
+
+    def get_urls(self):
+        view = self.admin_site.admin_view(self.health_view)
+        return [path("health/", view, name="records_source_health"), *super().get_urls()]
+
+    def health_view(self, request):
+        results = sorted(health.check_all(), key=lambda h: (h.ok, h.status == health.NEVER, h.source))
+        context = {
+            **self.admin_site.each_context(request),
+            "title": "Source health",
+            "opts": self.model._meta,
+            "results": results,
+            "problems": sum(1 for h in results if not h.ok and h.status != health.NEVER),
+        }
+        return TemplateResponse(request, "admin/records/health.html", context)

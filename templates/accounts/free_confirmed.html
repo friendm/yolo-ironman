@@ -8,6 +8,7 @@
   {% else %}
     <h1>You're in</h1>
     <p>Your free digest goes out on Mondays{% if preference and preference.jurisdictions %} for <strong>{{ preference.jurisdictions|join:", " }}</strong>{% endif %}.</p>
+    {% if welcome_sent %}<p>We've just emailed you the past week's permits so you can start today.</p>{% endif %}
     {% if PRO_ENABLED %}<p><a class="button" href="{% url 'billing:subscribe' %}">Upgrade to Pro — {{ PRICE_DISPLAY }} per metro</a></p>
     <p class="small">Pro: daily emails, contractor phone numbers and licenses, every area in your metro and every lead type, CSV export, no sponsors.</p>{% endif %}
     <p class="small"><a href="{% url 'digests:preferences' %}">Change your digest</a> · <a href="{% url 'password_set' %}">Set a password</a> so you can sign in later.</p>

@@ -1,4 +1,6 @@
-{% autoescape off %}{{ count }} new permit{{ count|pluralize }}{% if shown < count %} (showing the first {{ shown }}){% endif %}{% if PRO_ENABLED and not plan.paid %}
+{% autoescape off %}{% if welcome %}Welcome to {{ SITE_NAME }}. Here are the {{ count }} permit{{ count|pluralize }} from the past week that match your areas and lead types, so you don't have to wait. Your regular digest arrives {{ next_digest }}. Change areas or lead types: {{ preferences_url }}
+
+{% endif %}{{ count }} {% if welcome %}permit{{ count|pluralize }} from the past week{% else %}new permit{{ count|pluralize }}{% endif %}{% if shown < count %} (showing the first {{ shown }}){% endif %}{% if PRO_ENABLED and not plan.paid %}
 Free weekly digest. Upgrade to Pro ({{ PRICE_DISPLAY }} per metro) for daily emails, contractor phone numbers, every area in your metro and every lead type, CSV export and no sponsors: {{ upgrade_url }}{% endif %}
 {% if sponsor %}
 -- Sponsored by {{ sponsor.company }} --
@@ -15,8 +17,8 @@ Free weekly digest. Upgrade to Pro ({{ PRICE_DISPLAY }} per metro) for daily ema
   Contractor: {{ p.contractor.name }}{% if plan.contractor_contact %}{% if p.contractor.phone %} · {{ p.contractor.phone }}{% endif %}{% if p.contractor.license_number %} · {{ p.contractor.license_number }}{% endif %}{% endif %}{% endif %}{% if p.name and p.name != p.contractor.name %}
   Name: {{ p.name }}{% endif %}{% if p.description %}
   {{ p.description|truncatechars:300 }}{% endif %}{% if p.job_value %}
-  Value: ${{ p.job_value|floatformat:"0g" }}{% endif %}{% if p.url %}
-  {{ p.url }}{% endif %}
+  Value: ${{ p.job_value|floatformat:"0g" }}{% endif %}{% if p.link %}
+  {{ p.link }}{% endif %}
 {% endfor %}{% endfor %}
 Know someone who'd want these leads? Send them your link (a free month of Pro for you if they subscribe): {{ forward_url }}
 

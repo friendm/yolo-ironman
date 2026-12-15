@@ -65,6 +65,10 @@ class ArcGISSource:
     min_lookback_days: int = 0
     # Some layers keep dates as text; give its strftime format (e.g. "%m/%d/%Y") to filter by exact strings.
     date_text_format: str | None = None
+    # For layers with one "primary contact" of varying role: (role attribute, roles that are contractors).
+    # The contact's name and phone fill the contractor fields only for those roles; for anyone else (an
+    # owner, a homeowner-applicant) they're dropped from the record entirely.
+    contractor_when: tuple[str, tuple[str, ...]] | None = None
 
     @property
     def layer_urls(self) -> tuple[str, ...]:
@@ -124,6 +128,16 @@ def to_permit(source: ArcGISSource, attrs: dict[str, Any]) -> Permit:
                 return value
         return None
 
+    if source.contractor_when:
+        role_attr, roles = source.contractor_when
+        if str(attrs.get(role_attr) or "").strip() not in roles:
+            private = {
+                n
+                for names in (f.contractor, f.contractor_phone)
+                if names
+                for n in ((names,) if isinstance(names, str) else names)
+            }
+            attrs = {k: v for k, v in attrs.items() if k not in private}
     record_id = str(attrs[f.record_id]).strip()
     record_type = _to_str(get(f.record_type))
     if not record_type and source.type_by_prefix:

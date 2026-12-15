@@ -79,6 +79,7 @@ class SocialAdapter(DefaultSocialAccountAdapter):
         return True
 
     def save_user(self, request, sociallogin, form=None):
+        from digests.digest import send_welcome
         from digests.models import DigestPreference
         from marketing.attribution import save_to_user
 
@@ -102,7 +103,9 @@ class SocialAdapter(DefaultSocialAccountAdapter):
                 "targets": list(prefill.get("targets") or [])[: settings.FREE_MAX_TARGETS],
             },
         )
-        if not verified:
+        if verified:
+            send_welcome(user)
+        else:
             send_confirmation(user)
         return user
 

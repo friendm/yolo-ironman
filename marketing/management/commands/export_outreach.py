@@ -16,6 +16,7 @@ from django.utils import timezone
 
 from marketing.models import Prospect
 from marketing.outreach import email_for, sample_url
+from records.exports import safe_cell
 
 
 class Command(BaseCommand):
@@ -41,7 +42,9 @@ class Command(BaseCommand):
                     empty += 1
                     continue
                 first = (p.contact_name or "").split(" ")[0]
-                w.writerow([p.email, first, p.company, mail["subject"], mail["body"], sample_url(p)])
+                w.writerow(
+                    [safe_cell(v) for v in (p.email, first, p.company, mail["subject"], mail["body"], sample_url(p))]
+                )
                 written.append(p.pk)
         if opts["mark_contacted"] and written:
             Prospect.objects.filter(pk__in=written).update(status=Prospect.CONTACTED, contacted_at=timezone.now())

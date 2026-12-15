@@ -43,12 +43,13 @@ def preference_from_token(token: str) -> DigestPreference | None:
     return DigestPreference.objects.filter(pk=pk).first()
 
 
-def permits_for(pref: DigestPreference, now, plan: Plan | None = None):
+def permits_for(pref: DigestPreference, now, plan: Plan | None = None, since=None):
+    """New permits for this subscriber: first seen after `since` (default: their last digest)."""
     plan = plan or plan_for(pref.user)
     # A lapsed subscriber keeps their first choices; a one-metro plan only reaches its own metro.
     areas = plan.area_filter(list(pref.jurisdictions or ())[: plan.max_areas])
     targets = list(pref.targets or ())[: plan.max_targets]
-    since = pref.last_sent_at or pref.created_at
+    since = since or pref.last_sent_at or pref.created_at
     qs = Permit.objects.filter(first_seen_at__gt=since, first_seen_at__lte=now)
     # Recent by either date: some sources give only an issue date, and a permit can be issued
     # months after it was applied for.
@@ -99,7 +100,7 @@ def permits_for(pref: DigestPreference, now, plan: Plan | None = None):
 
 
 def build_email(
-    pref: DigestPreference, permits: list[Permit], plan: Plan | None = None, sponsor=None
+    pref: DigestPreference, permits: list[Permit], plan: Plan | None = None, sponsor=None, welcome: bool = False
 ) -> EmailMultiAlternatives:
     plan = plan or plan_for(pref.user)
     unsubscribe_url = settings.SITE_URL + reverse("digests:unsubscribe", args=[unsubscribe_token(pref)])
@@ -119,8 +120,16 @@ def build_email(
         "groups": [(j, list(ps)) for j, ps in groupby(shown, key=lambda p: p.jurisdiction)],
         "account_url": settings.SITE_URL + reverse("account"),
         "unsubscribe_url": unsubscribe_url,
+        "welcome": welcome,
+        "next_digest": "Monday" if plan.frequency == DigestPreference.WEEKLY else "tomorrow",
+        "preferences_url": settings.SITE_URL + reverse("digests:preferences"),
     }
-    subject = f"{len(permits)} new permit{'s' if len(permits) != 1 else ''} — {settings.SITE_NAME}"
+    noun = f"{len(permits)} permit{'s' if len(permits) != 1 else ''}"
+    subject = (
+        f"Welcome: {noun} from the past week — {settings.SITE_NAME}"
+        if welcome
+        else f"{len(permits)} new permit{'s' if len(permits) != 1 else ''} — {settings.SITE_NAME}"
+    )
     msg = EmailMultiAlternatives(
         subject=subject,
         body=render_to_string("digests/email.txt", context),
@@ -132,6 +141,35 @@ def build_email(
     )
     msg.attach_alternative(render_to_string("digests/email.html", context), "text/html")
     return msg
+
+
+WELCOME_DAYS = 7
+
+
+def send_welcome(user, now=None) -> bool:
+    """Right after someone confirms: last week's permits for their areas, so the first email is useful
+    today instead of next Monday. Leaves the digest schedule alone. Returns whether one was sent."""
+    now = now or timezone.now()
+    pref = DigestPreference.objects.filter(user=user, is_enabled=True).first()
+    if pref is None or not can_receive(user):
+        return False
+    plan = plan_for(user)
+    permits = permits_for(pref, now, plan, since=now - timedelta(days=WELCOME_DAYS))
+    if not permits:
+        return False
+    sponsor = None
+    if plan.sponsors:
+        sponsor = placement.pick(
+            list(pref.jurisdictions or ())[: plan.max_areas], list(pref.targets or ())[: plan.max_targets]
+        )
+    try:
+        build_email(pref, permits, plan, sponsor, welcome=True).send()
+    except Exception:
+        log.exception("welcome email to user %s failed", user.pk)  # the confirmation itself still succeeds
+        return False
+    if sponsor is not None:
+        placement.record_impression(sponsor)
+    return True
 
 
 def send_due(now=None, dry_run: bool = False) -> dict[str, int]:

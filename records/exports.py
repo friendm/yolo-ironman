@@ -38,6 +38,17 @@ def recent(days: int):
     return qs
 
 
+# A cell starting with one of these is read as a formula by Excel and Sheets (CSV injection).
+_FORMULA_START = ("=", "+", "-", "@", "\t", "\r")
+
+
+def safe_cell(value):
+    """Text that a spreadsheet would run as a formula gets a leading apostrophe, so it stays text."""
+    if isinstance(value, str) and value.startswith(_FORMULA_START):
+        return "'" + value
+    return value
+
+
 def rows(qs, wanted: Iterable[str] = ()) -> Iterator[list]:
     """One CSV row per permit that fits `wanted` lead types (all permits if none given)."""
     wanted = set(wanted)
@@ -47,17 +58,20 @@ def rows(qs, wanted: Iterable[str] = ()) -> Iterator[list]:
             continue
         c = p.contractor
         yield [
-            "; ".join(TARGETS[t][0] for t in tags),
-            p.jurisdiction,
-            p.status_date or p.opened_date or "",
-            p.record_id,
-            p.record_type,
-            p.status,
-            p.address,
-            c.name if c else "",
-            c.phone if c else "",
-            c.license_number if c else "",
-            p.job_value if p.job_value is not None else "",
-            p.description[:300],
-            p.url,
+            safe_cell(v)
+            for v in (
+                "; ".join(TARGETS[t][0] for t in tags),
+                p.jurisdiction,
+                p.status_date or p.opened_date or "",
+                p.record_id,
+                p.record_type,
+                p.status,
+                p.address,
+                c.name if c else "",
+                c.phone if c else "",
+                c.license_number if c else "",
+                p.job_value if p.job_value is not None else "",
+                p.description[:300],
+                p.url,
+            )
         ]

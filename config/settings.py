@@ -231,6 +231,8 @@ else:
     EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", f"{SITE_NAME} <noreply@localhost>")
 SERVER_EMAIL = DEFAULT_FROM_EMAIL
+# Who gets operational alerts (a permit source broken or gone quiet): comma-separated emails.
+ADMINS = [("Admin", e.strip()) for e in os.environ.get("ADMIN_EMAILS", "").split(",") if e.strip()]
 
 # Stripe
 STRIPE_SECRET_KEY = os.environ.get("STRIPE_SECRET_KEY", "")
