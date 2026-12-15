@@ -187,6 +187,10 @@ Two services from this repo, plus Postgres.
      (Microsoft Entra admin center → App registrations; supported account types: any organizational directory
      and personal Microsoft accounts; add a client secret). Redirect URIs:
      `https://<your domain>/accounts/google/login/callback/` and `https://<your domain>/accounts/microsoft/login/callback/`.
+   - Sponsor images (optional): add a bucket (Railway: New → Bucket; or Cloudflare R2 / S3) and map its
+     credentials onto the web service as `AWS_STORAGE_BUCKET_NAME`, `AWS_S3_ENDPOINT_URL`, `AWS_ACCESS_KEY_ID`,
+     `AWS_SECRET_ACCESS_KEY` and, if needed, `AWS_S3_REGION_NAME` (Railway variable references work). The
+     bucket stays private: the site serves the images. Without a bucket, the upload field is hidden.
    - `SENTRY_DSN` (optional): errors go to sentry.io, without personal data; set it on the cron service too,
      where it also reports each failing scraper and alerts if the daily run fails or doesn't run
      (Sentry Crons monitor `daily-ingest`). `SENTRY_TRACES_SAMPLE_RATE` (default 0) turns on performance traces.

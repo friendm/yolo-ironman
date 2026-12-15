@@ -29,6 +29,28 @@ def click(request, token):
     return HttpResponseRedirect(sponsor.link_url)
 
 
+def image(request, pk, name):
+    """A sponsor's image, read from storage. The random file name is the key; it changes on every upload,
+    so the response can be cached for a long time."""
+    from django.http import FileResponse
+
+    from .models import Sponsor
+
+    sponsor = get_object_or_404(Sponsor.objects.exclude(image=""), pk=pk)
+    if sponsor.image.name.rsplit("/", 1)[-1] != name:
+        raise Http404("Unknown image")
+    try:
+        handle = sponsor.image.open("rb")
+    except (FileNotFoundError, OSError) as exc:
+        raise Http404("Image missing") from exc
+    content_type = "image/png" if name.endswith(".png") else "image/jpeg"
+    response = FileResponse(handle, content_type=content_type)
+    response["Cache-Control"] = "public, max-age=2592000, immutable"
+    response["X-Content-Type-Options"] = "nosniff"
+    response["Content-Security-Policy"] = "default-src 'none'; sandbox"
+    return response
+
+
 def report(request, token):
     """The sponsor's own results page; the signed link is the password."""
     sponsor = sponsor_from(token, REPORT_SALT)
@@ -42,10 +64,12 @@ def report(request, token):
 
 @limit_posts("sponsor_order")
 def advertise(request):
-    form = OrderForm(request.POST or None)
+    form = OrderForm(request.POST or None, request.FILES or None)
     preview = None
     if request.method == "POST" and form.is_valid() and request.POST.get("action") == "preview":
         preview = form.cleaned_data  # shown beside the form; nothing is saved until they continue
+        if preview.get("image"):  # browsers can't keep a chosen file across page loads
+            messages.info(request, "Looks good. Choose your image again before you continue to payment.")
     elif request.method == "POST" and form.is_valid():
         sponsor = form.save()
         try:

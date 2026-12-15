@@ -10,6 +10,7 @@ from django.utils import timezone
 from digests.forms import target_choices
 from digests.models import jurisdiction_choices
 
+from . import images
 from .models import Sponsor
 
 
@@ -29,6 +30,11 @@ class OrderForm(forms.ModelForm):
     )
     weeks = forms.IntegerField(min_value=1, initial=4)
     link_url = forms.URLField(label="Link", max_length=500, assume_scheme="https")
+    image = forms.ImageField(
+        label="Logo or photo (optional)",
+        required=False,
+        help_text="JPEG, PNG or WebP, up to 5 MB. Square works best; it's shown small beside your message.",
+    )
 
     class Meta:
         model = Sponsor
@@ -39,12 +45,22 @@ class OrderForm(forms.ModelForm):
             "body": forms.Textarea(attrs={"rows": 3}),
         }
 
+    field_order = ["company", "contact_email", "headline", "body", "image", "link_url", "link_text"]
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["area"].choices = [("", "Every area")] + jurisdiction_choices()
         self.fields["targets"].choices = target_choices()
         self.fields["weeks"].help_text = f"1 to {settings.SPONSOR_MAX_WEEKS} weeks."
         self.fields["starts_on"].initial = next_monday()
+        if images.enabled():
+            self.fields["image"].widget.attrs["accept"] = images.ACCEPT
+        else:  # no durable storage configured: text-only ads
+            del self.fields["image"]
+
+    def clean_image(self):
+        upload = self.cleaned_data.get("image")
+        return images.clean(upload) if upload else None
 
     def clean_weeks(self):
         weeks = self.cleaned_data["weeks"]
@@ -91,6 +107,8 @@ class OrderForm(forms.ModelForm):
         sponsor.targets = self.cleaned_data["targets"]
         sponsor.price_cents = self.cleaned_data["weeks"] * settings.SPONSOR_WEEKLY_PRICE_CENTS
         sponsor.status = Sponsor.PENDING
+        if self.cleaned_data.get("image"):
+            sponsor.image = self.cleaned_data["image"]
         if commit:
             sponsor.save()
         return sponsor

@@ -176,8 +176,28 @@ USE_TZ = True
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 STATICFILES_DIRS = [BASE_DIR / "static"]
+# Uploaded files (sponsor images) go to an S3-compatible bucket when one is configured: a Railway bucket,
+# Cloudflare R2 or S3. Map the bucket's credentials to these names (Railway: variable references).
+BUCKET_NAME = os.environ.get("AWS_STORAGE_BUCKET_NAME", "").strip()
+_BUCKET_STORAGE = {
+    "BACKEND": "storages.backends.s3.S3Storage",
+    "OPTIONS": {
+        "bucket_name": BUCKET_NAME,
+        "endpoint_url": os.environ.get("AWS_S3_ENDPOINT_URL") or None,
+        "region_name": os.environ.get("AWS_S3_REGION_NAME") or None,
+        "access_key": os.environ.get("AWS_ACCESS_KEY_ID", ""),
+        "secret_key": os.environ.get("AWS_SECRET_ACCESS_KEY", ""),
+        "addressing_style": os.environ.get("AWS_S3_ADDRESSING_STYLE") or None,
+        "default_acl": None,  # private: the site serves the files itself
+        "querystring_auth": True,
+        "file_overwrite": False,
+    },
+}
+MEDIA_ROOT = BASE_DIR / "media"
+# Sponsor image uploads: on with a bucket, or locally while developing (Railway's own disk doesn't keep files).
+SPONSOR_IMAGES_ENABLED = env_bool("SPONSOR_IMAGES_ENABLED", bool(BUCKET_NAME) or DEBUG)
 STORAGES = {
-    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "default": _BUCKET_STORAGE if BUCKET_NAME else {"BACKEND": "django.core.files.storage.FileSystemStorage"},
     "staticfiles": {
         "BACKEND": (
             "django.contrib.staticfiles.storage.StaticFilesStorage"
@@ -318,7 +338,7 @@ CONTENT_SECURITY_POLICY = "; ".join(
         "default-src 'self'",
         "script-src 'self'" + (_ADS_SCRIPT if _ADS else ""),
         "style-src 'self'",
-        "img-src 'self' data:" + (_ADS_IMG if _ADS else ""),
+        "img-src 'self' data: blob:" + (_ADS_IMG if _ADS else ""),  # blob: the ad image preview
         "font-src 'self'",
         "connect-src 'self'" + (_ADS_CONNECT if _ADS else ""),
         "frame-src " + ("https://td.doubleclick.net https://www.googletagmanager.com" if _ADS else "'none'"),

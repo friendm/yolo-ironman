@@ -26,3 +26,23 @@
     update();
   });
 })();
+
+// The chosen image, shown in the preview straight from the file (nothing is uploaded until they pay).
+(function () {
+  var input = document.getElementById("id_image");
+  var img = document.querySelector("[data-preview-image]");
+  if (!input || !img) return;
+  var current = null;
+  input.addEventListener("change", function () {
+    if (current) URL.revokeObjectURL(current);
+    var file = input.files && input.files[0];
+    if (!file || !/^image\/(jpeg|png|webp)$/.test(file.type)) {
+      img.hidden = true;
+      current = null;
+      return;
+    }
+    current = URL.createObjectURL(file);
+    img.src = current;
+    img.hidden = false;
+  });
+})();

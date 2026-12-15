@@ -19,6 +19,8 @@ class Sponsor(models.Model):
     body = models.CharField(max_length=240, help_text="One or two sentences.")
     link_url = models.URLField(max_length=500)
     link_text = models.CharField(max_length=40, default="Learn more")
+    # A logo or product photo, cleaned by sponsors.images.clean (stored under a random name).
+    image = models.ImageField(upload_to="sponsors/", blank=True)
     # Empty means everywhere / every lead type.
     areas = models.JSONField(default=list, blank=True, help_text="Jurisdictions; empty means all.")
     targets = models.JSONField(default=list, blank=True, help_text="Lead types (TARGETS keys); empty means all.")
@@ -45,6 +47,12 @@ class Sponsor(models.Model):
         area_ok = not self.areas or bool(set(self.areas) & set(areas))
         target_ok = not self.targets or bool(set(self.targets) & set(targets))
         return area_ok and target_ok
+
+    @property
+    def image_url(self) -> str | None:
+        from .images import url
+
+        return url(self)
 
     def totals(self) -> dict[str, int]:
         agg = self.days.aggregate(impressions=models.Sum("impressions"), clicks=models.Sum("clicks"))
