@@ -24,8 +24,15 @@ TEXT_FIELDS = ("record_type", "status", "address", "name", "description", "parce
 OTHER_FIELDS = ("opened_date", "status_date", "latitude", "longitude")
 
 
+def _web_url(url: str | None) -> str:
+    """Only http(s) links are kept: a javascript: or data: URL from a source must never become a link."""
+    url = (url or "").strip()
+    return url if url.lower().startswith(("http://", "https://")) else ""
+
+
 def _values(p: ScrapedPermit) -> dict:
     values = {f: (getattr(p, f) or "")[: Permit._meta.get_field(f).max_length or None] for f in TEXT_FIELDS}
+    values["url"] = _web_url(values["url"])
     values.update({f: getattr(p, f) for f in OTHER_FIELDS})
     values["job_value"] = Decimal(str(round(p.job_value, 2))) if p.job_value is not None else None
     return values

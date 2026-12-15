@@ -58,6 +58,11 @@ class Permit(models.Model):
     def __str__(self):
         return f"{self.record_id} ({self.jurisdiction})"
 
+    @property
+    def link(self) -> str:
+        """The record's page at the source, only if it's an http(s) URL (never javascript: or data:)."""
+        return self.url if self.url.lower().startswith(("http://", "https://")) else ""
+
 
 class IngestRun(models.Model):
     source = models.CharField(max_length=50)

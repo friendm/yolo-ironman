@@ -20,6 +20,7 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.text import slugify
 from django.views.decorators.cache import cache_page
 from django.views.decorators.http import require_POST
@@ -245,7 +246,10 @@ def follow(request, pk):
         else:
             pref.contractors.add(contractor)
             messages.success(request, f"Following {contractor.name}: their new permits will be in your digest.")
-    return redirect(request.POST.get("next") or contractor_url(contractor))
+    next_url = request.POST.get("next", "")
+    if not url_has_allowed_host_and_scheme(next_url, {request.get_host()}, require_https=request.is_secure()):
+        next_url = contractor_url(contractor)  # never send people off-site
+    return redirect(next_url)
 
 
 def sitemap_entries() -> list[tuple[str, object]]:
