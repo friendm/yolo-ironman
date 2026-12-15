@@ -68,6 +68,13 @@ def free_signup(request):
     initial = {k: request.GET[k] for k in ("area",) if k in request.GET}
     if "target" in request.GET:
         initial["targets"] = request.GET.getlist("target")
+    following = None
+    if request.GET.get("follow", "").isdigit():
+        from records.models import Contractor
+
+        following = Contractor.objects.filter(pk=int(request.GET["follow"])).first()
+        if following:
+            initial["follow"] = following.pk
     form = FreeSignupForm(request.POST or None, initial=initial)
     if request.method == "POST" and form.is_valid():
         email = form.cleaned_data["email"]
@@ -75,12 +82,16 @@ def free_signup(request):
         if user is None:
             user = User.objects.create_user(email=email)  # no password: they sign in from the email link
             save_to_user(request, user)
-            DigestPreference.objects.create(
+            pref = DigestPreference.objects.create(
                 user=user,
                 frequency=settings.FREE_FREQUENCY,
                 jurisdictions=[form.cleaned_data["area"]],
                 targets=form.cleaned_data["targets"],
             )
+            if form.cleaned_data.get("follow"):
+                from records.models import Contractor
+
+                pref.contractors.add(*Contractor.objects.filter(pk=form.cleaned_data["follow"]))
             send_confirmation(user)
         elif user.email_confirmed_at is None:
             send_confirmation(user)
@@ -88,7 +99,7 @@ def free_signup(request):
             send_already_registered(user)
         # The same answer whether or not the address already had an account.
         return render(request, "accounts/free_check_email.html", {"email": email})
-    return render(request, "accounts/free_signup.html", {"form": form})
+    return render(request, "accounts/free_signup.html", {"form": form, "following": following})
 
 
 def free_confirm(request, token):

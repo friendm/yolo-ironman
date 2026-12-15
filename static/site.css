@@ -291,3 +291,6 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
 
 input.copy { width: 100%; padding: 10px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-strong);
   background: rgba(0, 0, 0, 0.35); color: var(--text); font: inherit; font-size: 14px; }
+a.state-card { color: var(--text); display: block; }
+a.state-card:hover { border-color: rgba(167, 139, 250, 0.45); }
+.follows li { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }

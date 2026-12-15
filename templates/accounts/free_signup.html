@@ -3,6 +3,7 @@
 {% block content %}
 <div class="card wide">
   <h1>Get permit leads free</h1>
+  {% if following %}<p class="message">You'll also get every new permit from <strong>{{ following.name }}</strong>.</p>{% endif %}
   <p class="lead">A weekly email of new building permits in your area, picked for the kind of work you sell to. No card, no password.</p>
   <form method="post">{% csrf_token %}
     {% include "_form.html" %}

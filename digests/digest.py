@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import logging
-from datetime import timedelta
+from datetime import date, timedelta
 from itertools import groupby
 
 from django.conf import settings
@@ -28,6 +28,7 @@ MAX_PERMITS = 500
 # Permits first seen since the last digest are new to us, but a backfill can add old ones;
 # leave out anything opened longer ago than this.
 MAX_AGE = timedelta(days=30)
+FOLLOWED_LABEL = "Followed contractor"
 
 
 def unsubscribe_token(pref: DigestPreference) -> str:
@@ -58,9 +59,10 @@ def permits_for(pref: DigestPreference, now, plan: Plan | None = None):
         qs = qs.exclude(record_type__icontains=word)
     if not settings.DIGEST_INCLUDE_TEMPORARY:
         qs = qs.exclude(record_id__contains="TMP-")
-    if not areas:  # nationwide is far too much for one email; areas must be chosen
+    followed = list(pref.contractors.values_list("pk", flat=True)[: plan.max_follows]) if pref.pk else []
+    if not areas and not followed:  # nationwide is far too much for one email; areas must be chosen
         return []
-    qs = qs.filter(jurisdiction__in=areas)
+    in_areas = qs.filter(jurisdiction__in=areas)
     if pref.keyword_list:
         match = Q()
         for kw in pref.keyword_list:
@@ -70,18 +72,27 @@ def permits_for(pref: DigestPreference, now, plan: Plan | None = None):
                 | Q(description__icontains=kw)
                 | Q(contractor__name__icontains=kw)
             )
-        qs = qs.filter(match)
-    permits = list(qs.select_related("contractor").order_by("jurisdiction", "-opened_date", "record_id"))
+        in_areas = in_areas.filter(match)
+    order = ("jurisdiction", "-opened_date", "record_id")
     wanted = set(targets)
-    picked = []
-    for p in permits:
+    picked = {}
+    for p in in_areas.select_related("contractor").order_by(*order):
         tags = targets_for(p.record_type, p.description, p.name)
         if wanted and not wanted.intersection(tags):
             continue
         # Shown in the email: the subscriber's own targets this permit fits (all of them if none chosen).
         p.target_labels = [TARGETS[t][0] for t in tags if not wanted or t in wanted]
-        picked.append(p)
-    return picked
+        picked[p.pk] = p
+    # Followed contractors: every new permit of theirs, in any area and of any kind.
+    for p in qs.filter(contractor_id__in=followed).select_related("contractor").order_by(*order):
+        if p.pk in picked:
+            picked[p.pk].target_labels = [*picked[p.pk].target_labels, FOLLOWED_LABEL]
+            continue
+        p.target_labels = [FOLLOWED_LABEL]
+        picked[p.pk] = p
+    return sorted(
+        picked.values(), key=lambda p: (p.jurisdiction, -(p.opened_date or date.min).toordinal(), p.record_id)
+    )
 
 
 def build_email(

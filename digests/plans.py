@@ -16,6 +16,7 @@ class Plan:
     max_permits: int | None
     contractor_contact: bool  # phone and license in the digest
     sponsors: bool
+    max_follows: int | None = None  # contractors followed
 
 
 PAID = Plan(True, None, None, None, None, True, False)
@@ -30,6 +31,7 @@ def free_plan() -> Plan:
         max_permits=settings.FREE_MAX_PERMITS,
         contractor_contact=settings.FREE_SHOW_CONTRACTOR_CONTACT,
         sponsors=True,
+        max_follows=settings.FREE_MAX_FOLLOWS,
     )
 
 

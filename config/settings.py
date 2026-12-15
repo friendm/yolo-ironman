@@ -202,6 +202,7 @@ FREE_MAX_AREAS = int(os.environ.get("FREE_MAX_AREAS", "1"))
 FREE_MAX_TARGETS = int(os.environ.get("FREE_MAX_TARGETS", "2"))
 FREE_MAX_PERMITS = int(os.environ.get("FREE_MAX_PERMITS", "150"))
 FREE_SHOW_CONTRACTOR_CONTACT = env_bool("FREE_SHOW_CONTRACTOR_CONTACT", False)
+FREE_MAX_FOLLOWS = int(os.environ.get("FREE_MAX_FOLLOWS", "3"))
 
 # Self-serve sponsorships (the Advertise page): a weekly price per slot, how many sponsors may share one
 # area and lead type at once, and who reviews new orders.

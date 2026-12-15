@@ -26,6 +26,8 @@ class FreeSignupForm(forms.Form):
         self.fields["targets"].choices = target_choices()
         self.fields["targets"].help_text = f"Pick up to {settings.FREE_MAX_TARGETS} on the free plan."
 
+    follow = forms.IntegerField(required=False, widget=forms.HiddenInput)
+
     def clean_email(self):
         return self.cleaned_data["email"].strip().lower()
 

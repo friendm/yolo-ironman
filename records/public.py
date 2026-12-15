@@ -165,6 +165,9 @@ def sitemap(request):
     for jurisdiction in areas().values():
         urls.append(settings.SITE_URL + area_url(jurisdiction))
         urls.extend(settings.SITE_URL + area_url(jurisdiction, k) for k in TARGETS)
+    from .contractor_pages import sitemap_urls
+
+    urls.extend(sitemap_urls())
     body = "".join(f"<url><loc>{u}</loc><changefreq>daily</changefreq></url>" for u in urls)
     xml = f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{body}</urlset>'
     return HttpResponse(xml, content_type="application/xml")

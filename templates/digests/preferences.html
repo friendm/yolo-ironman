@@ -9,5 +9,14 @@
     <button type="submit" class="button">Save</button>
     <a href="{% url 'account' %}">Cancel</a>
   </form>
+  <h2>Contractors you follow</h2>
+  {% if follows %}
+    <ul class="plain follows">{% for c, url in follows %}
+      <li><a href="{{ url }}">{{ c.name }}</a> <span class="small">{{ c.state }}</span>
+        <form method="post" action="{% url 'contractors:follow' c.pk %}" class="inline">{% csrf_token %}<input type="hidden" name="action" value="unfollow"><input type="hidden" name="next" value="{% url 'digests:preferences' %}"><button class="link" type="submit">Unfollow</button></form></li>
+    {% endfor %}</ul>
+  {% else %}
+    <p class="small">Follow a contractor from their page in <a href="{% url 'contractors:index' %}">Contractors</a> to get every permit they pull, wherever it is.{% if plan.max_follows %} The free plan follows up to {{ plan.max_follows }}.{% endif %}</p>
+  {% endif %}
 </div>
 {% endblock %}
