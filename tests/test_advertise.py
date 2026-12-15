@@ -129,3 +129,51 @@ def test_advertise_page_shows_audience(client):
     page = client.get(reverse("sponsors:advertise")).content.decode()
     assert "Advertise to the people pulling permits" in page and "$150 a week" in page
     assert "<td>City of Atlanta, GA</td><td>1</td>" in page
+
+
+def test_preview_shows_the_ad_without_saving_or_paying(client):
+    with mock.patch("stripe.checkout.Session.create") as create:
+        resp = order(client, action="preview", headline="Roll-offs by 7 AM", body="Builder accounts on net-30.")
+    page = resp.content.decode()
+    assert resp.status_code == 200 and not create.called and Sponsor.objects.count() == 0
+    assert "Roll-offs by 7 AM" in page and "Builder accounts on net-30." in page and "Continue to payment" in page
+    assert "js/ad-preview.js" in page and "<script>" not in page  # live preview from a static file
+
+
+def test_staff_preview_is_the_real_email_and_test_email_action(client, mailoutbox):
+    from accounts.models import User
+
+    today = timezone.localdate()
+    s = Sponsor.objects.create(
+        company="Acme",
+        contact_email="a@b.example",
+        headline="Dumpsters <today>",
+        body="B & C",
+        link_url="https://acme.example",
+        starts_on=today,
+        ends_on=today,
+        areas=["City of Atlanta, GA"],
+    )
+    url = reverse("sponsors:email_preview", args=[s.pk])
+    assert client.get(url).status_code == 302  # staff only
+    staff = User.objects.create_user(
+        email="staff@example.com", password="x-long-pass-1", is_staff=True, is_superuser=True
+    )
+    client.force_login(staff)
+    resp = client.get(url)
+    html = resp.content.decode()
+    assert "Sponsored · Acme" in html and "Dumpsters &lt;today&gt;" in html and "B &amp; C" in html
+    assert (
+        "style-src 'unsafe-inline'" in resp["Content-Security-Policy"]
+        and "script-src" not in resp["Content-Security-Policy"]
+    )
+
+    from django.contrib.admin.sites import site
+
+    from sponsors.admin import SponsorAdmin
+
+    admin = SponsorAdmin(Sponsor, site)
+    request = mock.Mock(user=staff)
+    with mock.patch.object(admin, "message_user"):
+        admin.send_test(request, Sponsor.objects.filter(pk=s.pk))
+    assert mailoutbox[-1].to == ["staff@example.com"] and "Sponsored · Acme" in mailoutbox[-1].alternatives[0][0]
