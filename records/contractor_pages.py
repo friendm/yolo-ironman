@@ -15,6 +15,7 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db.models import Count, Q
+from django.db.models.functions import Coalesce
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -28,6 +29,7 @@ from digests.plans import plan_for
 from permits.leads import TARGETS, targets_for, work_and_detail
 
 from .models import Contractor, Permit
+from .narrative import city_of, contractor_summary, pretty_name
 from .public import area_url, street_only
 
 WINDOW_DAYS = 90
@@ -69,6 +71,27 @@ def active_contractors(state: str | None = None, minimum: int = MIN_INDEXED):
     return qs.order_by("-recent", "name")
 
 
+def _similar(contractor: Contractor, areas: Counter, kinds: Counter, limit: int = 6) -> list[tuple[str, str, int]]:
+    """Other contractors busiest in this contractor's main area and kind of work: (name, url, permits)."""
+    if not areas:
+        return []
+    from .leaderboard import standings
+
+    main_kind = next((k for k, _ in kinds.most_common() if k != "job_site"), None)
+    rows = standings(areas.most_common(1)[0][0], WINDOW_DAYS, main_kind)["rows"]
+    return [(pretty_name(r["c"].name), r["url"], r["n"]) for r in rows if r["c"].pk != contractor.pk][:limit]
+
+
+def _has_history(jurisdictions: list[str], cutoff) -> bool:
+    """Do we hold any permits for these areas from the window before? (Not yet, right after launch.)"""
+    return (
+        Permit.objects.filter(jurisdiction__in=jurisdictions)
+        .annotate(day=Coalesce("status_date", "opened_date"))
+        .filter(day__lt=cutoff, day__gte=cutoff - timedelta(days=WINDOW_DAYS))
+        .exists()
+    )
+
+
 @cache_page(CACHE_SECONDS)
 def detail(request, state, slug):
     pk = slug.rsplit("-", 1)[-1]
@@ -81,12 +104,15 @@ def detail(request, state, slug):
     permits = list(_recent([contractor.pk]).order_by("-status_date", "-opened_date", "-record_id"))
     kinds: Counter[str] = Counter()
     areas: Counter[str] = Counter()
+    cities: Counter[str] = Counter()
     total = Decimal(0)
     rows = []
     for p in permits:
         tags = targets_for(p.record_type, p.description, p.name)
         kinds.update(tags)
         areas[p.jurisdiction] += 1
+        if city := city_of(p.address):
+            cities[city] += 1
         total += p.job_value or 0
         if len(rows) < SHOWN:
             rows.append(
@@ -104,7 +130,31 @@ def detail(request, state, slug):
         request.user.is_authenticated
         and DigestPreference.objects.filter(user=request.user, contractors=contractor).exists()
     )
+    cutoff = _cutoff()
+    prev_count = (
+        Permit.objects.filter(contractor=contractor)
+        .annotate(day=Coalesce("status_date", "opened_date"))
+        .filter(day__lt=cutoff, day__gte=cutoff - timedelta(days=WINDOW_DAYS))
+        .count()
+    )
+    from .badges import badge_info
+
+    badge = badge_info(contractor) if len(permits) >= MIN_INDEXED else {"eligible": False}
     context = {
+        "badge": badge,
+        "badge_url": reverse("contractors:badge", args=[state, slug]),
+        "summary": contractor_summary(
+            contractor.name,
+            len(permits),
+            WINDOW_DAYS,
+            kinds,
+            areas,
+            cities,
+            total,
+            prev_count,
+            has_history=_has_history(list(areas), cutoff),
+        ),
+        "display_name": pretty_name(contractor.name),
         "c": contractor,
         "state_name": STATE_NAMES.get(contractor.state, contractor.state),
         "count": len(permits),
@@ -119,6 +169,31 @@ def detail(request, state, slug):
         + f"?follow={contractor.pk}"
         + (f"&area={areas.most_common(1)[0][0]}" if areas else ""),
     }
+    context["similar"] = _similar(contractor, areas, kinds)
+    context["updated"] = contractor.last_permit_date
+    context["top_area"] = areas.most_common(1)[0][0].rsplit(",", 1)[0] if areas else context["state_name"]
+    from .structured import breadcrumbs, to_jsonld
+
+    st_slug = (contractor.state or "us").lower()
+    org = {
+        "@type": "Organization",
+        "name": pretty_name(contractor.name),
+        "url": settings.SITE_URL + canonical,
+        "description": context["summary"],
+        "areaServed": [{"@type": "Place", "name": a} for a, _ in areas.most_common(5)],
+    }
+    if contractor.license_number:
+        org["identifier"] = contractor.license_number
+    context["jsonld"] = to_jsonld(
+        org,
+        breadcrumbs(
+            [
+                ("Contractors", reverse("contractors:index")),
+                (context["state_name"], reverse("contractors:state", args=[st_slug])),
+                (pretty_name(contractor.name), canonical),
+            ]
+        ),
+    )
     return render(request, "public/contractor.html", context)
 
 
@@ -173,5 +248,5 @@ def follow(request, pk):
     return redirect(request.POST.get("next") or contractor_url(contractor))
 
 
-def sitemap_urls() -> list[str]:
-    return [settings.SITE_URL + contractor_url(c) for c in active_contractors()[:20000]]
+def sitemap_entries() -> list[tuple[str, object]]:
+    return [(settings.SITE_URL + contractor_url(c), c.last_permit_date) for c in active_contractors()[:20000]]

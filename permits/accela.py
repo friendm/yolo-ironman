@@ -304,6 +304,8 @@ def _by_type_newest_first(client: AccelaClient, since: date, until: date) -> Ite
 LICENSE_LINE = re.compile(r"^([A-Z][A-Z /&.-]*?)\s{2,}(\S+)$")
 CITY_LINE = re.compile(r",\s*[A-Z]{2},?\s*\d{5}")
 COUNTRY_LINES = {"UNITED STATES", "USA", "US", "UNITED STATES OF AMERICA"}
+# "GA, United States", "Atlanta, GA", "ATLANTA, GA, USA": a place, not a company.
+LOCATION_LINE = re.compile(r"^([A-Za-z .'-]+,\s*)?[A-Z]{2}(,\s*(United States|USA|US))?$", re.I)
 NOT_CONTRACTORS = ("ARCH", "ENGINEER", "PROF ENG", "LANDSCAPE ARCH")
 
 
@@ -327,7 +329,7 @@ def parse_detail(html: str) -> dict[str, str | float | None]:
             license_class, license_number = m.group(1).strip(), m.group(2)
             lines = lines[:-1]
         lines = [" ".join(x.split()) for x in lines]
-        lines = [x for x in lines if x.upper() not in COUNTRY_LINES]
+        lines = [x for x in lines if x.upper() not in COUNTRY_LINES and not LOCATION_LINE.match(x)]
         names: list[str] = []
         for line in lines:
             if CITY_LINE.search(line) or re.match(r"^\d", line) or re.fullmatch(r"[\w-]*\d[\w-]*", line):

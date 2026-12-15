@@ -2,6 +2,7 @@
 {% block title %}Advertise · {{ SITE_NAME }}{% endblock %}
 {% block meta %}<meta name="description" content="Reach contractors, subcontractors and suppliers in the permit digests for the areas and kinds of work you sell to.">{% endblock %}
 {% block content %}
+{% load static %}<script src="{% static 'js/ad-preview.js' %}" defer></script>
 <h1>Advertise to the people pulling permits</h1>
 <p class="lead left">Your message goes in the free permit digest of subscribers in the areas and lead types you pick: contractors, subs, suppliers and job-site services. One or two sponsors per area and lead type, never more. ${{ weekly|floatformat:"0g" }} a week.</p>
 
@@ -13,12 +14,19 @@
 </table></div>
 {% endif %}
 
-<div class="card wide">
+<div class="advertise-layout">
+<div class="card">
   <h2>Book a sponsorship</h2>
   <p class="small">You pay now; we review your message within one business day and refund it if we can't run it.</p>
   <form method="post">{% csrf_token %}
     {% include "_form.html" %}
-    <button type="submit" class="button">Continue to payment</button>
+    <div class="form-actions">
+      <button type="submit" class="button" name="action" value="pay">Continue to payment</button>
+      <button type="submit" class="button secondary" name="action" value="preview">Preview</button>
+    </div>
+    {% if previewed %}<p class="small">Looks right? Continue to payment. Otherwise edit and preview again.</p>{% endif %}
   </form>
+</div>
+{% include "sponsors/_preview.html" %}
 </div>
 {% endblock %}

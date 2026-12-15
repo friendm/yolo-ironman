@@ -11,9 +11,12 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="{{ page_url }}">{% endblock %}
 {% block content %}
-<p class="crumbs"><a href="{% url 'reports:index' %}">Reports</a> · <a href="{{ reports_page }}">{{ area_name }}</a></p>
+<p class="crumbs"><a href="{% url 'reports:index' %}">Reports</a> · <a href="{{ reports_page }}">{{ area_name }}</a> · <a href="{{ leaderboard_page }}">Contractor leaderboard</a></p>
 <h1>{{ area_name }} building permits, {{ month_name }}</h1>
 <p class="lead left">{% if partial %}Month to date. {% endif %}{{ total }} permits{% if total_change is not None %}, {% if total_change >= 0 %}up {{ total_change }}%{% else %}down {{ total_change|cut:"-" }}%{% endif %} on <a href="{{ prev_url }}">{{ prev_name }}</a>{% endif %}{% if value %}, ${{ value|floatformat:"0g" }} in declared job value{% endif %}.</p>
+
+<p class="summary">{{ summary }}</p>
+<p class="small updated">Updated {{ updated|date:"F j, Y" }} · from public permit records</p>
 
 <div class="stats report-stats">
   <div class="stat"><b>{{ total }}</b><span>permits</span></div>

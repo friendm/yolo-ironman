@@ -3,8 +3,9 @@ import logging
 import stripe
 from django.conf import settings
 from django.contrib import messages
+from django.contrib.admin.views.decorators import staff_member_required
 from django.http import Http404, HttpResponseRedirect
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
 from billing.stripe_sync import StripeNotConfigured
@@ -42,7 +43,10 @@ def report(request, token):
 @limit_posts("sponsor_order")
 def advertise(request):
     form = OrderForm(request.POST or None)
-    if request.method == "POST" and form.is_valid():
+    preview = None
+    if request.method == "POST" and form.is_valid() and request.POST.get("action") == "preview":
+        preview = form.cleaned_data  # shown beside the form; nothing is saved until they continue
+    elif request.method == "POST" and form.is_valid():
         sponsor = form.save()
         try:
             return redirect(payments.checkout_url(sponsor))
@@ -52,7 +56,13 @@ def advertise(request):
     return render(
         request,
         "sponsors/advertise.html",
-        {"form": form, "audience": audience(), "weekly": settings.SPONSOR_WEEKLY_PRICE_CENTS / 100},
+        {
+            "form": form,
+            "audience": audience(),
+            "weekly": settings.SPONSOR_WEEKLY_PRICE_CENTS / 100,
+            "p": preview or (form.data if form.is_bound else {}),
+            "previewed": preview is not None,
+        },
     )
 
 
@@ -99,3 +109,56 @@ def audience() -> list[dict]:
     )
     rows = [{"area": a, "subscribers": n, "permits": permits.get(a, 0)} for a, n in counts.items()]
     return sorted(rows, key=lambda r: (-r["subscribers"], r["area"]))[:25]
+
+
+# Exact rendering of an ad in a sample digest, for staff reviewing orders. It's the real email template
+# (inline styles), so this one response allows inline styles; everything in it is escaped.
+EMAIL_PREVIEW_CSP = (
+    "default-src 'none'; style-src 'unsafe-inline'; img-src * data:; frame-ancestors 'none'; base-uri 'none'"
+)
+
+
+def sample_digest_html(sponsor) -> str:
+    from django.template.loader import render_to_string
+    from django.urls import reverse
+
+    from digests.plans import free_plan
+    from records.exports import recent
+
+    area = (sponsor.areas or [None])[0]
+    qs = recent(30).select_related("contractor").order_by("-status_date", "-opened_date")
+    permits = list((qs.filter(jurisdiction=area) if area else qs)[:6])
+    from itertools import groupby
+
+    from permits.leads import TARGETS, targets_for
+
+    for p in permits:
+        p.target_labels = [TARGETS[t][0] for t in targets_for(p.record_type, p.description, p.name)][:2]
+    context = {
+        "SITE_NAME": settings.SITE_NAME,
+        "PRICE_DISPLAY": settings.PRICE_DISPLAY,
+        "MAILING_ADDRESS": settings.MAILING_ADDRESS,
+        "plan": free_plan(),
+        "sponsor": sponsor,
+        "sponsor_url": sponsor.link_url,
+        "count": len(permits),
+        "shown": len(permits),
+        "groups": [(j, list(ps)) for j, ps in groupby(permits, key=lambda p: p.jurisdiction)],
+        "upgrade_url": settings.SITE_URL + reverse("billing:subscribe"),
+        "account_url": settings.SITE_URL + reverse("account"),
+        "unsubscribe_url": "#",
+        "forward_url": "#",
+    }
+    return render_to_string("digests/email.html", context)
+
+
+@staff_member_required
+def email_preview(request, pk):
+    from django.http import HttpResponse
+
+    from .models import Sponsor
+
+    sponsor = get_object_or_404(Sponsor, pk=pk)
+    response = HttpResponse(sample_digest_html(sponsor))
+    response["Content-Security-Policy"] = EMAIL_PREVIEW_CSP
+    return response

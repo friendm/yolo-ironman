@@ -27,6 +27,7 @@ from permits.leads import TARGETS, targets_for, work_and_detail
 
 from .contractor_pages import contractor_url
 from .models import Permit
+from .narrative import report_summary
 from .public import _split, area_url, areas, street_only
 
 CACHE_SECONDS = 6 * 3600
@@ -89,7 +90,7 @@ def stats(jurisdiction: str, year: int, month: int) -> dict:
         "prev_total": len(prev),
         "total_change": change(len(permits), len(prev)),
         "kinds": [
-            {"label": TARGETS[k][0], "n": n, "change": change(n, prev_kinds[k])}
+            {"key": k, "label": TARGETS[k][0], "n": n, "change": change(n, prev_kinds[k])}
             for k, n in sorted(kinds.items(), key=lambda kv: -kv[1])
         ],
         "top": [{**r, "url": contractor_url(r["c"])} for r in top],
@@ -151,6 +152,17 @@ def month(request, state, area, ym):
     py, pm = _prev(year, mon)
     context = {
         **data,
+        "summary": report_summary(
+            name,
+            date(year, mon, 1).strftime("%B %Y"),
+            data["total"],
+            data["total_change"],
+            date(py, pm, 1).strftime("%B"),
+            data["kinds"],
+            data["top"],
+            data["biggest"],
+            data["value"],
+        ),
         "jurisdiction": jurisdiction,
         "area_name": name,
         "state_name": STATE_NAMES.get(st, st),
@@ -160,10 +172,35 @@ def month(request, state, area, ym):
         "prev_name": date(py, pm, 1).strftime("%B"),
         "area_page": area_url(jurisdiction),
         "reports_page": reverse("reports:area", args=[state, area]),
+        "leaderboard_page": reverse("leaderboards:area", args=[state, area]),
+        "updated": min(today, _month_bounds(year, mon)[1]),
         "card_url": settings.SITE_URL + report_url(jurisdiction, year, mon, card=True),
         "page_url": settings.SITE_URL + report_url(jurisdiction, year, mon),
         "signup_url": reverse("free_signup") + "?" + _qs(jurisdiction),
     }
+    from .structured import breadcrumbs, publisher, to_jsonld
+
+    start, end = _month_bounds(year, mon)
+    context["jsonld"] = to_jsonld(
+        {
+            "@type": "Dataset",
+            "name": f"{name} building permits, {context['month_name']}",
+            "description": context["summary"],
+            "url": context["page_url"],
+            "temporalCoverage": f"{start.isoformat()}/{end.isoformat()}",
+            "spatialCoverage": {"@type": "Place", "name": jurisdiction},
+            "creator": publisher(),
+            "isAccessibleForFree": True,
+            "image": context["card_url"],
+        },
+        breadcrumbs(
+            [
+                ("Reports", reverse("reports:index")),
+                (name, context["reports_page"]),
+                (context["month_name"], report_url(jurisdiction, year, mon)),
+            ]
+        ),
+    )
     return render(request, "public/report.html", context)
 
 
@@ -265,7 +302,7 @@ def draw_card(title: str, subtitle: str, big: str, change: int | None, lines: li
     return buf.getvalue()
 
 
-def sitemap_urls() -> list[str]:
+def sitemap_entries() -> list[tuple[str, object]]:
     """The last three full months for every area with permits in them."""
     today = timezone.localdate()
     start = today.replace(day=1)
@@ -282,4 +319,11 @@ def sitemap_urls() -> list[str]:
         .annotate(n=Count("id"))
         .filter(n__gte=10)
     )
-    return [settings.SITE_URL + report_url(r["jurisdiction"], r["m"].year, r["m"].month) for r in rows if r["m"]]
+    return [
+        (
+            settings.SITE_URL + report_url(r["jurisdiction"], r["m"].year, r["m"].month),
+            _month_bounds(r["m"].year, r["m"].month)[1],
+        )
+        for r in rows
+        if r["m"]
+    ]

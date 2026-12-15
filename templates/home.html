@@ -1,5 +1,6 @@
 {% extends "base.html" %}
-{% block meta %}<meta name="description" content="New building permits from {{ COVERAGE.jurisdictions }}+ US cities and counties, sorted by the work you sell to, in your inbox. Free weekly, or daily with contractor phone numbers.">{% endblock %}
+{% block meta %}<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebSite", "name": "{{ SITE_NAME|escapejs }}", "url": "{{ SITE_URL|escapejs }}/"}, {"@type": "Organization", "name": "{{ SITE_NAME|escapejs }}", "url": "{{ SITE_URL|escapejs }}/", "logo": "{{ SITE_URL|escapejs }}/static/logo.png"}]}</script>
+<meta name="description" content="New building permits from {{ COVERAGE.jurisdictions }}+ US cities and counties, sorted by the work you sell to, in your inbox. Free weekly, or daily with contractor phone numbers.">{% endblock %}
 {% block content %}
 <section class="hero">
   <span class="eyebrow"><span class="dot"></span>Live in {{ COVERAGE.jurisdictions }}+ cities and counties</span>

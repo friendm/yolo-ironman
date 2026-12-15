@@ -34,7 +34,10 @@ class OrderForm(forms.ModelForm):
         model = Sponsor
         fields = ("company", "contact_email", "headline", "body", "link_url", "link_text", "starts_on")
         labels = {"contact_email": "Your email", "link_url": "Link", "link_text": "Link text", "starts_on": "Start"}
-        widgets = {"starts_on": forms.DateInput(attrs={"type": "date"})}
+        widgets = {
+            "starts_on": forms.DateInput(attrs={"type": "date"}),
+            "body": forms.Textarea(attrs={"rows": 3}),
+        }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

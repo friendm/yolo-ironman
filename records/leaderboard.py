@@ -26,6 +26,7 @@ from permits.leads import TARGETS, targets_for
 
 from .contractor_pages import contractor_url
 from .models import Permit
+from .narrative import leaderboard_summary
 from .public import _split, area_url, areas
 
 PERIODS = {30: "30 days", 90: "90 days", 365: "12 months"}
@@ -128,6 +129,14 @@ def area(request, state, area):
     title_kind = f"{TARGETS[kind][0]} " if kind else ""
     context = {
         **data,
+        "summary": leaderboard_summary(
+            _split(jurisdiction)[0],
+            PERIODS[period],
+            data["rows"],
+            data["contractors"],
+            data["permits"],
+            kind,
+        ),
         "rows": data["rows"][:SHOWN],
         "jurisdiction": jurisdiction,
         "area_name": name,
@@ -145,6 +154,31 @@ def area(request, state, area):
         "canonical": settings.SITE_URL + leaderboard_url(jurisdiction, period, kind),
         "signup_url": reverse("free_signup") + "?" + urlencode({"area": jurisdiction, "utm_source": "leaderboard"}),
     }
+    context["nearby"] = [
+        (_split(j)[0], leaderboard_url(j)) for j in sorted(areas().values()) if j != jurisdiction and _split(j)[1] == st
+    ][:12]
+    context["updated"] = timezone.localdate()
+    from .structured import breadcrumbs, to_jsonld
+
+    context["jsonld"] = to_jsonld(
+        {
+            "@type": "ItemList",
+            "name": f"Most permits pulled in {name}, last {PERIODS[period]}",
+            "description": context["summary"],
+            "itemListOrder": "https://schema.org/ItemListOrderDescending",
+            "numberOfItems": len(context["rows"]),
+            "itemListElement": [
+                {"@type": "ListItem", "position": i, "name": r["c"].name, "url": settings.SITE_URL + r["url"]}
+                for i, r in enumerate(context["rows"], start=1)
+            ],
+        },
+        breadcrumbs(
+            [
+                ("Leaderboards", reverse("leaderboards:index")),
+                (name, leaderboard_url(jurisdiction)),
+            ]
+        ),
+    )
     return render(request, "public/leaderboard.html", context)
 
 
@@ -173,7 +207,7 @@ def index(request):
     return render(request, "public/leaderboards_index.html", {"groups": sorted(groups.items())})
 
 
-def sitemap_urls() -> list[str]:
+def sitemap_entries() -> list[tuple[str, object]]:
     cutoff = timezone.localdate() - timedelta(days=DEFAULT_PERIOD)
     busy = (
         Permit.objects.filter(contractor__isnull=False)
@@ -183,4 +217,5 @@ def sitemap_urls() -> list[str]:
         .annotate(n=Count("id"))
         .filter(n__gte=10)
     )
-    return [settings.SITE_URL + leaderboard_url(r["jurisdiction"]) for r in busy]
+    today = timezone.localdate()
+    return [(settings.SITE_URL + leaderboard_url(r["jurisdiction"]), today) for r in busy]
