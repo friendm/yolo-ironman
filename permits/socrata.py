@@ -162,7 +162,7 @@ def fetch(
     limit: int | None = None,
 ) -> Iterator[Permit]:
     """Yield the dataset's permits in the date window, paging with $offset in a stable order."""
-    session = session or PoliteSession(delay=0.5)
+    session = session or PoliteSession()
     where = build_where(source, since, until)
     offset = 0
     count = 0

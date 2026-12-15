@@ -9,6 +9,17 @@ def privacy(request):
     return render(request, "marketing/privacy.html", {"contact": settings.PRIVACY_CONTACT_EMAIL})
 
 
+def bot(request):
+    """What NewPullsBot is: the page its User-Agent points to, for site operators."""
+    from permits.http import BOT_NAME, MIN_DELAY
+
+    return render(
+        request,
+        "marketing/bot.html",
+        {"contact": settings.PRIVACY_CONTACT_EMAIL, "bot_name": BOT_NAME, "min_delay": MIN_DELAY},
+    )
+
+
 def opt_out(request):
     """'Do Not Sell or Share My Personal Information': stop loading ad tracking in this browser."""
     if request.method == "POST":

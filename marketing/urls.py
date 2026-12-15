@@ -6,5 +6,6 @@ app_name = "marketing"
 urlpatterns = [
     path("privacy/", views.privacy, name="privacy"),
     path("privacy/do-not-sell-or-share/", views.opt_out, name="opt_out"),
+    path("bot/", views.bot, name="bot"),
     path("sample/<str:token>/", outreach.sample, name="sample"),
 ]

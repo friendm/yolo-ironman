@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}{{ bot_name }} · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<article class="card wide prose">
+  <h1>{{ bot_name }}</h1>
+  <p>{{ bot_name }} is the crawler behind {{ SITE_NAME }}. Once a day, early in the morning, it reads building permits that cities and counties publish: open-data APIs where they exist, and public permit search pages where they don't.</p>
+  <h2>How it behaves</h2>
+  <ul>
+    <li>It identifies itself as <code>{{ bot_name }}</code> in its User-Agent, with a link to this page.</li>
+    <li>It reads and obeys <code>robots.txt</code>, including <code>Crawl-delay</code>.</li>
+    <li>It makes one request at a time per site, at least {{ min_delay|floatformat:0 }} second apart, and backs off when a server is busy (honoring <code>Retry-After</code>).</li>
+    <li>It only fetches recent permits, and doesn't re-read pages it has already read.</li>
+    <li>It never logs in, fills in CAPTCHAs or works around access controls.</li>
+  </ul>
+  <h2>To slow it down or block it</h2>
+  <p>Add a <code>Crawl-delay</code> or a <code>Disallow</code> rule for <code>User-agent: {{ bot_name }}</code> to your robots.txt; it's honored on the next run.{% if contact %} Or email <a href="mailto:{{ contact }}">{{ contact }}</a> and we'll adjust or stop, or arrange a data feed that's easier on your servers.{% endif %}</p>
+</article>
+{% endblock %}

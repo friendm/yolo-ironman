@@ -170,7 +170,7 @@ def fetch(
     limit: int | None = None,
 ) -> Iterator[Permit]:
     """Yield every permit in the source's layers within the date window, paging with resultOffset."""
-    session = session or PoliteSession(delay=0.5)
+    session = session or PoliteSession()
     if source.date_text_format and since and until:
         days = [date.fromordinal(d) for d in range(since.toordinal(), until.toordinal() + 1)]
         where = f"{source.date_field} IN ({', '.join(repr(d.strftime(source.date_text_format)) for d in days)})"

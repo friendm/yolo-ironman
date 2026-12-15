@@ -74,7 +74,7 @@ def fetch(
     session: PoliteSession | None = None,
     limit: int | None = None,
 ) -> Iterator[Permit]:
-    session = session or PoliteSession(delay=0.5)
+    session = session or PoliteSession()
     flt = build_filter(source, since, until)
     count = 0
     skip = 0

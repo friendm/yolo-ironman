@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import logging
 import re
-from collections.abc import Iterator
+from collections.abc import Container, Iterator
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from urllib.parse import urljoin, urlsplit
@@ -210,7 +210,7 @@ def to_permit(source: AccelaSource, row: dict[str, str], link: str | None) -> Pe
 class AccelaClient:
     def __init__(self, source: AccelaSource, session: PoliteSession | None = None):
         self.source = source
-        self.session = session or PoliteSession(delay=1.5)
+        self.session = session or PoliteSession(delay=2.0)
         parts = urlsplit(source.search_url)
         self.origin = f"{parts.scheme}://{parts.netloc}"
 
@@ -375,8 +375,10 @@ def fetch(
     until: date,
     session: PoliteSession | None = None,
     limit: int | None = None,
+    known: Container[str] = (),
 ) -> Iterator[Permit]:
-    """Yield each permit opened in [since, until] once."""
+    """Yield each permit opened in [since, until] once. Detail pages aren't read again for `known` record
+    ids (already stored with their contractor), so the daily look-back doesn't re-crawl them."""
     client = AccelaClient(source, session)
     sweep = _by_day if source.supports_date_range else _by_type_newest_first
     seen: set[str] = set()
@@ -392,5 +394,6 @@ def fetch(
         if limit and len(seen) >= limit:
             break
     for permit in found:
-        _add_details(client, permit)
+        if permit.record_id not in known:
+            _add_details(client, permit)
         yield permit
