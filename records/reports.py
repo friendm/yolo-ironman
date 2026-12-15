@@ -176,6 +176,29 @@ def month(request, state, area, ym):
         "page_url": settings.SITE_URL + report_url(jurisdiction, year, mon),
         "signup_url": reverse("free_signup") + "?" + _qs(jurisdiction),
     }
+    from .structured import breadcrumbs, publisher, to_jsonld
+
+    start, end = _month_bounds(year, mon)
+    context["jsonld"] = to_jsonld(
+        {
+            "@type": "Dataset",
+            "name": f"{name} building permits, {context['month_name']}",
+            "description": context["summary"],
+            "url": context["page_url"],
+            "temporalCoverage": f"{start.isoformat()}/{end.isoformat()}",
+            "spatialCoverage": {"@type": "Place", "name": jurisdiction},
+            "creator": publisher(),
+            "isAccessibleForFree": True,
+            "image": context["card_url"],
+        },
+        breadcrumbs(
+            [
+                ("Reports", reverse("reports:index")),
+                (name, context["reports_page"]),
+                (context["month_name"], report_url(jurisdiction, year, mon)),
+            ]
+        ),
+    )
     return render(request, "public/report.html", context)
 
 

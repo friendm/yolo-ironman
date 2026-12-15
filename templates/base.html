@@ -6,7 +6,9 @@
   <meta name="theme-color" content="#09090f">
   <title>{% block title %}{{ SITE_NAME }}{% endblock %}</title>
   {% block meta %}{% endblock %}
+  {% if jsonld %}<script type="application/ld+json">{{ jsonld }}</script>{% endif %}
   <link rel="preload" href="{% static 'fonts/inter-latin.woff2' %}" as="font" type="font/woff2" crossorigin>
+  <link rel="icon" type="image/png" href="{% static 'favicon.png' %}">
   <link rel="stylesheet" href="{% static 'site.css' %}">
   {% if ADS.enabled %}{% if conversion %}<meta name="ads-conversion" content="{{ conversion.send_to }}"{% if conversion.value is not None %} data-value="{{ conversion.value }}" data-currency="{{ conversion.currency }}"{% endif %}{% if conversion.transaction_id %} data-transaction="{{ conversion.transaction_id }}"{% endif %}>{% endif %}
   <script src="{% static 'js/ads.js' %}" data-ads-id="{{ ADS.id }}" defer></script>{% endif %}

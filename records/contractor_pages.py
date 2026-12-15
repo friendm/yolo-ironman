@@ -158,6 +158,28 @@ def detail(request, state, slug):
         + f"?follow={contractor.pk}"
         + (f"&area={areas.most_common(1)[0][0]}" if areas else ""),
     }
+    from .structured import breadcrumbs, to_jsonld
+
+    st_slug = (contractor.state or "us").lower()
+    org = {
+        "@type": "Organization",
+        "name": pretty_name(contractor.name),
+        "url": settings.SITE_URL + canonical,
+        "description": context["summary"],
+        "areaServed": [{"@type": "Place", "name": a} for a, _ in areas.most_common(5)],
+    }
+    if contractor.license_number:
+        org["identifier"] = contractor.license_number
+    context["jsonld"] = to_jsonld(
+        org,
+        breadcrumbs(
+            [
+                ("Contractors", reverse("contractors:index")),
+                (context["state_name"], reverse("contractors:state", args=[st_slug])),
+                (pretty_name(contractor.name), canonical),
+            ]
+        ),
+    )
     return render(request, "public/contractor.html", context)
 
 

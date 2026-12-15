@@ -154,6 +154,27 @@ def area(request, state, area):
         "canonical": settings.SITE_URL + leaderboard_url(jurisdiction, period, kind),
         "signup_url": reverse("free_signup") + "?" + urlencode({"area": jurisdiction, "utm_source": "leaderboard"}),
     }
+    from .structured import breadcrumbs, to_jsonld
+
+    context["jsonld"] = to_jsonld(
+        {
+            "@type": "ItemList",
+            "name": f"Most permits pulled in {name}, last {PERIODS[period]}",
+            "description": context["summary"],
+            "itemListOrder": "https://schema.org/ItemListOrderDescending",
+            "numberOfItems": len(context["rows"]),
+            "itemListElement": [
+                {"@type": "ListItem", "position": i, "name": r["c"].name, "url": settings.SITE_URL + r["url"]}
+                for i, r in enumerate(context["rows"], start=1)
+            ],
+        },
+        breadcrumbs(
+            [
+                ("Leaderboards", reverse("leaderboards:index")),
+                (name, leaderboard_url(jurisdiction)),
+            ]
+        ),
+    )
     return render(request, "public/leaderboard.html", context)
 
 

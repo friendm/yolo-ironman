@@ -136,6 +136,12 @@ def _page(request, state: str, area: str, target: str | None):
         + "?"
         + urlencode({"area": jurisdiction, **({"target": target} if target else {})}),
     }
+    from .structured import breadcrumbs, to_jsonld
+
+    crumbs = [("Permits", reverse("public:index")), (name, area_url(jurisdiction))]
+    if target:
+        crumbs.append((label, area_url(jurisdiction, target)))
+    context["jsonld"] = to_jsonld(breadcrumbs(crumbs))
     return render(request, "public/area.html", context)
 
 

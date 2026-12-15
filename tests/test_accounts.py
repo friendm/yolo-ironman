@@ -1,3 +1,5 @@
+import re
+
 import pytest
 from django.urls import reverse
 
@@ -53,6 +55,8 @@ def test_public_pages_render_without_inline_scripts_or_styles(client, name):
     resp = client.get(reverse(name))
     html = resp.content.decode()
     assert resp.status_code == 200
+    # JSON-LD blocks are data, not code (browsers don't run them); anything else would be inline script.
+    html = re.sub(r'<script type="application/ld\+json">.*?</script>', "", html, flags=re.S)
     assert "<script" not in html and "style=" not in html and "<style" not in html
 
 
