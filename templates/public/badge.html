@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Badge for {{ display_name }} · {{ SITE_NAME }}{% endblock %}
+{% block meta %}<meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+<p class="crumbs"><a href="{{ profile }}">{{ display_name }}</a></p>
+<h1>{% if info.eligible %}#{{ info.rank }} in {{ info.area }}{% else %}Your {{ SITE_NAME }} badge{% endif %}</h1>
+<p class="lead left">{% if info.eligible %}{{ display_name }} is #{{ info.rank }} for {{ info.what|lower }} in {{ info.area }} over the last 90 days. Show it on your website: the badge updates itself as your ranking changes.{% else %}{{ display_name }} isn't in a top ten right now. You can still show that you're active; the badge switches to your ranking automatically when you get there.{% endif %}</p>
+<div class="card badge-card">
+  <img src="{{ image }}" alt="Badge for {{ display_name }}" width="300" height="100">
+</div>
+<h2>Add it to your website</h2>
+<p class="small">Copy this HTML into your site's footer, About page or awards section.</p>
+<div class="field"><textarea class="copy" rows="4" readonly aria-label="Badge HTML">{{ embed }}</textarea></div>
+<p class="small">Questions about your listing? It comes from public permit records; <a href="{% url 'marketing:privacy' %}">see how we use data</a>.</p>
+{% endblock %}

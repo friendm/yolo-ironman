@@ -305,3 +305,8 @@ table.leaderboard tr.podium td a { font-weight: 600; }
 
 /* Written summaries on public pages */
 .summary { font-size: 17px; line-height: 1.7; color: var(--text); max-width: 760px; margin: 0 0 20px; }
+.ranking { margin: 0 0 12px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.ranking .chip { font-size: 13px; padding: 4px 12px; }
+.badge-card { display: inline-block; padding: 20px; margin: 8px 0 8px; }
+textarea.copy { width: 100%; padding: 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-strong);
+  background: rgba(0, 0, 0, 0.35); color: var(--text); font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }

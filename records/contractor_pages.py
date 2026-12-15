@@ -126,7 +126,12 @@ def detail(request, state, slug):
         .filter(day__lt=cutoff, day__gte=cutoff - timedelta(days=WINDOW_DAYS))
         .count()
     )
+    from .badges import badge_info
+
+    badge = badge_info(contractor) if len(permits) >= MIN_INDEXED else {"eligible": False}
     context = {
+        "badge": badge,
+        "badge_url": reverse("contractors:badge", args=[state, slug]),
         "summary": contractor_summary(
             contractor.name,
             len(permits),

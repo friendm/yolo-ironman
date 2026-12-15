@@ -5,6 +5,7 @@
 {% block content %}
 <p class="crumbs"><a href="{% url 'contractors:index' %}">Contractors</a> · <a href="{% url 'contractors:state' c.state|lower|default:'us' %}">{{ state_name }}</a></p>
 <h1>{{ c.name }}</h1>
+{% if badge.eligible %}<p class="ranking"><span class="chip">#{{ badge.rank }} · {{ badge.what }} · {{ badge.area }}</span> <a href="{{ badge_url }}" class="small">Get the badge for your website</a></p>{% endif %}
 <p class="summary">{{ summary }}</p>
 <p class="lead left">{{ count }} permit{{ count|pluralize }} in the last {{ window_days }} days{% if total_value %}, ${{ total_value|floatformat:"0g" }} in declared job value{% endif %}.{% if c.license_number %} License {{ c.license_number }}.{% endif %}</p>
 
