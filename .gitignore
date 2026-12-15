@@ -13,3 +13,4 @@ staticfiles/
 
 # Local uploads (production uses a bucket)
 media/
+.railway/node_modules/

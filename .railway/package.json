@@ -1,0 +1,7 @@
+{
+  "private": true,
+  "description": "Railway Infrastructure as Code SDK for .railway/railway.ts (kept here so Railpack still sees a Python app).",
+  "devDependencies": {
+    "railway": "3.23.1"
+  }
+}
