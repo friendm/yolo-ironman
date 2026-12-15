@@ -7,14 +7,16 @@ from django.utils import timezone
 
 from permits.sources import SOURCES, daily_sources
 from records import ingest
+from records.models import IngestRun
 
 DEFAULT_SOURCES = daily_sources()
+BACKFILL_DAYS = 30
 log = logging.getLogger(__name__)
 # Sentry Crons: an alert if the daily run fails, or doesn't check in at all (no-op without SENTRY_DSN).
 MONITOR = {
     "schedule": {"type": "crontab", "value": "0 11 * * *"},
     "checkin_margin": 60,
-    "max_runtime": 180,
+    "max_runtime": 480,  # a first-run 30-day backfill of every source takes hours
     "timezone": "UTC",
 }
 
@@ -50,6 +52,10 @@ class Command(BaseCommand):
         for key in opts["source"] or DEFAULT_SOURCES:
             # Sources posted late (weekly PDFs) always look back further, unless --since was given.
             lookback = getattr(SOURCES[key], "min_lookback_days", 0)
+            # A source that has never run successfully (a new database, or a source just added) starts
+            # with the last BACKFILL_DAYS, so its pages and digests aren't empty for weeks.
+            if not IngestRun.objects.filter(source=key, error="", finished_at__isnull=False).exists():
+                lookback = max(lookback, BACKFILL_DAYS)
             source_since = since if opts["since"] else min(since, until - timedelta(days=lookback))
             try:
                 run = ingest.run(key, source_since, until)

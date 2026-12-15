@@ -4,11 +4,14 @@ from unittest import mock
 
 import pytest
 from django.core.management import CommandError, call_command
+from django.utils import timezone
 
 from permits.models import Permit as Scraped
 from records import ingest
 from records.management.commands.ingest_permits import DEFAULT_SOURCES
 from records.models import IngestRun, Permit
+
+NOW = timezone.now()
 
 pytestmark = pytest.mark.django_db
 
@@ -84,6 +87,8 @@ def test_late_posted_sources_look_back_further():
         seen[source.key] = (since, until)
         return iter(())
 
+    for key in ("gwinnett_pdf", "atlanta_accela"):  # both have run before, so no first-run backfill
+        IngestRun.objects.create(source=key, since=date(2026, 11, 1), until=date(2026, 11, 2), finished_at=NOW)
     with mock.patch("records.ingest.fetch", side_effect=fake_fetch):
         call_command(
             "ingest_permits", "--until", "2026-11-30", "--source", "gwinnett_pdf", "--source", "atlanta_accela"
@@ -133,3 +138,23 @@ def test_export_leads_filters_by_target_and_area(tmp_path):
     assert rows[0]["targets"] == "Job-site services; New homes"
     with pytest.raises(CommandError):
         call_command("export_leads", "--target", "new_homes")
+
+
+def test_a_source_that_never_ran_backfills_30_days():
+    seen = {}
+
+    def fake_fetch(source, since, until, limit=None):
+        seen[source.key] = since
+        return iter(())
+
+    IngestRun.objects.create(
+        source="fayette_pdf", since=date(2026, 11, 1), until=date(2026, 11, 2), error="boom", finished_at=NOW
+    )
+    with mock.patch("records.ingest.fetch", side_effect=fake_fetch):
+        call_command("ingest_permits", "--until", "2026-11-30", "--source", "atlanta_accela", "--source", "fayette_pdf")
+        assert seen == {
+            "atlanta_accela": date(2026, 10, 31),
+            "fayette_pdf": date(2026, 10, 31),
+        }  # a failed run doesn't count
+        call_command("ingest_permits", "--until", "2026-12-01", "--source", "atlanta_accela")
+    assert seen["atlanta_accela"] == date(2026, 11, 28)  # back to the usual 3 days once it has run
