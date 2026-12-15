@@ -4,7 +4,7 @@
     "builder": "RAILPACK"
   },
   "deploy": {
-    "startCommand": "sh -c 'python manage.py ingest_permits; status=$?; python manage.py send_digests && exit $status'",
+    "startCommand": "sh -c 'python manage.py ingest_permits; status=$?; python manage.py check_sources; python manage.py send_digests && exit $status'",
     "cronSchedule": "0 11 * * *",
     "restartPolicyType": "NEVER"
   }

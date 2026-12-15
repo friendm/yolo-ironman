@@ -199,6 +199,10 @@ Two services from this repo, plus Postgres.
    - `SENTRY_DSN` (optional): errors go to sentry.io, without personal data; set it on the cron service too,
      where it also reports each failing scraper and alerts if the daily run fails or doesn't run
      (Sentry Crons monitor `daily-ingest`). `SENTRY_TRACES_SAMPLE_RATE` (default 0) turns on performance traces.
+   - `ADMIN_EMAILS` (optional, cron service): comma-separated addresses emailed when `check_sources` finds a
+     source that's failing, has gone quiet for longer than usual, or whose new permits dropped sharply. It runs
+     after every daily ingest and also raises a Sentry warning per problem source. The same check is in the
+     admin under Ingest runs → **Source health**.
    - `MAILING_ADDRESS`: your postal address, printed in every digest's footer (required for commercial email)
    - `SPONSOR_REVIEW_EMAIL` (who reviews new sponsorships); optionally `SPONSOR_WEEKLY_PRICE_CENTS`,
      `SPONSOR_MAX_PER_SLOT`, `SPONSOR_MAX_WEEKS` and the `FREE_*` limits

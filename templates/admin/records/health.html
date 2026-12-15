@@ -1,0 +1,22 @@
+{% extends "admin/base_site.html" %}
+{% block breadcrumbs %}<div class="breadcrumbs"><a href="{% url 'admin:index' %}">Home</a> &rsaquo; <a href="{% url 'admin:records_ingestrun_changelist' %}">Ingest runs</a> &rsaquo; Source health</div>{% endblock %}
+{% block content %}
+<p>{% if problems %}<strong>{{ problems }} source{{ problems|pluralize }} need{{ problems|pluralize:"s," }} a look.</strong>{% else %}Every source looks healthy.{% endif %}
+  Checked against each source's own history: failed runs, no new permits for longer than usual, or this week far below its 4-week average. The daily job runs the same check and alerts through Sentry (and <code>ADMIN_EMAILS</code>, if set).</p>
+<table>
+  <thead><tr><th>Source</th><th>Status</th><th>New this week</th><th>Weekly avg (4 wks before)</th><th>Last new permits</th><th>Last run</th><th>Detail</th></tr></thead>
+  <tbody>
+  {% for h in results %}
+    <tr>
+      <td><a href="{% url 'admin:records_ingestrun_changelist' %}?source={{ h.source|urlencode }}">{{ h.source }}</a></td>
+      <td>{% if h.ok %}OK{% else %}<strong>{{ h.status|upper }}</strong>{% endif %}</td>
+      <td>{{ h.week }}</td>
+      <td>{{ h.weekly_avg|floatformat:0 }}</td>
+      <td>{{ h.last_new|date:"M j, H:i"|default:"–" }}</td>
+      <td>{{ h.last_run|date:"M j, H:i"|default:"–" }}</td>
+      <td>{{ h.detail }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}
