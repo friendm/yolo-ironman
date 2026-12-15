@@ -172,6 +172,8 @@ def month(request, state, area, ym):
         "prev_name": date(py, pm, 1).strftime("%B"),
         "area_page": area_url(jurisdiction),
         "reports_page": reverse("reports:area", args=[state, area]),
+        "leaderboard_page": reverse("leaderboards:area", args=[state, area]),
+        "updated": min(today, _month_bounds(year, mon)[1]),
         "card_url": settings.SITE_URL + report_url(jurisdiction, year, mon, card=True),
         "page_url": settings.SITE_URL + report_url(jurisdiction, year, mon),
         "signup_url": reverse("free_signup") + "?" + _qs(jurisdiction),
@@ -300,7 +302,7 @@ def draw_card(title: str, subtitle: str, big: str, change: int | None, lines: li
     return buf.getvalue()
 
 
-def sitemap_urls() -> list[str]:
+def sitemap_entries() -> list[tuple[str, object]]:
     """The last three full months for every area with permits in them."""
     today = timezone.localdate()
     start = today.replace(day=1)
@@ -317,4 +319,11 @@ def sitemap_urls() -> list[str]:
         .annotate(n=Count("id"))
         .filter(n__gte=10)
     )
-    return [settings.SITE_URL + report_url(r["jurisdiction"], r["m"].year, r["m"].month) for r in rows if r["m"]]
+    return [
+        (
+            settings.SITE_URL + report_url(r["jurisdiction"], r["m"].year, r["m"].month),
+            _month_bounds(r["m"].year, r["m"].month)[1],
+        )
+        for r in rows
+        if r["m"]
+    ]

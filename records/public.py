@@ -169,18 +169,23 @@ def index(request):
 
 @cache_page(CACHE_SECONDS)
 def sitemap(request):
-    urls = [settings.SITE_URL + reverse("public:index")]
+    """Every public page with the date it last changed (search engines use it to decide what to re-crawl)."""
+    today = timezone.localdate()
+    entries: list[tuple[str, object]] = [(settings.SITE_URL + reverse("public:index"), today)]
     for jurisdiction in areas().values():
-        urls.append(settings.SITE_URL + area_url(jurisdiction))
-        urls.extend(settings.SITE_URL + area_url(jurisdiction, k) for k in TARGETS)
-    from .contractor_pages import sitemap_urls
-    from .leaderboard import sitemap_urls as leaderboard_urls
-    from .reports import sitemap_urls as report_urls
+        entries.append((settings.SITE_URL + area_url(jurisdiction), today))
+        entries.extend((settings.SITE_URL + area_url(jurisdiction, k), today) for k in TARGETS)
+    from .contractor_pages import sitemap_entries as contractor_entries
+    from .leaderboard import sitemap_entries as leaderboard_entries
+    from .reports import sitemap_entries as report_entries
 
-    urls.extend(leaderboard_urls())
-    urls.extend(sitemap_urls())
-    urls.extend(report_urls())
-    body = "".join(f"<url><loc>{u}</loc><changefreq>daily</changefreq></url>" for u in urls)
+    entries.extend(leaderboard_entries())
+    entries.extend(contractor_entries())
+    entries.extend(report_entries())
+    body = "".join(
+        f"<url><loc>{url}</loc>" + (f"<lastmod>{day.isoformat()}</lastmod>" if day else "") + "</url>"
+        for url, day in entries
+    )
     xml = f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{body}</urlset>'
     return HttpResponse(xml, content_type="application/xml")
 

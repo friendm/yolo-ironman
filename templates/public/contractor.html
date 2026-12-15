@@ -1,21 +1,20 @@
 {% extends "base.html" %}
-{% block title %}{{ c.name }}: building permits, {{ state_name }} · {{ SITE_NAME }}{% endblock %}
+{% block title %}{{ display_name }}: building permits and recent jobs in {{ top_area }} · {{ SITE_NAME }}{% endblock %}
 {% block meta %}<meta name="description" content="{{ c.name }} pulled {{ count }} building permit{{ count|pluralize }} in the last {{ window_days }} days{% if areas %} in {{ areas.0.0 }}{% endif %}. See their recent jobs and get alerts when they pull a new permit.">
 {% if not indexable %}<meta name="robots" content="noindex">{% endif %}{% endblock %}
 {% block content %}
 <p class="crumbs"><a href="{% url 'contractors:index' %}">Contractors</a> · <a href="{% url 'contractors:state' c.state|lower|default:'us' %}">{{ state_name }}</a></p>
-<h1>{{ c.name }}</h1>
+<h1>{{ display_name }}</h1>
 {% if badge.eligible %}<p class="ranking"><span class="chip">#{{ badge.rank }} · {{ badge.what }} · {{ badge.area }}</span> <a href="{{ badge_url }}" class="small">Get the badge for your website</a></p>{% endif %}
 <p class="summary">{{ summary }}</p>
-<p class="lead left">{{ count }} permit{{ count|pluralize }} in the last {{ window_days }} days{% if total_value %}, ${{ total_value|floatformat:"0g" }} in declared job value{% endif %}.{% if c.license_number %} License {{ c.license_number }}.{% endif %}</p>
-
+<p class="small updated">{% if updated %}Latest permit {{ updated|date:"F j, Y" }} · {% endif %}{% if c.license_number %}License {{ c.license_number }} · {% endif %}from public permit records</p>
 <div class="card cta">
-  <div><strong>Get every permit {{ c.name }} pulls, by email.</strong>
+  <div><strong>Get every permit {{ display_name }} pulls, by email.</strong>
   New jobs from this contractor in your digest, wherever they are. Pro adds their phone number.</div>
   {% if user.is_authenticated %}
     <form method="post" action="{% url 'contractors:follow' c.pk %}" class="inline">{% csrf_token %}
       {% if following %}<input type="hidden" name="action" value="unfollow"><button class="button secondary compact" type="submit">Following ✓ · Unfollow</button>
-      {% else %}<button class="button compact" type="submit">Follow {{ c.name|truncatechars:24 }}</button>{% endif %}
+      {% else %}<button class="button compact" type="submit">Follow {{ display_name|truncatechars:24 }}</button>{% endif %}
     </form>
   {% else %}
     <a class="button compact" href="{{ follow_signup }}">Follow free</a>
@@ -43,4 +42,8 @@
 <p>No permits in the last {{ window_days }} days.</p>
 {% endif %}
 <p class="small">From public permit records. House numbers and contractor phone numbers are in the email digest.</p>
+{% if similar %}
+<h2>Similar contractors in {{ top_area }}</h2>
+<ul class="tags">{% for n, url, count in similar %}<li><a href="{{ url }}">{{ n }} <span>{{ count }}</span></a></li>{% endfor %}</ul>
+{% endif %}
 {% endblock %}

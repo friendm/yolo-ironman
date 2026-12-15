@@ -35,7 +35,7 @@ def test_profile_shows_activity_without_phone_or_house_numbers(client):
     url = contractor_url(c)
     assert url == f"/contractors/ga/summit-ridge-homes-{c.pk}/"
     page = client.get(url).content.decode()
-    assert "<h1>Summit Ridge Homes</h1>" in page and "2 permits in the last 90 days" in page
+    assert "<h1>Summit Ridge Homes</h1>" in page and "2 building permits in the last 90 days" in page
     assert "$750,000" in page and "MAPLE RIDGE CT" in page and "100 MAPLE" not in page
     assert "555-0100" not in page and "noindex" not in page
     assert f"/free/?follow={c.pk}" in page

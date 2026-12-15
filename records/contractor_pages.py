@@ -71,6 +71,17 @@ def active_contractors(state: str | None = None, minimum: int = MIN_INDEXED):
     return qs.order_by("-recent", "name")
 
 
+def _similar(contractor: Contractor, areas: Counter, kinds: Counter, limit: int = 6) -> list[tuple[str, str, int]]:
+    """Other contractors busiest in this contractor's main area and kind of work: (name, url, permits)."""
+    if not areas:
+        return []
+    from .leaderboard import standings
+
+    main_kind = next((k for k, _ in kinds.most_common() if k != "job_site"), None)
+    rows = standings(areas.most_common(1)[0][0], WINDOW_DAYS, main_kind)["rows"]
+    return [(pretty_name(r["c"].name), r["url"], r["n"]) for r in rows if r["c"].pk != contractor.pk][:limit]
+
+
 def _has_history(jurisdictions: list[str], cutoff) -> bool:
     """Do we hold any permits for these areas from the window before? (Not yet, right after launch.)"""
     return (
@@ -158,6 +169,9 @@ def detail(request, state, slug):
         + f"?follow={contractor.pk}"
         + (f"&area={areas.most_common(1)[0][0]}" if areas else ""),
     }
+    context["similar"] = _similar(contractor, areas, kinds)
+    context["updated"] = contractor.last_permit_date
+    context["top_area"] = areas.most_common(1)[0][0].rsplit(",", 1)[0] if areas else context["state_name"]
     from .structured import breadcrumbs, to_jsonld
 
     st_slug = (contractor.state or "us").lower()
@@ -234,5 +248,5 @@ def follow(request, pk):
     return redirect(request.POST.get("next") or contractor_url(contractor))
 
 
-def sitemap_urls() -> list[str]:
-    return [settings.SITE_URL + contractor_url(c) for c in active_contractors()[:20000]]
+def sitemap_entries() -> list[tuple[str, object]]:
+    return [(settings.SITE_URL + contractor_url(c), c.last_permit_date) for c in active_contractors()[:20000]]

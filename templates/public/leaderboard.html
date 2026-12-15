@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Top {{ title_kind|lower }}contractors in {{ area_name }}, last {{ period_name }} · {{ SITE_NAME }}{% endblock %}
+{% block title %}Top {{ title_kind|lower }}contractors in {{ area_name }}, {{ state_name }}: most building permits, last {{ period_name }} · {{ SITE_NAME }}{% endblock %}
 {% block meta %}<meta name="description" content="Leaderboard: the {{ title_kind|lower }}contractors who pulled the most building permits in {{ area_name }}, {{ state_name }} over the last {{ period_name }}{% if rows %}, led by {{ rows.0.c.name }} with {{ rows.0.n }}{% endif %}.">
 <link rel="canonical" href="{{ canonical }}">
 {% if kind or period != 90 %}<meta name="robots" content="noindex, follow">{% endif %}{% endblock %}
@@ -9,6 +9,7 @@
 <p class="lead left">{% if kind_label %}{{ kind_label }}: {% endif %}{{ permits }} permit{{ permits|pluralize }} by {{ contractors }} contractor{{ contractors|pluralize }}, {{ start|date:"M j" }} – {{ end|date:"M j, Y" }}.</p>
 
 <p class="summary">{{ summary }}</p>
+<p class="small updated">Updated {{ updated|date:"F j, Y" }} · from public permit records</p>
 
 <div class="filters">
   <ul class="tags">{% for p, label, url in periods %}<li><a href="{{ url }}"{% if p == period %} class="current"{% endif %}>{{ label }}</a></li>{% endfor %}</ul>
@@ -31,6 +32,11 @@
 {% if contractors > rows|length %}<p class="small">Top {{ rows|length }} of {{ contractors }}.</p>{% endif %}
 {% else %}
 <p>No permits with a named contractor in this period.</p>
+{% endif %}
+
+{% if nearby %}
+<h2>Other areas in {{ state_name }}</h2>
+<ul class="tags">{% for n, url in nearby %}<li><a href="{{ url }}">{{ n }}</a></li>{% endfor %}</ul>
 {% endif %}
 
 <section class="card cta-band">

@@ -154,6 +154,10 @@ def area(request, state, area):
         "canonical": settings.SITE_URL + leaderboard_url(jurisdiction, period, kind),
         "signup_url": reverse("free_signup") + "?" + urlencode({"area": jurisdiction, "utm_source": "leaderboard"}),
     }
+    context["nearby"] = [
+        (_split(j)[0], leaderboard_url(j)) for j in sorted(areas().values()) if j != jurisdiction and _split(j)[1] == st
+    ][:12]
+    context["updated"] = timezone.localdate()
     from .structured import breadcrumbs, to_jsonld
 
     context["jsonld"] = to_jsonld(
@@ -203,7 +207,7 @@ def index(request):
     return render(request, "public/leaderboards_index.html", {"groups": sorted(groups.items())})
 
 
-def sitemap_urls() -> list[str]:
+def sitemap_entries() -> list[tuple[str, object]]:
     cutoff = timezone.localdate() - timedelta(days=DEFAULT_PERIOD)
     busy = (
         Permit.objects.filter(contractor__isnull=False)
@@ -213,4 +217,5 @@ def sitemap_urls() -> list[str]:
         .annotate(n=Count("id"))
         .filter(n__gte=10)
     )
-    return [settings.SITE_URL + leaderboard_url(r["jurisdiction"]) for r in busy]
+    today = timezone.localdate()
+    return [(settings.SITE_URL + leaderboard_url(r["jurisdiction"]), today) for r in busy]

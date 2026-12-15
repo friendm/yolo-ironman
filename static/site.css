@@ -310,3 +310,4 @@ table.leaderboard tr.podium td a { font-weight: 600; }
 .badge-card { display: inline-block; padding: 20px; margin: 8px 0 8px; }
 textarea.copy { width: 100%; padding: 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-strong);
   background: rgba(0, 0, 0, 0.35); color: var(--text); font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
+.updated { margin: -8px 0 20px; }
