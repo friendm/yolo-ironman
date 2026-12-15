@@ -1,4 +1,4 @@
-# Permit Digest
+# New Pulls
 
 Scrapes new building permits from public sources across the US and emails them to subscribers: a free weekly
 digest carrying sponsor messages, and a paid daily one with full contractor details.

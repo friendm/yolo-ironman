@@ -86,7 +86,8 @@ descriptions (all within Google's 30/90-character limits; `generate.py` checks).
 1. Install Google Ads Editor, sign in, and download your account.
 2. Create the campaign by hand with the settings above (name it exactly
    **Atlanta - Permit leads - Search**).
-3. In each CSV, replace `https://www.example.com` with your domain.
+3. The CSVs point at `https://newpulls.com`. If the site lives elsewhere, change `D` in `generate.py`
+   and regenerate.
 4. **Account > Import > From file**, or **Keywords and targeting > Make multiple changes** (paste):
    `keywords.csv`, then `negative-keywords.csv`, then `ads.csv`. Editor shows a preview and maps the
    columns; check that the ad groups are created and nothing is flagged.

@@ -28,7 +28,7 @@ if not SECRET_KEY:
 
 # Public base URL, used in emails and Stripe redirect URLs. No trailing slash.
 SITE_URL = os.environ.get("SITE_URL", "http://localhost:8000").rstrip("/")
-SITE_NAME = os.environ.get("SITE_NAME", "Permit Digest")
+SITE_NAME = os.environ.get("SITE_NAME", "New Pulls")
 
 ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1")
 if os.environ.get("RAILWAY_PUBLIC_DOMAIN"):

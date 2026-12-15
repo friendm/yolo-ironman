@@ -8,7 +8,7 @@ import sys
 
 out = sys.argv[1]
 CAMPAIGN = "Atlanta - Permit leads - Search"
-D = "https://www.example.com"  # replace with your domain
+D = "https://newpulls.com"
 ATL = "City+of+Atlanta%2C+GA"
 groups = {
     "Construction leads": {
@@ -26,6 +26,7 @@ groups = {
         ],
         "headlines": [
             "Atlanta Construction Leads",
+            "New Pulls: Permit Leads",
             "New Permits Every Morning",
             "See Who Pulled a Permit",
             "Contractor Name on Every Lead",
@@ -88,7 +89,7 @@ groups = {
             "Building Permit Leads",
             "Contractors and Job Values",
             "Export to CSV with Pro",
-            "Free Weekly Permit Digest",
+            "New Pulls: Fresh Permits",
             "59+ Cities and Counties",
         ],
         "descriptions": [
