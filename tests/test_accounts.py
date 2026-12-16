@@ -1,6 +1,7 @@
 import re
 
 import pytest
+from django.test import override_settings
 from django.urls import reverse
 
 from accounts.models import User
@@ -82,3 +83,10 @@ def test_home_page_states_coverage_from_the_sources(client):
     page = client.get("/").content.decode()
     assert f"Live in {c['jurisdictions']}+ cities and counties" in page
     assert f"<b>{c['states']} + DC</b><span>states</span>" in page
+
+
+@pytest.mark.django_db
+@override_settings(PRO_ENABLED=False)
+def test_login_page_links_straight_to_free_signup_in_free_only_mode(client):
+    html = client.get(reverse("login")).content.decode()
+    assert "Create a free account" in html and reverse("free_signup") in html
