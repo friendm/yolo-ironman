@@ -1,0 +1,18 @@
+{% load static %}<section class="section coverage" id="coverage">
+  <div class="section-head">
+    <span class="kicker">Coverage</span>
+    <h2>Live in {{ map.state_count }} state{{ map.state_count|pluralize }}{% if map.area_count %}, {{ map.area_count }} cities and counties{% endif %}</h2>
+    <p>Every highlighted state has permits we pull every morning. Pick one to see its cities and counties.</p>
+  </div>
+  <div class="us-map card" data-coverage-map>
+    <svg viewBox="{{ map.viewbox }}" role="img" aria-labelledby="coverage-map-title" focusable="false">
+      <title id="coverage-map-title">Map of US states with New Pulls coverage: {% for s in map.covered %}{{ s.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</title>
+      {% for s in map.states %}{% if s.areas %}<a href="{{ s.url }}" class="st on" data-name="{{ s.name }}" data-areas="{{ s.areas }}" aria-label="{{ s.name }}: {{ s.areas }} area{{ s.areas|pluralize }}"><path d="{{ s.path }}"/></a>{% else %}<path class="st" d="{{ s.path }}"/>{% endif %}{% endfor %}
+    </svg>
+    <div class="map-tip" hidden aria-hidden="true"></div>
+  </div>
+  <ul class="map-states" aria-label="States we cover">
+    {% for s in map.covered %}<li><a href="{{ s.url }}">{{ s.name }} <span>{{ s.areas }}</span></a></li>{% endfor %}
+  </ul>
+  <script src="{% static 'js/coverage-map.js' %}" defer></script>
+</section>

@@ -371,3 +371,24 @@ textarea.copy { width: 100%; padding: 12px; border-radius: var(--radius-sm); bor
 
 /* "Select all" for the lead-type checkboxes */
 .select-all { float: right; font-size: 14px; margin-top: -2px; }
+
+/* Coverage map (home page) */
+.coverage .us-map { position: relative; padding: 18px; }
+.us-map svg { display: block; width: 100%; height: auto; }
+.us-map .st { fill: rgba(255, 255, 255, 0.05); stroke: rgba(255, 255, 255, 0.16); stroke-width: 0.8; stroke-linejoin: round; }
+.us-map .st.on path { fill: var(--accent-2); stroke: #c4b5fd; stroke-width: 1; transition: fill 0.2s, filter 0.2s; }
+.us-map .st.on:hover path, .us-map .st.on:focus path { fill: var(--accent); filter: drop-shadow(0 0 10px rgba(167, 139, 250, 0.6)); }
+.us-map .st.on:focus { outline: none; }
+/* Scroll reveal: covered states start dim and light up one after another (JS adds these classes). */
+@keyframes state-on { from { fill: rgba(255, 255, 255, 0.05); stroke: rgba(255, 255, 255, 0.16); } }
+.us-map.will-reveal:not(.revealed) .st.on path { fill: rgba(255, 255, 255, 0.05); stroke: rgba(255, 255, 255, 0.16); }
+.us-map.will-reveal.revealed .st.on path { animation: state-on 0.6s ease backwards; animation-delay: calc(var(--i, 0) * 90ms); }
+.map-tip { position: absolute; transform: translate(-50%, calc(-100% - 8px)); pointer-events: none; white-space: nowrap;
+  background: var(--surface-solid); border: 1px solid var(--border-strong); border-radius: 8px; padding: 6px 10px;
+  font-size: 13px; font-weight: 600; color: var(--text); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4); }
+.map-states { list-style: none; padding: 0; margin: 18px 0 0; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.map-states a { display: inline-flex; gap: 8px; align-items: center; padding: 6px 12px; border-radius: 999px; font-size: 14px;
+  background: var(--surface-2); border: 1px solid var(--border); color: var(--text); }
+.map-states a span { color: var(--muted); font-size: 13px; }
+.map-states a:hover { border-color: var(--accent); }
+@media (max-width: 640px) { .coverage .us-map { padding: 8px; } }
