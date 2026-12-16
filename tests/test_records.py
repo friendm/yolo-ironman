@@ -68,7 +68,7 @@ def test_ingest_command_reports_a_failed_source_and_keeps_going():
         pytest.raises(CommandError, match="atlanta_accela"),
     ):
         call_command("ingest_permits", "--days", "1")
-    assert calls == DEFAULT_SOURCES
+    assert sorted(calls) == sorted(DEFAULT_SOURCES)  # every source ran despite the failure
     assert IngestRun.objects.get(source="atlanta_accela").error == "RuntimeError: portal down"
     assert Permit.objects.filter(record_id="G-1").exists()
 

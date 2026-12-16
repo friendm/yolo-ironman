@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import logging
+import time
 from collections.abc import Iterable
 from datetime import date, timedelta
 from decimal import Decimal
 
-from django.db import transaction
+from django.db import OperationalError, transaction
+from django.db.models import Case, Count, F, Q, Subquery, Value, When
 from django.utils import timezone
 
 from permits import accela, arcgis  # noqa: F401  (tests patch accela.fetch / arcgis.fetch through here)
@@ -21,6 +23,7 @@ from .models import Contractor, IngestRun, Permit
 log = logging.getLogger(__name__)
 
 TEXT_FIELDS = ("record_type", "status", "address", "name", "description", "parcel", "url")
+DEADLOCK_RETRIES = 3
 OTHER_FIELDS = ("opened_date", "status_date", "latitude", "longitude")
 
 
@@ -38,32 +41,66 @@ def _values(p: ScrapedPermit) -> dict:
     return values
 
 
-def _contractor(p: ScrapedPermit, cache: dict[tuple[str, str], Contractor]) -> Contractor | None:
-    """The Contractor row for a scraped permit's contractor, created on first sight; None if it names none."""
+def _contractor_key(p: ScrapedPermit) -> tuple[str, str] | None:
     key = match_key(p.contractor)
-    if not key:
-        return None
-    state = state_of(p.jurisdiction)[:2]
-    contractor = cache.get((state, key))
-    if contractor is None:
-        name = (display_name(p.contractor) or key)[: Contractor._meta.get_field("name").max_length]
-        contractor, _ = Contractor.objects.get_or_create(
-            state=state, match_key=key[: Contractor._meta.get_field("match_key").max_length], defaults={"name": name}
-        )
-        cache[(state, key)] = contractor
-    changed = False
+    return (state_of(p.jurisdiction)[:2], key[: Contractor._meta.get_field("match_key").max_length]) if key else None
+
+
+def _contractors(batch: list[ScrapedPermit], cache: dict[tuple[str, str], Contractor]) -> None:
+    """Find or create the Contractor rows a batch names, before its permit transaction opens.
+
+    Each create commits on its own and they go in one sorted order, so parallel ingests never wait on a
+    contractor another ingest's long transaction has just inserted (that wait is how they deadlocked)."""
+    wanted = {}
+    for p in batch:
+        key = _contractor_key(p)
+        if key and key not in cache:
+            wanted.setdefault(key, p)
+    for state, key in sorted(wanted):
+        name = (display_name(wanted[state, key].contractor) or key)[: Contractor._meta.get_field("name").max_length]
+        cache[state, key], _ = Contractor.objects.get_or_create(state=state, match_key=key, defaults={"name": name})
+
+
+def _note_contractor(p: ScrapedPermit, contractor: Contractor, updates: dict[int, dict]) -> None:
+    """Collect what this permit tells us about its contractor: a phone or license it lacks, a later date."""
+    seen = updates.setdefault(contractor.pk, {})
     phone = clean_phone(p.contractor_phone)
     if phone and not contractor.phone:
-        contractor.phone, changed = phone, True
+        seen.setdefault("phone", phone)
     license_number = (p.contractor_license or "").strip()[:100]
     if license_number and not contractor.license_number:
-        contractor.license_number, changed = license_number, True
+        seen.setdefault("license_number", license_number)
     when = p.status_date or p.opened_date
-    if when and (contractor.last_permit_date is None or when > contractor.last_permit_date):
-        contractor.last_permit_date, changed = when, True
-    if changed:
-        contractor.save(update_fields=["phone", "license_number", "last_permit_date"])
-    return contractor
+    if when and (seen.get("last_permit_date") is None or when > seen["last_permit_date"]):
+        seen["last_permit_date"] = when
+
+
+def _save_contractors(updates: dict[int, dict]) -> None:
+    """Write the collected contractor facts, in pk order (one lock order for every parallel ingest).
+
+    Each update only fills a blank or moves a date forward, in SQL, so it never undoes what another
+    ingest wrote a moment earlier."""
+    for pk in sorted(updates):
+        seen = updates[pk]
+        rows = Contractor.objects.filter(pk=pk)
+        # Lock first: if another ingest is adding permits for this contractor, wait for it to commit, so
+        # the count below (a new statement, so a fresh snapshot) includes them.
+        list(rows.select_for_update().values_list("pk", flat=True))
+        changes = {
+            "permit_count": Subquery(
+                Permit.objects.filter(contractor_id=pk).values("contractor_id").annotate(n=Count("pk")).values("n")
+            )
+        }
+        for field in ("phone", "license_number"):
+            if field in seen:
+                changes[field] = Case(When(**{field: ""}, then=Value(seen[field])), default=F(field))
+        if seen.get("last_permit_date"):
+            when = seen["last_permit_date"]
+            changes["last_permit_date"] = Case(
+                When(Q(last_permit_date__isnull=True) | Q(last_permit_date__lt=when), then=Value(when)),
+                default=F("last_permit_date"),
+            )
+        rows.update(**changes)
 
 
 def merge(permits: Iterable[ScrapedPermit], batch_size: int = 200) -> tuple[int, int]:
@@ -76,9 +113,25 @@ def merge(permits: Iterable[ScrapedPermit], batch_size: int = 200) -> tuple[int,
     contractors: dict[tuple[str, str], Contractor] = {}
 
     def flush():
+        # A safety net: if parallel ingests still collide, Postgres cancels one transaction with a
+        # deadlock error. Nothing of it was saved, so the batch is simply written again.
         nonlocal created
+        for attempt in range(1, DEADLOCK_RETRIES + 1):
+            try:
+                created += write_batch()
+                break
+            except OperationalError as exc:
+                if "deadlock" not in str(exc).lower() or attempt == DEADLOCK_RETRIES:
+                    raise
+                log.warning("deadlock merging a batch; retrying (%d)", attempt)
+                time.sleep(attempt)
+        batch.clear()
+
+    def write_batch() -> int:
+        new = 0
+        _contractors(batch, contractors)
         keys = [(p.jurisdiction, p.record_id) for p in batch]
-        touched: set[int] = set()
+        updates: dict[int, dict] = {}
         with transaction.atomic():
             existing = {
                 (e.jurisdiction, e.record_id): e
@@ -88,17 +141,17 @@ def merge(permits: Iterable[ScrapedPermit], batch_size: int = 200) -> tuple[int,
             }
             for p in batch:
                 values = _values(p)
-                contractor = _contractor(p, contractors)
-                if contractor is not None:
-                    values["contractor"] = contractor
-                    touched.add(contractor.pk)
+                key = _contractor_key(p)
+                if key is not None:
+                    values["contractor"] = contractors[key]
+                    _note_contractor(p, contractors[key], updates)
                 row = existing.get((p.jurisdiction, p.record_id))
                 if row is None:
                     row = Permit.objects.create(
                         jurisdiction=p.jurisdiction, record_id=p.record_id, source=p.source, raw=scrub(p.raw), **values
                     )
                     existing[(p.jurisdiction, p.record_id)] = row
-                    created += 1
+                    new += 1
                     continue
                 for field, value in values.items():
                     if value not in (None, ""):
@@ -106,10 +159,8 @@ def merge(permits: Iterable[ScrapedPermit], batch_size: int = 200) -> tuple[int,
                 row.source = p.source
                 row.raw = scrub({**row.raw, **p.raw})
                 row.save()
-            for contractor_id in touched:
-                count = Permit.objects.filter(contractor_id=contractor_id).count()
-                Contractor.objects.filter(pk=contractor_id).update(permit_count=count)
-        batch.clear()
+            _save_contractors(updates)
+        return new
 
     for p in permits:
         batch.append(p)

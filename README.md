@@ -148,6 +148,8 @@ python manage.py ingest_permits --since 2026-11-24 --until 2026-11-25
 python manage.py send_digests          # needs a user with an active Subscription; emails print to the console
 ```
 
+On Postgres, `ingest_permits` fetches 8 sources at once (`--workers N` to change it). Sources on the same website, or for the same jurisdiction, always run one after another, so no site ever sees more than one request stream from us and the polite delays still apply. On SQLite it runs one source at a time.
+
 To try payments, use Stripe test keys and forward webhooks with the Stripe CLI:
 `stripe listen --forward-to localhost:8000/billing/webhook/` (it prints the `STRIPE_WEBHOOK_SECRET` to use).
 
