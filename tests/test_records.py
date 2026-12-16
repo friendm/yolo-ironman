@@ -55,6 +55,14 @@ def test_ingest_command_runs_default_sources_and_records_runs():
     assert {r.since for r in runs} == {date(2026, 11, 20)}
 
 
+def test_the_run_fails_only_when_every_source_fails():
+    with (
+        mock.patch("records.ingest.fetch", side_effect=RuntimeError("network down")),
+        pytest.raises(CommandError, match="2 of 2 sources failed"),
+    ):
+        call_command("ingest_permits", "--source", "fayette_pdf", "--source", "douglas_pdf", "--since", "2026-12-01")
+
+
 def test_ingest_command_reports_a_failed_source_and_keeps_going():
     calls = []
 
@@ -64,11 +72,11 @@ def test_ingest_command_reports_a_failed_source_and_keeps_going():
             raise RuntimeError("portal down")
         yield scraped("G-1", source=source.key)
 
-    with (
-        mock.patch("records.ingest.fetch", side_effect=fake_fetch),
-        pytest.raises(CommandError, match="atlanta_accela"),
-    ):
-        call_command("ingest_permits", "--days", "1")
+    err = io.StringIO()
+    with mock.patch("records.ingest.fetch", side_effect=fake_fetch):
+        # One broken source doesn't fail the run (it's logged and flagged by check_sources).
+        call_command("ingest_permits", "--days", "1", stderr=err)
+    assert f"1 of {len(DEFAULT_SOURCES)} sources failed: atlanta_accela" in err.getvalue()
     assert sorted(calls) == sorted(DEFAULT_SOURCES)  # every source ran despite the failure
     assert IngestRun.objects.get(source="atlanta_accela").error == "RuntimeError: portal down"
     assert Permit.objects.filter(record_id="G-1").exists()

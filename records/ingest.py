@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import math
 import time
 from collections.abc import Iterable
 from datetime import date, timedelta
@@ -10,6 +11,7 @@ from decimal import Decimal
 
 from django.db import OperationalError, transaction
 from django.db.models import Case, Count, F, Q, Subquery, Value, When
+from django.db.models.functions import Coalesce
 from django.utils import timezone
 
 from permits import accela, arcgis  # noqa: F401  (tests patch accela.fetch / arcgis.fetch through here)
@@ -37,7 +39,9 @@ def _values(p: ScrapedPermit) -> dict:
     values = {f: (getattr(p, f) or "")[: Permit._meta.get_field(f).max_length or None] for f in TEXT_FIELDS}
     values["url"] = _web_url(values["url"])
     values.update({f: getattr(p, f) for f in OTHER_FIELDS})
-    values["job_value"] = Decimal(str(round(p.job_value, 2))) if p.job_value is not None else None
+    # NaN or infinity (some ArcGIS layers send them) means unknown, which the database can't store as a number.
+    known = p.job_value is not None and math.isfinite(p.job_value)
+    values["job_value"] = Decimal(str(round(p.job_value, 2))) if known else None
     return values
 
 
@@ -87,8 +91,13 @@ def _save_contractors(updates: dict[int, dict]) -> None:
         # the count below (a new statement, so a fresh snapshot) includes them.
         list(rows.select_for_update().values_list("pk", flat=True))
         changes = {
-            "permit_count": Subquery(
-                Permit.objects.filter(contractor_id=pk).values("contractor_id").annotate(n=Count("pk")).values("n")
+            # Coalesce: a contractor whose only permit moved to another contractor in this batch has none
+            # left, and a subquery over no rows is NULL, not 0.
+            "permit_count": Coalesce(
+                Subquery(
+                    Permit.objects.filter(contractor_id=pk).values("contractor_id").annotate(n=Count("pk")).values("n")
+                ),
+                Value(0),
             )
         }
         for field in ("phone", "license_number"):

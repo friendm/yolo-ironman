@@ -258,8 +258,11 @@ for _s in (*_US_SOCRATA, *_US_ARCGIS, *_US_ACCELA, *_US_CKAN, *_US_CSV, *_US_XLS
     SOURCES[_s.key] = _s
 
 
-# Sources the daily ingest skips: atlanta_arcgis is historical, cobb_accela needs a login.
-NOT_DAILY = {"atlanta_arcgis", "cobb_accela"}
+# Sources the daily ingest skips: atlanta_arcgis is historical, cobb_accela needs a login, and the rest are
+# disallowed by the site's robots.txt for every bot (checked December 2026: /api/ on the CKAN portals,
+# /customcf/ in St. Louis). PoliteSession refuses them anyway; skipping them keeps the daily run quiet.
+ROBOTS_DISALLOWED = {"boston_ckan", "pittsburgh_ckan", "sanantonio_ckan", "sanjose_ckan", "stlouis_csv"}
+NOT_DAILY = {"atlanta_arcgis", "cobb_accela", *ROBOTS_DISALLOWED}
 
 
 def daily_sources() -> list[str]:

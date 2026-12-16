@@ -88,8 +88,15 @@ class Command(BaseCommand):
             with ThreadPoolExecutor(max_workers=workers, thread_name_prefix="ingest") as pool:
                 list(pool.map(run_group, groups))
         self._warm_pages()
-        if self.failures:
-            raise CommandError(f"failed: {', '.join(sorted(self.failures))}")
+        if not self.failures:
+            return
+        summary = f"{len(self.failures)} of {len(keys)} sources failed: {', '.join(sorted(self.failures))}"
+        if len(self.failures) == len(keys):
+            # Nothing worked: the database, the network or the code is broken, not one site.
+            raise CommandError(summary)
+        # Some sources failing is normal (a site down, a feed changed). Each one is already logged to Sentry
+        # and flagged by check_sources, so the run itself succeeds and the cron service isn't marked crashed.
+        self.stderr.write(summary)
 
     def _warm_pages(self):
         """Rebuild the public area pages' data now, so the first visitor after an ingest doesn't wait for it."""
