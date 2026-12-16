@@ -233,9 +233,15 @@ CACHES = {
     )
 }
 
-# Email: SMTP when EMAIL_HOST is set, otherwise print to the console.
+# Email: Resend's HTTPS API when RESEND_API_KEY is set (Railway's Free/Trial/Hobby plans block SMTP), else SMTP
+# when EMAIL_HOST is set, otherwise print to the console. Sends give up after EMAIL_TIMEOUT seconds, well inside
+# gunicorn's 30-second request limit, so a mail outage can't hang a signup.
+RESEND_API_KEY = os.environ.get("RESEND_API_KEY", "")
+EMAIL_TIMEOUT = int(os.environ.get("EMAIL_TIMEOUT", "10"))
 EMAIL_HOST = os.environ.get("EMAIL_HOST", "")
-if EMAIL_HOST:
+if RESEND_API_KEY:
+    EMAIL_BACKEND = "config.email.ResendEmailBackend"
+elif EMAIL_HOST:
     EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
     EMAIL_PORT = int(os.environ.get("EMAIL_PORT", "587"))
     EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")

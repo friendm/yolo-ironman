@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import logging
+
 from django.conf import settings
 from django.contrib.auth import login
 from django.core import signing
@@ -19,6 +21,8 @@ from marketing.tracking import conversion
 
 from .forms import FreeSignupForm
 from .models import User
+
+log = logging.getLogger(__name__)
 
 CONFIRM_SALT = "accounts.confirm-email"
 CONFIRM_MAX_AGE = 7 * 24 * 3600
@@ -97,11 +101,20 @@ def free_signup(request):
                 from records.models import Contractor
 
                 pref.contractors.add(*Contractor.objects.filter(pk=form.cleaned_data["follow"]))
-            send_confirmation(user)
+            send = send_confirmation
         elif user.email_confirmed_at is None:
-            send_confirmation(user)
+            send = send_confirmation
         else:
-            send_already_registered(user)
+            send = send_already_registered
+        try:
+            send(user)
+        except Exception:
+            # The account is saved; submitting again resends. Logged, so Sentry reports it.
+            log.exception("signup email to user %s failed", user.pk)
+            form.add_error(
+                None, "We couldn't send your confirmation email just now. Please try again in a few minutes."
+            )
+            return render(request, "accounts/free_signup.html", {"form": form, "following": following}, status=503)
         # The same answer whether or not the address already had an account.
         return render(request, "accounts/free_check_email.html", {"email": email})
     return render(request, "accounts/free_signup.html", {"form": form, "following": following})
