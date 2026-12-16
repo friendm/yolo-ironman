@@ -112,7 +112,7 @@ PASSWORD_RESET_TIMEOUT = LOGIN_LINK_MINUTES * 60  # the sign-in link token reuse
 SESSION_COOKIE_AGE = 60 * 60 * 24 * 60  # 60 days: people sign in from a phone and stay signed in
 
 # Email: Resend's HTTPS API when RESEND_API_KEY is set (Railway's plans block SMTP), else print to the console.
-RESEND_API_KEY = os.environ.get("RESEND_API_KEY", "")
+RESEND_API_KEY = os.environ.get("RESEND_API_KEY", "").strip().strip("\"'").strip()  # pasted quotes or spaces
 EMAIL_TIMEOUT = int(os.environ.get("EMAIL_TIMEOUT", "10"))
 EMAIL_BACKEND = "tb.email.ResendEmailBackend" if RESEND_API_KEY else "django.core.mail.backends.console.EmailBackend"
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", f"{SITE_NAME} <noreply@localhost>")
