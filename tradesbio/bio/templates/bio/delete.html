@@ -1,0 +1,11 @@
+{% extends "bio/base.html" %}
+{% block title %}Delete your page · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<form method="post" class="card narrow" novalidate>
+  {% csrf_token %}
+  <h1>Delete your page</h1>
+  <p>This deletes tradesbio.com/{{ page.handle }}, its links and your account for good. QR codes you've printed will stop working.</p>
+  <div class="field"><label for="confirm">Type <strong>{{ page.handle }}</strong> to confirm</label><input id="confirm" name="confirm" autocomplete="off" autocapitalize="none"></div>
+  <div class="row"><button class="btn btn-danger" type="submit">Delete everything</button> <a class="btn" href="{% url 'bio:edit' %}">Cancel</a></div>
+</form>
+{% endblock %}

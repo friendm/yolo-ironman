@@ -1,0 +1,38 @@
+{% extends "bio/base.html" %}
+{% block content %}
+<section class="hero">
+  <div class="hero-copy">
+    <p class="kicker">Free for tradespeople</p>
+    <h1>One link for your trade.</h1>
+    <p class="lead">Put your number, reviews, photos and license on one simple page. Share it in texts and bids, and stick the QR code on your truck.</p>
+    <form method="post" class="card signup" novalidate>
+      {% csrf_token %}
+      {% for e in form.non_field_errors %}<p class="error">{{ e }}</p>{% endfor %}
+      <div class="field{% if form.handle.errors %} has-error{% endif %}">
+        <label for="{{ form.handle.id_for_label }}">Claim your page</label>
+        <div class="prefixed"><span>tradesbio.com/</span>{{ form.handle }}</div>
+        {% for e in form.handle.errors %}<small class="error">{{ e }}</small>{% endfor %}
+      </div>
+      {% include "bio/_field.html" with field=form.email %}
+      <button class="btn btn-primary btn-block" type="submit">Get my free page</button>
+      <p class="fine">No password. We email you a sign-in link. Already have a page? <a href="{% url 'bio:login' %}">Sign in</a>.</p>
+    </form>
+  </div>
+  <div class="hero-demo" aria-hidden="true">
+    <div class="phone theme-navy">
+      <div class="avatar">ME</div>
+      <p class="demo-name">Mike's Electric</p>
+      <p class="demo-sub">Licensed electrician · Atlanta &amp; Gwinnett</p>
+      <div class="demo-actions"><span>Call</span><span>Text</span><span>Save</span></div>
+      <span class="demo-link">Get a quote</span>
+      <span class="demo-link">Google reviews ★★★★★</span>
+      <span class="demo-link">Recent jobs</span>
+    </div>
+  </div>
+</section>
+<section class="features">
+  <div><h2>Built for the job site</h2><p>Big Call, Text and Save contact buttons. Looks right on any phone.</p></div>
+  <div><h2>QR code included</h2><p>Download it for your truck, yard signs, invoices and business cards.</p></div>
+  <div><h2>See what works</h2><p>Count page views and clicks on every link.</p></div>
+</section>
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends "bio/base.html" %}
+{% block title %}Sign in · {{ SITE_NAME }}{% endblock %}
+{% block head %}<meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+<div class="card narrow center">
+  {% if valid %}
+    <h1>Sign in to {{ SITE_NAME }}</h1>
+    <form method="post">{% csrf_token %}<button class="btn btn-primary btn-block" type="submit">Continue</button></form>
+  {% else %}
+    <h1>This link has expired</h1>
+    <p>Sign-in links work once and only for a short time.</p>
+    <a class="btn btn-primary" href="{% url 'bio:login' %}">Send a new link</a>
+  {% endif %}
+</div>
+{% endblock %}

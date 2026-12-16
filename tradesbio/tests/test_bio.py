@@ -1,0 +1,248 @@
+import re
+
+import pytest
+from bio.models import Link, Page
+from django.contrib.auth import get_user_model
+from django.core import mail
+from django.core.cache import cache
+from django.test import override_settings
+from django.urls import reverse
+
+User = get_user_model()
+BROWSER = {"HTTP_USER_AGENT": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)"}
+
+
+@pytest.fixture(autouse=True)
+def _clear_cache():
+    cache.clear()
+
+
+def make_page(handle="mikeselectric", email="mike@example.com", **fields):
+    user = User.objects.create_user(username=email, email=email)
+    return Page.objects.create(owner=user, handle=handle, **fields)
+
+
+def sign_in_link(body: str) -> str:
+    return re.search(r"https?://\S+", body).group(0).split("tradesbio.com", 1)[-1]
+
+
+@pytest.mark.django_db
+def test_signup_creates_page_and_emails_a_one_time_link(client):
+    response = client.post("/", {"email": "Mike@Example.com", "handle": "MikesElectric"})
+    assert response.status_code == 200
+    assert "Check your email" in response.content.decode()
+    page = Page.objects.get()
+    assert page.handle == "mikeselectric"
+    assert page.owner.email == "mike@example.com"
+    assert len(mail.outbox) == 1
+    path = sign_in_link(mail.outbox[0].body)
+
+    # Opening the link (or an email scanner opening it) doesn't sign in; the button does.
+    assert client.get(path).status_code == 200
+    assert client.get("/edit").status_code == 302
+    assert client.post(path).status_code == 302
+    assert client.get("/edit").status_code == 200
+
+    # The link works once.
+    client.logout()
+    assert client.post(path).status_code == 400
+
+
+@pytest.mark.django_db
+def test_signup_with_existing_email_sends_a_link_without_a_new_page(client):
+    make_page()
+    response = client.post("/", {"email": "mike@example.com", "handle": "another-name"})
+    assert "Check your email" in response.content.decode()
+    assert Page.objects.count() == 1
+    assert len(mail.outbox) == 1
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("handle", ["ab", "edit", "login", "go", "has space", "-dash", "x" * 31, "tradesbio"])
+def test_bad_or_reserved_handles_are_rejected(client, handle):
+    response = client.post("/", {"email": "a@example.com", "handle": handle})
+    assert response.status_code == 400
+    assert not Page.objects.exists()
+
+
+@pytest.mark.django_db
+def test_taken_handle_is_rejected(client):
+    make_page()
+    response = client.post("/", {"email": "other@example.com", "handle": "mikeselectric"})
+    assert response.status_code == 400
+    assert "taken" in response.content.decode()
+
+
+@pytest.mark.django_db
+def test_login_reply_is_the_same_for_unknown_emails(client):
+    make_page()
+    known = client.post("/login", {"email": "mike@example.com"})
+    unknown = client.post("/login", {"email": "nobody@example.com"})
+    assert known.status_code == unknown.status_code == 200
+    assert "Check your email" in unknown.content.decode()
+    assert len(mail.outbox) == 1
+
+
+@pytest.mark.django_db
+def test_login_links_are_rate_limited(client):
+    make_page()
+    client.post("/login", {"email": "mike@example.com"})
+    client.post("/login", {"email": "mike@example.com"})
+    assert len(mail.outbox) == 1
+
+
+@pytest.mark.django_db
+def test_public_page_shows_details_and_counts_views(client):
+    page = make_page(
+        name="Mike's Electric", trade="Licensed electrician", service_area="Atlanta", phone="(404) 555-0100"
+    )
+    Link.objects.create(page=page, label="Google reviews", url="https://g.page/mikes")
+    html = client.get("/mikeselectric", **BROWSER).content.decode()
+    assert "Mike&#x27;s Electric" in html
+    assert 'href="tel:+14045550100"' in html
+    assert 'href="sms:+14045550100"' in html
+    assert "Google reviews" in html
+    assert "https://g.page/mikes" not in html  # links go through /go/ for click counts
+    assert "<script" not in html
+    page.refresh_from_db()
+    assert page.views == 1
+    client.get("/mikeselectric", HTTP_USER_AGENT="facebookexternalhit/1.1")
+    page.refresh_from_db()
+    assert page.views == 1  # link previews don't count
+
+
+@pytest.mark.django_db
+def test_handle_lookup_is_case_insensitive(client):
+    make_page()
+    response = client.get("/MikesElectric")
+    assert response.status_code == 301 and response["Location"] == "/mikeselectric"
+
+
+@pytest.mark.django_db
+def test_hidden_and_disabled_pages_404_for_visitors_but_owner_sees_hidden(client):
+    page = make_page(is_live=False)
+    assert client.get("/mikeselectric").status_code == 404
+    client.force_login(page.owner)
+    response = client.get("/mikeselectric")
+    assert response.status_code == 200 and "Only you can see this page" in response.content.decode()
+    Page.objects.filter(pk=page.pk).update(is_disabled=True)
+    assert client.get("/mikeselectric").status_code == 404
+    assert client.get("/nobody-here").status_code == 404
+
+
+@pytest.mark.django_db
+def test_go_counts_clicks_and_redirects(client):
+    link = Link.objects.create(page=make_page(), label="Site", url="https://example.com/")
+    response = client.get(f"/go/{link.pk}", **BROWSER)
+    assert response.status_code == 302 and response["Location"] == "https://example.com/"
+    link.refresh_from_db()
+    assert link.clicks == 1
+    Page.objects.update(is_live=False)
+    assert client.get(f"/go/{link.pk}").status_code == 404
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "url,ok,stored",
+    [
+        ("g.page/mikes", True, "https://g.page/mikes"),
+        ("http://example.com", True, "http://example.com"),
+        ("javascript:alert(1)", False, None),
+        ("data:text/html,hi", False, None),
+        ("JaVaScRiPt:alert(1)", False, None),
+        ("not a url", False, None),
+    ],
+)
+def test_link_urls_must_be_web_addresses(client, url, ok, stored):
+    page = make_page()
+    client.force_login(page.owner)
+    client.post("/edit/links/add", {"link-label": "Thing", "link-url": url})
+    links = list(page.links.all())
+    assert bool(links) == ok
+    if ok:
+        assert links[0].url == stored
+
+
+@pytest.mark.django_db
+def test_owner_can_edit_reorder_and_delete_links(client):
+    page = make_page()
+    client.force_login(page.owner)
+    for label in ("One", "Two", "Three"):
+        client.post("/edit/links/add", {"link-label": label, "link-url": f"example.com/{label}"})
+    three = page.links.get(label="Three")
+    client.post(f"/edit/links/{three.pk}/up")
+    assert [x.label for x in page.links.all()] == ["One", "Three", "Two"]
+    client.post(f"/edit/links/{three.pk}", {"link-label": "3", "link-url": "example.com/3"})
+    client.post(f"/edit/links/{page.links.get(label='One').pk}/delete")
+    assert [x.label for x in page.links.all()] == ["3", "Two"]
+
+
+@pytest.mark.django_db
+def test_people_cannot_touch_other_peoples_links(client):
+    mine = make_page()
+    theirs = make_page(handle="someone-else", email="else@example.com")
+    link = Link.objects.create(page=theirs, label="Theirs", url="https://example.com")
+    client.force_login(mine.owner)
+    assert client.post(f"/edit/links/{link.pk}/delete").status_code == 404
+    assert client.post(f"/edit/links/{link.pk}", {"link-label": "x", "link-url": "evil.com"}).status_code == 404
+    assert Link.objects.filter(pk=link.pk, label="Theirs").exists()
+
+
+@pytest.mark.django_db
+def test_edit_page_saves_details(client):
+    page = make_page()
+    client.force_login(page.owner)
+    data = {
+        "page-handle": "mikes-electric", "page-name": "Mike's Electric", "page-trade": "Electrician",
+        "page-service_area": "Atlanta", "page-bio": "Panels and EV chargers.", "page-phone": "404-555-0100",
+        "page-show_text": "on", "page-email": "", "page-license": "EN123", "page-theme": "navy", "page-is_live": "on",
+    }  # fmt: skip
+    response = client.post("/edit", data)
+    assert response.status_code == 302
+    page.refresh_from_db()
+    assert (page.handle, page.theme, page.license) == ("mikes-electric", "navy", "EN123")
+    assert client.post("/edit", {**data, "page-phone": "555"}).status_code == 400
+
+
+@pytest.mark.django_db
+def test_vcard_and_qr_codes(client):
+    make_page(name="Mike's Electric", phone="404-555-0100", email="hi@mikes.com")
+    card = client.get("/mikeselectric/contact.vcf")
+    body = card.content.decode()
+    assert card["Content-Type"].startswith("text/vcard")
+    assert "FN:Mike's Electric" in body and "TEL;TYPE=WORK,VOICE:+14045550100" in body
+    svg = client.get("/mikeselectric/qr.svg")
+    assert svg["Content-Type"] == "image/svg+xml" and b"<svg" in svg.content
+    png = client.get("/mikeselectric/qr.png?download=1")
+    assert png.content[:4] == b"\x89PNG" and "attachment" in png["Content-Disposition"]
+
+
+@pytest.mark.django_db
+def test_delete_account_needs_the_handle_typed(client):
+    page = make_page()
+    client.force_login(page.owner)
+    client.post("/edit/delete-account", {"confirm": "wrong"})
+    assert Page.objects.exists()
+    client.post("/edit/delete-account", {"confirm": "mikeselectric"})
+    assert not Page.objects.exists() and not User.objects.exists()
+
+
+@pytest.mark.django_db
+def test_security_headers_and_health(client):
+    response = client.get("/")
+    assert "script-src 'self'" in response["Content-Security-Policy"]
+    assert response["X-Frame-Options"] == "DENY"
+    assert client.get("/healthz").content == b"ok"
+    assert b"Disallow: /go/" in client.get("/robots.txt").content
+
+
+@pytest.mark.django_db
+@override_settings(ADMIN_URL="secret-admin")
+def test_admin_path_is_reserved(client):
+    response = client.post("/", {"email": "a@example.com", "handle": "secret-admin"})
+    assert response.status_code == 400
+
+
+def test_edit_requires_sign_in(client):
+    response = client.get(reverse("bio:edit"))
+    assert response.status_code == 302 and "/login" in response["Location"]

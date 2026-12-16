@@ -1,0 +1,9 @@
+{% extends "bio/base.html" %}
+{% block title %}Check your email · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<div class="card narrow center">
+  <h1>Check your email</h1>
+  <p>If <strong>{{ email }}</strong> has a page, a sign-in link is on its way. It works once and expires soon.</p>
+  <p class="fine">Nothing after a few minutes? Check spam, or <a href="{% url 'bio:login' %}">send another</a>.</p>
+</div>
+{% endblock %}

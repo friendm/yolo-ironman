@@ -1,0 +1,78 @@
+{% extends "bio/base.html" %}
+{% block title %}My page · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<section class="card share">
+  <div>
+    <p class="muted small">Your page{% if not page.is_live %} · <strong>hidden</strong>{% endif %}{% if page.is_disabled %} · <strong>hidden by {{ SITE_NAME }}</strong>{% endif %}</p>
+    <a class="share-url" href="{{ page.get_absolute_url }}" target="_blank" rel="noopener">{{ page.public_url|cut:"https://" }}</a>
+  </div>
+  <div class="row">
+    <button class="btn" type="button" data-copy="{{ page.public_url }}" hidden>Copy link</button>
+    <a class="btn btn-primary" href="{{ page.get_absolute_url }}" target="_blank" rel="noopener">View page</a>
+  </div>
+  <dl class="stats">
+    <div><dt>Page views</dt><dd>{{ page.views }}</dd></div>
+    <div><dt>Link clicks</dt><dd>{{ total_clicks }}</dd></div>
+  </dl>
+</section>
+
+<div class="grid">
+  <form method="post" class="card" novalidate>
+    {% csrf_token %}
+    <h2>Your details</h2>
+    <p class="muted small">Anything you leave blank stays off your page.</p>
+    {% for e in form.non_field_errors %}<p class="error">{{ e }}</p>{% endfor %}
+    {% for field in form %}{% include "bio/_field.html" %}{% endfor %}
+    <button class="btn btn-primary" type="submit">Save</button>
+  </form>
+
+  <div class="stack">
+    <section class="card" id="links">
+      <h2>Links</h2>
+      {% if links %}
+      <ol class="links-edit">
+        {% for link in links %}
+        <li>
+          <div class="link-main">
+            <strong>{{ link.label }}</strong>
+            <span class="muted small truncate">{{ link.url }}</span>
+            <span class="muted small">{{ link.clicks }} click{{ link.clicks|pluralize }}</span>
+          </div>
+          <div class="link-tools">
+            {% if not forloop.first %}<form method="post" action="{% url 'bio:link_move' link.pk 'up' %}">{% csrf_token %}<button class="icon" type="submit" aria-label="Move {{ link.label }} up">↑</button></form>{% endif %}
+            {% if not forloop.last %}<form method="post" action="{% url 'bio:link_move' link.pk 'down' %}">{% csrf_token %}<button class="icon" type="submit" aria-label="Move {{ link.label }} down">↓</button></form>{% endif %}
+            <a class="icon" href="{% url 'bio:link_edit' link.pk %}" aria-label="Edit {{ link.label }}">Edit</a>
+            <form method="post" action="{% url 'bio:link_delete' link.pk %}" data-confirm="Remove “{{ link.label }}”?">{% csrf_token %}<button class="icon danger" type="submit" aria-label="Remove {{ link.label }}">✕</button></form>
+          </div>
+        </li>
+        {% endfor %}
+      </ol>
+      {% else %}
+      <p class="muted">No links yet. Ideas: Google reviews, a quote form, Facebook, photos of recent jobs, your license lookup.</p>
+      {% endif %}
+      {% if can_add %}
+      <form method="post" action="{% url 'bio:link_add' %}" class="add-link" novalidate>
+        {% csrf_token %}
+        {% include "bio/_field.html" with field=link_form.label %}
+        {% include "bio/_field.html" with field=link_form.url %}
+        <button class="btn" type="submit">Add link</button>
+      </form>
+      {% else %}
+      <p class="muted small">That's the most links a page can have. Remove one to add another.</p>
+      {% endif %}
+    </section>
+
+    <section class="card qr-card">
+      <h2>QR code</h2>
+      <img src="{% url 'bio:qr' page.handle 'svg' %}" alt="QR code for {{ page.public_url }}" width="180" height="180">
+      <p class="muted small">Scans open your page. Put it on your truck, signs, invoices and cards.</p>
+      <div class="row">
+        <a class="btn" href="{% url 'bio:qr' page.handle 'png' %}?download=1">Download PNG</a>
+        <a class="btn" href="{% url 'bio:qr' page.handle 'svg' %}?download=1">SVG (for printers)</a>
+      </div>
+    </section>
+
+    <p class="small"><a class="muted" href="{% url 'bio:delete_account' %}">Delete my page and account</a></p>
+  </div>
+</div>
+{% endblock %}
