@@ -49,7 +49,8 @@ class PreferenceForm(forms.ModelForm):
             ].help_text = f"Free plan: {plan.max_areas} area. Pro covers as many as you like."
             self.fields["targets"].required = True
             self.fields["targets"].error_messages["required"] = "Pick the kind of leads you want."
-            self.fields["targets"].help_text = f"Free plan: up to {plan.max_targets}. Pro covers every kind."
+            if plan.max_targets:
+                self.fields["targets"].help_text = f"Free plan: up to {plan.max_targets}. Pro covers every kind."
 
     def clean_jurisdictions(self):
         areas = self.cleaned_data["jurisdictions"]

@@ -368,3 +368,6 @@ textarea.copy { width: 100%; padding: 12px; border-radius: var(--radius-sm); bor
 .error-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 22px; margin-top: 34px; font-size: 14px; }
 .error-links a { color: var(--muted); }
 .error-links a:hover { color: var(--text); }
+
+/* "Select all" for the lead-type checkboxes */
+.select-all { float: right; font-size: 14px; margin-top: -2px; }

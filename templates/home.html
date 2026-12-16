@@ -132,7 +132,7 @@
       <p class="small">{% if PRO_ENABLED %}For trying it out in your area.{% else %}New permits in your area, every Monday.{% endif %}</p>
       <ul>
         <li>Weekly digest, every Monday</li>
-        <li>{{ FREE.areas }} area, up to {{ FREE.targets }} lead types</li>
+        <li>{{ FREE.areas }} area, {% if FREE.targets %}up to {{ FREE.targets }} lead types{% else %}every lead type{% endif %}</li>
         <li>Addresses, job values, contractor names</li>
         <li>Includes a sponsor message</li>
       </ul>

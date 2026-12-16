@@ -100,7 +100,7 @@ class SocialAdapter(DefaultSocialAccountAdapter):
             defaults={
                 "frequency": settings.FREE_FREQUENCY,
                 "jurisdictions": [prefill["area"]] if prefill.get("area") else [],
-                "targets": list(prefill.get("targets") or [])[: settings.FREE_MAX_TARGETS],
+                "targets": list(prefill.get("targets") or [])[: settings.FREE_MAX_TARGETS or None],
             },
         )
         if verified:

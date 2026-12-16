@@ -24,7 +24,11 @@ class FreeSignupForm(forms.Form):
         super().__init__(*args, **kwargs)
         self.fields["area"].choices = [("", "Choose a city or county")] + jurisdiction_choices()
         self.fields["targets"].choices = target_choices()
-        self.fields["targets"].help_text = f"Pick up to {settings.FREE_MAX_TARGETS} on the free plan."
+        self.fields["targets"].help_text = (
+            f"Pick up to {settings.FREE_MAX_TARGETS} on the free plan."
+            if settings.FREE_MAX_TARGETS
+            else "Pick as many as you like."
+        )
 
     follow = forms.IntegerField(required=False, widget=forms.HiddenInput)
 
@@ -33,7 +37,7 @@ class FreeSignupForm(forms.Form):
 
     def clean_targets(self):
         targets = self.cleaned_data["targets"]
-        if len(targets) > settings.FREE_MAX_TARGETS:
+        if settings.FREE_MAX_TARGETS and len(targets) > settings.FREE_MAX_TARGETS:
             raise forms.ValidationError(
                 f"The free plan covers up to {settings.FREE_MAX_TARGETS} kinds of leads. Pro covers them all."
             )

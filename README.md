@@ -35,12 +35,12 @@ web
 | | Free | Pro (Stripe subscription) |
 | --- | --- | --- |
 | Sign-up | `/free/`: email, area, lead types; no password or card; confirmed by an emailed link | `/signup/`, then Stripe Checkout |
-| Digest | Weekly (Mondays), 1 area, up to 2 lead types, 150 permits | Daily or weekly, any areas and lead types |
+| Digest | Weekly (Mondays), 1 area, every lead type, 150 permits | Daily or weekly, any areas and lead types |
 | Contractor | Name | Name, phone, license |
 | Sponsors | One message per digest | None |
 
-Free limits are settings: `FREE_FREQUENCY`, `FREE_MAX_AREAS`, `FREE_MAX_TARGETS`, `FREE_MAX_PERMITS`,
-`FREE_SHOW_CONTRACTOR_CONTACT`. Free digests only go to confirmed addresses; a paid subscription confirms
+Free limits are settings: `FREE_FREQUENCY`, `FREE_MAX_AREAS`, `FREE_MAX_TARGETS` (default 0: every lead type),
+`FREE_MAX_PERMITS`, `FREE_SHOW_CONTRACTOR_CONTACT`. Free digests only go to confirmed addresses; a paid subscription confirms
 the address, so a subscriber who cancels drops to the free digest.
 
 **Lead types** (`permits/leads.py`, `TARGETS`): every permit is tagged with the buyers it's a lead for

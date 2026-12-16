@@ -286,7 +286,8 @@ DIGEST_INCLUDE_TEMPORARY = env_bool("DIGEST_INCLUDE_TEMPORARY", False)
 # details and no sponsors.
 FREE_FREQUENCY = os.environ.get("FREE_FREQUENCY", "weekly")
 FREE_MAX_AREAS = int(os.environ.get("FREE_MAX_AREAS", "1"))
-FREE_MAX_TARGETS = int(os.environ.get("FREE_MAX_TARGETS", "2"))
+# 0 = every lead type on the free plan (the default); a number caps it.
+FREE_MAX_TARGETS = int(os.environ.get("FREE_MAX_TARGETS", "0"))
 FREE_MAX_PERMITS = int(os.environ.get("FREE_MAX_PERMITS", "150"))
 FREE_SHOW_CONTRACTOR_CONTACT = env_bool("FREE_SHOW_CONTRACTOR_CONTACT", False)
 FREE_MAX_FOLLOWS = int(os.environ.get("FREE_MAX_FOLLOWS", "3"))

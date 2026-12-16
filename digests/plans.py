@@ -43,7 +43,7 @@ def free_plan() -> Plan:
         paid=False,
         frequency=settings.FREE_FREQUENCY,
         max_areas=settings.FREE_MAX_AREAS,
-        max_targets=settings.FREE_MAX_TARGETS,
+        max_targets=settings.FREE_MAX_TARGETS or None,  # 0: every lead type
         max_permits=settings.FREE_MAX_PERMITS,
         contractor_contact=settings.FREE_SHOW_CONTRACTOR_CONTACT,
         sponsors=True,
