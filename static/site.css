@@ -358,3 +358,13 @@ textarea.copy { width: 100%; padding: 12px; border-radius: var(--radius-sm); bor
 .field input[type=file] { color: var(--muted); font: inherit; font-size: 14px; }
 .field input[type=file]::file-selector-button { font: inherit; font-weight: 600; color: var(--text); background: var(--surface-2);
   border: 1px solid var(--border-strong); border-radius: var(--radius-sm); padding: 8px 14px; margin-right: 12px; cursor: pointer; }
+
+/* Error pages (400, 403, 404, 500) */
+.error-page { text-align: center; padding: 72px 0 40px; }
+.error-code { font-size: clamp(72px, 16vw, 132px); font-weight: 700; letter-spacing: -0.05em; line-height: 1; margin: 0;
+  background: linear-gradient(135deg, #a78bfa, #60a5fa); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.error-page h1 { font-size: clamp(26px, 4.5vw, 38px); letter-spacing: -0.03em; margin: 14px auto 10px; max-width: 640px; }
+.error-page .lede { color: var(--muted); max-width: 520px; margin: 0 auto 26px; }
+.error-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 22px; margin-top: 34px; font-size: 14px; }
+.error-links a { color: var(--muted); }
+.error-links a:hover { color: var(--text); }

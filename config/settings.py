@@ -18,12 +18,19 @@ def env_list(name: str, default: str = "") -> list[str]:
     return [v.strip() for v in os.environ.get(name, default).split(",") if v.strip()]
 
 
-DEBUG = env_bool("DJANGO_DEBUG", False)
+# Debug pages show every URL (the secret admin path too) and most settings to anyone who triggers an error,
+# so they never turn on in a Railway deployment, whatever DJANGO_DEBUG says.
+ON_RAILWAY = bool(os.environ.get("RAILWAY_ENVIRONMENT") or os.environ.get("RAILWAY_PROJECT_ID"))
+DEBUG = env_bool("DJANGO_DEBUG", False) and not ON_RAILWAY
 
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "")
 if not SECRET_KEY:
     if not DEBUG:
-        raise ImproperlyConfigured("Set DJANGO_SECRET_KEY (or DJANGO_DEBUG=1 for local development).")
+        raise ImproperlyConfigured(
+            "Set DJANGO_SECRET_KEY (generate one with: "
+            'python -c "import secrets; print(secrets.token_urlsafe(50))"). '
+            "DJANGO_DEBUG=1 is for local development only and is ignored on Railway."
+        )
     SECRET_KEY = "dev-only-insecure-key"
 
 # Public base URL, used in emails and Stripe redirect URLs. No trailing slash.
