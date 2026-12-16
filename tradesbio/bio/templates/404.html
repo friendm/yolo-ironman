@@ -1,0 +1,10 @@
+{% extends "bio/base.html" %}
+{% block title %}Page not found · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<div class="card narrow center">
+  <p class="kicker">404</p>
+  <h1>No page here</h1>
+  <p>This page doesn't exist, or its owner has hidden it.</p>
+  <a class="btn btn-primary" href="{% url 'bio:home' %}">Make your own free page</a>
+</div>
+{% endblock %}

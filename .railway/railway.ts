@@ -20,6 +20,13 @@ const START_CRON =
   "sh -c 'python manage.py ingest_permits; status=$?; python manage.py check_sources; " +
   "python manage.py send_digests && exit $status'";
 
+// TradesBio (tradesbio/ in this repo): its own Django app on its own domain. It uses the same Postgres server
+// with its tables in a separate "tradesbio" schema, which ensure_schema creates before migrating.
+const START_TRADESBIO =
+  "sh -c 'python manage.py ensure_schema && python manage.py migrate --noinput && " +
+  "python manage.py createcachetable && python manage.py collectstatic --noinput && " +
+  "exec gunicorn tb.wsgi --workers 2'";
+
 export default defineRailway(() => {
   const repo = github("friendm/yolo-ironman", { branch: "master", checkSuites: false });
 
@@ -64,9 +71,22 @@ export default defineRailway(() => {
     deploy: { cronSchedule: "0 11 * * *", restartPolicyType: "NEVER" },
   });
 
+  // TradesBio: builds only the tradesbio/ folder and redeploys only when it changes.
+  const tradesbio = service("tradesbio", {
+    source: github("friendm/yolo-ironman", { branch: "master", checkSuites: false, rootDirectory: "tradesbio" }),
+    build: { buildEnvironment: "V3", builder: "RAILPACK", watchPatterns: ["tradesbio/**"] },
+    replicas: { "us-west2": 1 },
+    start: START_TRADESBIO,
+    healthcheck: "/healthz",
+    healthcheckTimeout: 300,
+    deploy: { restartPolicyType: "ON_FAILURE", restartPolicyMaxRetries: 10 },
+    // Both need DNS records at your DNS provider; Railway shows them after apply.
+    domains: ["tradesbio.com", "www.tradesbio.com"],
+  });
+
   return project("innovative-energy", {
     // Variables stay in the Railway dashboard: this file never reads, changes or deletes them.
     variables: { managed: false },
-    resources: [Postgres, web, cron, tidyTin],
+    resources: [Postgres, web, cron, tidyTin, tradesbio],
   });
 });

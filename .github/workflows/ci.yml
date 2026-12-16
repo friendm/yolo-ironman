@@ -22,3 +22,9 @@ jobs:
       - run: ruff check . && ruff format --check .
       - run: pytest -q
       - run: DJANGO_DEBUG=1 python manage.py makemigrations --check --dry-run
+      # TradesBio (tradesbio/): its own Django project and Railway service.
+      - run: pip install -r tradesbio/requirements.txt
+      - run: pytest -q
+        working-directory: tradesbio
+      - run: DJANGO_DEBUG=1 python manage.py makemigrations --check --dry-run
+        working-directory: tradesbio

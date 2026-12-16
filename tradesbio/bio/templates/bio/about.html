@@ -1,0 +1,17 @@
+{% extends "bio/base.html" %}
+{% block title %}About &amp; privacy · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<article class="card prose">
+  <h1>About {{ SITE_NAME }}</h1>
+  <p>{{ SITE_NAME }} gives tradespeople one simple page to share: phone, reviews, photos, license and anything else they want to link to. It's free.</p>
+  <h2>Privacy</h2>
+  <ul>
+    <li>Your page shows only what you type into it. Leave anything blank and it stays off the page.</li>
+    <li>We keep your sign-in email to send you sign-in links. We don't sell it or email you marketing.</li>
+    <li>We count page views and link clicks as plain numbers. We don't keep a record of who visited, and there are no tracking cookies or ads.</li>
+    <li>You can hide your page at any time, or delete it and your account from the edit page.</li>
+  </ul>
+  <h2>Rules</h2>
+  <p>Pages must be for a real business. We hide pages that impersonate someone, link to scams or malware, or break the law.</p>
+</article>
+{% endblock %}

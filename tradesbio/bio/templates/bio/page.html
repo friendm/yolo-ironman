@@ -1,0 +1,45 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ page.title }}{% if page.trade %} · {{ page.trade }}{% endif %}</title>
+  {% with desc=page.bio|default:page.trade|default:"Contact details and links" %}
+  <meta name="description" content="{{ desc|truncatechars:160 }}">
+  <meta property="og:title" content="{{ page.title }}">
+  <meta property="og:description" content="{{ desc|truncatechars:160 }}">
+  {% endwith %}
+  <meta property="og:url" content="{{ page.public_url }}">
+  <link rel="canonical" href="{{ page.public_url }}">
+  {% if not page.is_public %}<meta name="robots" content="noindex">{% endif %}
+  <link rel="icon" href="{% static 'favicon.svg' %}" type="image/svg+xml">
+  <link rel="stylesheet" href="{% static 'tb.css' %}">
+</head>
+<body class="public theme-{{ page.theme }}">
+  {% if is_owner %}
+  <div class="owner-bar">{% if not page.is_live %}Only you can see this page: it's hidden. {% endif %}<a href="{% url 'bio:edit' %}">Edit page</a></div>
+  {% endif %}
+  <main class="bio">
+    <div class="avatar" aria-hidden="true">{{ page.initials }}</div>
+    <h1>{{ page.title }}</h1>
+    {% if page.trade or page.service_area %}<p class="sub">{{ page.trade }}{% if page.trade and page.service_area %} · {% endif %}{{ page.service_area }}</p>{% endif %}
+    {% if page.license %}<p class="license">License {{ page.license }}</p>{% endif %}
+
+    <nav class="actions" aria-label="Contact">
+      {% if page.phone_digits %}<a href="tel:{{ page.phone_digits }}">Call</a>{% endif %}
+      {% if page.phone_digits and page.show_text %}<a href="sms:{{ page.phone_digits }}">Text</a>{% endif %}
+      {% if page.email %}<a href="mailto:{{ page.email }}">Email</a>{% endif %}
+      <a href="{% url 'bio:vcard' page.handle %}">Save contact</a>
+    </nav>
+
+    {% if page.bio %}<p class="about">{{ page.bio|linebreaksbr }}</p>{% endif %}
+
+    {% if links %}
+    <ul class="links">
+      {% for link in links %}<li><a href="{% url 'bio:go' link.pk %}" rel="nofollow ugc noopener">{{ link.label }}</a></li>{% endfor %}
+    </ul>
+    {% endif %}
+  </main>
+  <footer class="made"><a href="{% url 'bio:home' %}">Get your free page on {{ SITE_NAME }}</a></footer>
+</body>
+</html>

@@ -1,0 +1,11 @@
+{% extends "bio/base.html" %}
+{% block title %}Edit link · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<form method="post" class="card narrow" novalidate>
+  {% csrf_token %}
+  <h1>Edit link</h1>
+  {% include "bio/_field.html" with field=form.label %}
+  {% include "bio/_field.html" with field=form.url %}
+  <div class="row"><button class="btn btn-primary" type="submit">Save</button> <a class="btn" href="{% url 'bio:edit' %}#links">Cancel</a></div>
+</form>
+{% endblock %}

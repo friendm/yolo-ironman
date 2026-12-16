@@ -1,0 +1,329 @@
+import io
+import logging
+import re
+
+import segno
+from django.conf import settings
+from django.contrib import messages
+from django.contrib.auth import get_user_model, login, logout
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth.tokens import PasswordResetTokenGenerator
+from django.core.cache import cache
+from django.core.mail import send_mail
+from django.db import IntegrityError, transaction
+from django.db.models import F, Max, Sum
+from django.http import Http404, HttpResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.utils.encoding import force_bytes, force_str
+from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
+from django.views.decorators.cache import cache_control
+from django.views.decorators.http import require_POST
+
+from .forms import LinkForm, LoginForm, PageForm, SignupForm
+from .models import Link, Page
+
+log = logging.getLogger(__name__)
+User = get_user_model()
+
+# Link previews, crawlers and scripts don't count as views or clicks.
+BOT_RE = re.compile(
+    r"bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|slack|discord|telegram|curl|wget|python|headless",
+    re.I,
+)
+
+
+class LoginTokens(PasswordResetTokenGenerator):
+    """One-time sign-in tokens: they stop working once used (last_login changes) or after LOGIN_LINK_MINUTES."""
+
+    key_salt = "tradesbio.login"
+
+
+login_tokens = LoginTokens()
+
+
+def _is_bot(request) -> bool:
+    return bool(BOT_RE.search(request.headers.get("User-Agent", "")))
+
+
+def _client_ip(request) -> str:
+    forwarded = request.headers.get("X-Forwarded-For", "")
+    return forwarded.split(",")[-1].strip() if forwarded else request.META.get("REMOTE_ADDR", "")
+
+
+def _allowed(key: str, limit: int, seconds: int) -> bool:
+    """A small fixed-window rate limit in the cache."""
+    cache.add(key, 0, seconds)
+    try:
+        return cache.incr(key) <= limit
+    except ValueError:  # expired between add and incr
+        cache.set(key, 1, seconds)
+        return True
+
+
+def _send_login_link(request, user) -> bool:
+    """Email a sign-in link. At most one a minute per address and 20 an hour per IP address."""
+    if not _allowed(f"login-mail:{user.pk}", 1, 60) or not _allowed(f"login-ip:{_client_ip(request)}", 20, 3600):
+        return False
+    uid = urlsafe_base64_encode(force_bytes(user.pk))
+    link = settings.SITE_URL + reverse("bio:login_confirm", args=[uid, login_tokens.make_token(user)])
+    body = (
+        f"Tap to sign in to {settings.SITE_NAME}:\n\n{link}\n\n"
+        f"The link works once and expires in {settings.LOGIN_LINK_MINUTES} minutes. "
+        "If you didn't ask for it, you can ignore this email."
+    )
+    send_mail(f"Your {settings.SITE_NAME} sign-in link", body, None, [user.email])
+    return True
+
+
+def _check_email_page(request, email):
+    return render(request, "bio/check_email.html", {"email": email})
+
+
+def home(request):
+    if request.user.is_authenticated:
+        return redirect("bio:edit")
+    form = SignupForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        email = form.cleaned_data["email"]
+        user = User.objects.filter(username=email).first()
+        if user is None:
+            try:
+                with transaction.atomic():
+                    user = User.objects.create_user(username=email, email=email)
+                    user.set_unusable_password()
+                    user.save()
+                    Page.objects.create(owner=user, handle=form.cleaned_data["handle"])
+            except IntegrityError:
+                form.add_error("handle", "That name was just taken. Try another.")
+                return render(request, "bio/home.html", {"form": form}, status=400)
+        # An existing account just gets a sign-in link, and the reply is the same either way, so the form
+        # doesn't reveal which emails have accounts.
+        try:
+            _send_login_link(request, user)
+        except Exception:
+            log.exception("sending a sign-in link failed")
+            form.add_error(None, "We couldn't send your sign-in email just now. Please try again in a few minutes.")
+            return render(request, "bio/home.html", {"form": form}, status=503)
+        return _check_email_page(request, email)
+    return render(request, "bio/home.html", {"form": form}, status=400 if form.errors else 200)
+
+
+def login_view(request):
+    if request.user.is_authenticated:
+        return redirect("bio:edit")
+    form = LoginForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        email = form.cleaned_data["email"]
+        user = User.objects.filter(username=email, is_active=True).first()
+        if user is not None:
+            try:
+                _send_login_link(request, user)
+            except Exception:
+                log.exception("sending a sign-in link failed")
+                form.add_error(None, "We couldn't send your sign-in email just now. Please try again in a few minutes.")
+                return render(request, "bio/login.html", {"form": form}, status=503)
+        return _check_email_page(request, email)
+    return render(request, "bio/login.html", {"form": form})
+
+
+def login_confirm(request, uidb64, token):
+    """Email scanners open links on their own, so the link shows a button and only the POST signs in."""
+    try:
+        user = User.objects.get(pk=force_str(urlsafe_base64_decode(uidb64)), is_active=True)
+    except (User.DoesNotExist, ValueError, TypeError, OverflowError):
+        user = None
+    valid = user is not None and login_tokens.check_token(user, token)
+    if request.method == "POST" and valid:
+        login(request, user, backend="django.contrib.auth.backends.ModelBackend")
+        return redirect("bio:edit")
+    return render(request, "bio/login_confirm.html", {"valid": valid}, status=200 if valid else 400)
+
+
+@require_POST
+def logout_view(request):
+    logout(request)
+    return redirect("bio:home")
+
+
+def _owner_page(request) -> Page:
+    page = getattr(request.user, "page", None)
+    if page is None:  # e.g. a staff account made in the admin
+        raise Http404("No page for this account.")
+    return page
+
+
+@login_required
+def edit(request):
+    page = _owner_page(request)
+    form = PageForm(request.POST or None, instance=page, prefix="page")
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, "Saved.")
+        return redirect("bio:edit")
+    links = list(page.links.all())
+    context = {
+        "page": page,
+        "form": form,
+        "links": links,
+        "link_form": LinkForm(prefix="link"),
+        "can_add": len(links) < Link.MAX_PER_PAGE,
+        "total_clicks": page.links.aggregate(n=Sum("clicks"))["n"] or 0,
+    }
+    return render(request, "bio/edit.html", context, status=400 if form.errors else 200)
+
+
+@login_required
+@require_POST
+def link_add(request):
+    page = _owner_page(request)
+    form = LinkForm(request.POST, prefix="link")
+    if page.links.count() >= Link.MAX_PER_PAGE:
+        messages.error(request, f"You can have up to {Link.MAX_PER_PAGE} links.")
+    elif form.is_valid():
+        link = form.save(commit=False)
+        link.page = page
+        link.position = (page.links.aggregate(m=Max("position"))["m"] or 0) + 1
+        link.save()
+        messages.success(request, f"Added “{link.label}”.")
+    else:
+        for errors in form.errors.values():
+            for error in errors:
+                messages.error(request, error)
+    return redirect(reverse("bio:edit") + "#links")
+
+
+@login_required
+def link_edit(request, link_id):
+    link = get_object_or_404(Link, pk=link_id, page=_owner_page(request))
+    form = LinkForm(request.POST or None, instance=link, prefix="link")
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, "Link saved.")
+        return redirect(reverse("bio:edit") + "#links")
+    return render(request, "bio/link_edit.html", {"form": form, "link": link}, status=400 if form.errors else 200)
+
+
+@login_required
+@require_POST
+def link_delete(request, link_id):
+    link = get_object_or_404(Link, pk=link_id, page=_owner_page(request))
+    link.delete()
+    messages.success(request, f"Removed “{link.label}”.")
+    return redirect(reverse("bio:edit") + "#links")
+
+
+@login_required
+@require_POST
+def link_move(request, link_id, direction):
+    if direction not in ("up", "down"):
+        raise Http404
+    page = _owner_page(request)
+    links = list(page.links.all())
+    index = next((i for i, item in enumerate(links) if item.pk == link_id), None)
+    if index is None:
+        raise Http404
+    other = index - 1 if direction == "up" else index + 1
+    if 0 <= other < len(links):
+        links[index], links[other] = links[other], links[index]
+        for position, item in enumerate(links):
+            if item.position != position:
+                Link.objects.filter(pk=item.pk).update(position=position)
+    return redirect(reverse("bio:edit") + "#links")
+
+
+@login_required
+def delete_account(request):
+    page = _owner_page(request)
+    if request.method == "POST":
+        if request.POST.get("confirm", "").strip().lower() == page.handle:
+            user = request.user
+            logout(request)
+            user.delete()
+            messages.success(request, "Your page and account are deleted.")
+            return redirect("bio:home")
+        messages.error(request, "Type your page name exactly to confirm.")
+    return render(request, "bio/delete.html", {"page": page})
+
+
+def _public_page(request, handle) -> Page:
+    page = get_object_or_404(Page.objects.select_related("owner"), handle=handle.lower())
+    is_owner = request.user.is_authenticated and request.user.pk == page.owner_id
+    if page.is_disabled or (not page.is_live and not is_owner):
+        raise Http404
+    return page
+
+
+def page_view(request, handle):
+    if handle != handle.lower():
+        return redirect("bio:page", handle.lower(), permanent=True)
+    page = _public_page(request, handle)
+    is_owner = request.user.is_authenticated and request.user.pk == page.owner_id
+    if not is_owner and not _is_bot(request):
+        Page.objects.filter(pk=page.pk).update(views=F("views") + 1)
+    return render(request, "bio/page.html", {"page": page, "links": page.links.all(), "is_owner": is_owner})
+
+
+def go(request, link_id):
+    """Counts a click, then sends the visitor to the link. Only goes to addresses saved on a public page."""
+    link = get_object_or_404(Link.objects.select_related("page"), pk=link_id)
+    if not link.page.is_public:
+        raise Http404
+    if not _is_bot(request) and not (request.user.is_authenticated and request.user.pk == link.page.owner_id):
+        Link.objects.filter(pk=link.pk).update(clicks=F("clicks") + 1)
+    response = redirect(link.url)
+    response["Referrer-Policy"] = "no-referrer"
+    response["X-Robots-Tag"] = "noindex"
+    return response
+
+
+def _vcard_escape(value: str) -> str:
+    return value.replace("\\", "\\\\").replace("\n", "\\n").replace(",", "\\,").replace(";", "\\;")
+
+
+@cache_control(max_age=300)
+def vcard(request, handle):
+    page = _public_page(request, handle)
+    lines = ["BEGIN:VCARD", "VERSION:3.0", f"FN:{_vcard_escape(page.title)}", f"ORG:{_vcard_escape(page.title)}"]
+    if page.trade:
+        lines.append(f"TITLE:{_vcard_escape(page.trade)}")
+    if page.phone_digits:
+        lines.append(f"TEL;TYPE=WORK,VOICE:{page.phone_digits}")
+    if page.email:
+        lines.append(f"EMAIL;TYPE=WORK:{page.email}")
+    lines.append(f"URL:{page.public_url}")
+    note = " · ".join(v for v in [page.service_area, f"License {page.license}" if page.license else ""] if v)
+    if note:
+        lines.append(f"NOTE:{_vcard_escape(note)}")
+    lines.append("END:VCARD")
+    response = HttpResponse("\r\n".join(lines) + "\r\n", content_type="text/vcard; charset=utf-8")
+    response["Content-Disposition"] = f'attachment; filename="{page.handle}.vcf"'
+    return response
+
+
+@cache_control(max_age=3600)
+def qr(request, handle, fmt):
+    page = _public_page(request, handle)
+    code = segno.make(page.public_url, error="m")
+    out = io.BytesIO()
+    if fmt == "svg":
+        code.save(out, kind="svg", scale=10, border=2, dark="#111827", xmldecl=False)
+        response = HttpResponse(out.getvalue(), content_type="image/svg+xml")
+    else:
+        code.save(out, kind="png", scale=20, border=2, dark="#111827")
+        response = HttpResponse(out.getvalue(), content_type="image/png")
+    if request.GET.get("download"):
+        response["Content-Disposition"] = f'attachment; filename="{page.handle}-qr.{fmt}"'
+    return response
+
+
+def about(request):
+    return render(request, "bio/about.html")
+
+
+def robots(request):
+    return HttpResponse("User-agent: *\nDisallow: /go/\nDisallow: /edit\nDisallow: /login\n", content_type="text/plain")
+
+
+def healthz(request):
+    return HttpResponse("ok", content_type="text/plain")

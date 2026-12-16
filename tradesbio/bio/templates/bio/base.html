@@ -1,0 +1,31 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ SITE_NAME }}: one link for your trade{% endblock %}</title>
+  <meta name="description" content="{% block description %}A free link page for tradespeople: your number, reviews, photos and license in one link, plus a QR code for your truck.{% endblock %}">
+  <link rel="icon" href="{% static 'favicon.svg' %}" type="image/svg+xml">
+  <link rel="stylesheet" href="{% static 'tb.css' %}">
+  <script src="{% static 'tb.js' %}" defer></script>
+  {% block head %}{% endblock %}
+</head>
+<body class="app">
+  <header class="topbar">
+    <a class="brand" href="{% url 'bio:home' %}"><span class="brand-mark" aria-hidden="true">tb</span> {{ SITE_NAME }}</a>
+    <nav>
+      {% if user.is_authenticated %}
+        <a href="{% url 'bio:edit' %}">My page</a>
+        <form method="post" action="{% url 'bio:logout' %}" class="inline">{% csrf_token %}<button class="link" type="submit">Sign out</button></form>
+      {% else %}
+        <a href="{% url 'bio:login' %}">Sign in</a>
+      {% endif %}
+    </nav>
+  </header>
+  <main class="wrap">
+    {% if messages %}<ul class="messages">{% for m in messages %}<li class="msg msg-{{ m.tags }}">{{ m }}</li>{% endfor %}</ul>{% endif %}
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="foot"><a href="{% url 'bio:about' %}">About &amp; privacy</a> · © {% now "Y" %} {{ SITE_NAME }}</footer>
+</body>
+</html>
