@@ -57,6 +57,8 @@ def test_public_pages_render_without_inline_scripts_or_styles(client, name):
     assert resp.status_code == 200
     # JSON-LD blocks are data, not code (browsers don't run them); anything else would be inline script.
     html = re.sub(r'<script type="application/ld\+json">.*?</script>', "", html, flags=re.S)
+    # Our own script files are allowed by the CSP (script-src 'self'); an empty tag pointing at /static/ is not inline.
+    html = re.sub(r'<script src="/static/[\w./-]+" defer></script>', "", html)
     assert "<script" not in html and "style=" not in html and "<style" not in html
 
 
