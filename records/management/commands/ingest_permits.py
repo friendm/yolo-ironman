@@ -87,8 +87,18 @@ class Command(BaseCommand):
         else:
             with ThreadPoolExecutor(max_workers=workers, thread_name_prefix="ingest") as pool:
                 list(pool.map(run_group, groups))
+        self._warm_pages()
         if self.failures:
             raise CommandError(f"failed: {', '.join(sorted(self.failures))}")
+
+    def _warm_pages(self):
+        """Rebuild the public area pages' data now, so the first visitor after an ingest doesn't wait for it."""
+        from records.public import warm_summaries
+
+        try:
+            self.stdout.write(f"warmed {warm_summaries()} area pages")
+        except Exception:
+            log.exception("warming the area pages failed")  # the pages still build on first visit
 
     def _run_one(self, key, since, until, opts):
         # Sources posted late (weekly PDFs) always look back further, unless --since was given.
