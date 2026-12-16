@@ -177,3 +177,16 @@ def test_staff_preview_is_the_real_email_and_test_email_action(client, mailoutbo
     with mock.patch.object(admin, "message_user"):
         admin.send_test(request, Sponsor.objects.filter(pk=s.pk))
     assert mailoutbox[-1].to == ["staff@example.com"] and "Sponsored · Acme" in mailoutbox[-1].alternatives[0][0]
+
+
+def test_link_without_https_is_accepted_and_other_schemes_are_not(client, settings):
+    settings.STRIPE_SECRET_KEY = "sk_test_x"
+    page = client.get(reverse("sponsors:advertise")).content.decode()
+    assert 'type="url"' not in page  # browsers would block "acme.example" before it reaches the server
+    session = stripe_obj({"id": "cs_2", "url": "https://checkout.stripe.test/pay"})
+    with mock.patch("stripe.checkout.Session.create", return_value=session):
+        assert order(client, link_url="acme.example/offer").status_code == 302
+    assert Sponsor.objects.get().link_url == "https://acme.example/offer"
+    for bad in ("javascript:alert(1)", "ftp://acme.example", "not a link"):
+        assert order(client, link_url=bad).status_code == 200  # the form again, with an error
+    assert Sponsor.objects.count() == 1

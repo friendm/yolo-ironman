@@ -4,6 +4,7 @@ from datetime import timedelta
 
 from django import forms
 from django.conf import settings
+from django.core.validators import URLValidator
 from django.db.models import Q
 from django.utils import timezone
 
@@ -29,7 +30,15 @@ class OrderForm(forms.ModelForm):
         help_text="Your message goes to subscribers who want these leads. Leave blank for all.",
     )
     weeks = forms.IntegerField(min_value=1, initial=4)
-    link_url = forms.URLField(label="Link", max_length=500, assume_scheme="https")
+    # A text box, not type="url": browsers reject "mycompany.com" without https://, which the server adds itself.
+    link_url = forms.URLField(
+        label="Link",
+        max_length=500,
+        assume_scheme="https",
+        validators=[URLValidator(schemes=["http", "https"])],
+        widget=forms.TextInput(attrs={"inputmode": "url", "autocomplete": "url", "placeholder": "yourcompany.com"}),
+        help_text="Your website or a landing page, e.g. yourcompany.com/offer.",
+    )
     image = forms.ImageField(
         label="Logo or photo (optional)",
         required=False,

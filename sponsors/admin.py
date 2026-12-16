@@ -16,7 +16,7 @@ class SponsorDayInline(admin.TabularInline):
 
 
 class SponsorAdminForm(forms.ModelForm):
-    link_url = forms.URLField(max_length=500, assume_scheme="https")
+    link_url = forms.URLField(max_length=500, assume_scheme="https", widget=forms.TextInput(attrs={"size": 60}))
 
     class Meta:
         model = Sponsor
