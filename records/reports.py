@@ -271,7 +271,8 @@ def draw_card(title: str, subtitle: str, big: str, change: int | None, lines: li
     def font(size):
         return ImageFont.load_default(size=size)
 
-    d.rounded_rectangle((60, 56, 96, 92), radius=9, fill=(124, 92, 255))
+    logo = Image.open(settings.BASE_DIR / "static" / "logo.png").convert("RGBA").resize((36, 36), Image.LANCZOS)
+    img.paste(logo, (60, 56), logo)
     d.text((112, 58), settings.SITE_NAME, font=font(30), fill=(237, 237, 244))
     title_size = 54
     while title_size > 34 and d.textlength(title, font=font(title_size)) > w - 120:
