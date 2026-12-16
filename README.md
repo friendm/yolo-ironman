@@ -178,11 +178,13 @@ webhook payloads signed the way Stripe signs them.
 
 ## Deploying to Railway
 
-Two services from this repo, plus Postgres.
+Two services from this repo, plus Postgres. Their settings (start commands, health check, cron schedule,
+domains, regions) live in `.railway/railway.ts` and are applied with `railway config apply`; see
+`.railway/README.md`. Variables are set in the dashboard.
 
 1. **Postgres**: add the Postgres plugin. Reference its `DATABASE_URL` in both services below.
-2. **Web service**: uses `railway.json` (migrations and the cache table before each deploy, gunicorn, health check
-   on `/healthz`). Generate a public domain, then set:
+2. **Web service** (`yolo-ironman`): runs migrations and the cache table on each start, then gunicorn, with a
+   health check on `/healthz`. Set:
    - `DJANGO_SECRET_KEY`: `python -c "import secrets; print(secrets.token_urlsafe(50))"`
    - `ADMIN_URL`: a secret path for the admin, e.g. `python -c "import secrets; print(secrets.token_urlsafe(9))"`
    - `SITE_URL`: `https://<your domain>` (also the default `DJANGO_CSRF_TRUSTED_ORIGINS`)
@@ -211,14 +213,11 @@ Two services from this repo, plus Postgres.
    - `SPONSOR_REVIEW_EMAIL` (who reviews new sponsorships); optionally `SPONSOR_WEEKLY_PRICE_CENTS`,
      `SPONSOR_MAX_PER_SLOT`, `SPONSOR_MAX_WEEKS` and the `FREE_*` limits
    - `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `DEFAULT_FROM_EMAIL`
-3. **Cron service**: a second service from the same repo with *Config-as-code path* set to `/railway.cron.json`
-   and the same variables (at least `DATABASE_URL`, `DJANGO_SECRET_KEY`, `ADMIN_URL`, `SITE_URL` and the email
-   settings; Railway's shared variables make this easy). It runs
-   `ingest_permits` then `send_digests` daily at 11:00 UTC (6 AM EST / 7 AM EDT); digests still go out if a
-   scraper fails, and the run is marked failed.
-   **One-time backfill** (a new database): a third service from the same repo with *Config-as-code path*
-   `/railway.backfill.json` and the same variables. It runs `ingest_permits --days 30` once and stops. Delete it
-   afterwards: it would run again on every push.
+3. **Cron service** (`motivated-stillness`): the same repo and the same variables (at least `DATABASE_URL`,
+   `DJANGO_SECRET_KEY`, `ADMIN_URL`, `SITE_URL` and the email settings; Railway's shared variables make this
+   easy). Daily at 11:00 UTC (6 AM EST / 7 AM EDT) it runs `ingest_permits`, `check_sources`, then
+   `send_digests`; digests still go out if a scraper fails, and the run is marked failed. A source's first
+   successful run fetches the last 30 days, so a new database fills itself on the first run.
 4. **Stripe**:
    - Create a Product with a recurring Price; its ID is `STRIPE_PRICE_ID`.
    - Add a webhook endpoint `https://<your domain>/billing/webhook/` for `checkout.session.completed`,

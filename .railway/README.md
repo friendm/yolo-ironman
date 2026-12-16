@@ -19,7 +19,9 @@ If `plan` refuses because a service still has a Config File path set, run `railw
 After the first apply:
 
 1. Copy the web service's variables to `motivated-stillness` with the Raw Editor (DATABASE_URL, DJANGO_SECRET_KEY, SENTRY_DSN, EMAIL_*, ADMIN_EMAILS).
-2. Delete `railway.json`, `railway.cron.json` and `railway.backfill.json` from the repo.
+
+The old Config as Code files (`railway.json`, `railway.cron.json`, `railway.backfill.json`) are gone: with a
+root `railway.json` present, Railway applied it to every service from this repo, overriding these settings.
 
 ## One-off backfill
 
@@ -29,4 +31,4 @@ Don't add a service for this. Run it once from your computer:
 railway run --service motivated-stillness python manage.py ingest_permits --days 30
 ```
 
-Or run `/app/.venv/bin/python manage.py ingest_permits --days 30` in the cron service's console. Once the 30-day backfill change is merged, a source's first nightly run backfills 30 days by itself.
+Or run `/app/.venv/bin/python manage.py ingest_permits --days 30` in the cron service's console. A source's first successful run backfills 30 days by itself anyway.
