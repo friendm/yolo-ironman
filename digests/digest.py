@@ -115,6 +115,7 @@ def build_email(
         "PRICE_DISPLAY": settings.PRICE_DISPLAY,
         "PRO_ENABLED": settings.PRO_ENABLED,
         "SITE_NAME": settings.SITE_NAME,
+        "SITE_URL": settings.SITE_URL,
         "count": len(permits),
         "shown": len(shown),
         "groups": [(j, list(ps)) for j, ps in groupby(shown, key=lambda p: p.jurisdiction)],

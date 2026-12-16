@@ -1,0 +1,19 @@
+{% extends "emails/_base.html" %}
+{% block preheader %}One click to start your free permit leads{% if areas %} for {{ areas|join:", " }}{% endif %}.{% endblock %}
+{% block content %}
+<h1 style="margin:0 0 10px;font-size:24px;line-height:1.25;color:#14121f;">Confirm your email</h1>
+<p style="margin:0 0 4px;">You're one click from your free {{ SITE_NAME }} digest: new building permits in your area, with who's doing the work, every week.</p>
+{% include "emails/_button.html" with href=url label="Confirm and start my digest" %}
+{% if areas or lead_types %}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f7f6fd;border:1px solid #e6e3f4;border-radius:10px;">
+  <tr><td style="padding:14px 16px;font-size:14px;line-height:1.6;">
+    <div style="font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#6d5dfc;margin-bottom:4px;">Your digest</div>
+    {% if areas %}<div><span style="color:#7c8193;">Area:</span> <strong>{{ areas|join:", " }}</strong></div>{% endif %}
+    <div><span style="color:#7c8193;">Lead types:</span> <strong>{% if lead_types %}{{ lead_types|join:", " }}{% else %}Every permit{% endif %}</strong></div>
+    <div><span style="color:#7c8193;">First email:</span> <strong>right after you confirm</strong>, with the past week's permits</div>
+  </td></tr>
+</table>
+{% endif %}
+<p style="margin:20px 0 0;font-size:13px;color:#7c8193;">The button works for 7 days. If it doesn't open, paste this into your browser:<br><a href="{{ url }}" style="color:#6d5dfc;word-break:break-all;">{{ url }}</a></p>
+{% endblock %}
+{% block footer %}You're getting this because someone signed up for {{ SITE_NAME }} with this address. If it wasn't you, ignore it and nothing else will be sent.{% endblock %}

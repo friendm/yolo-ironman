@@ -1,0 +1,9 @@
+{% extends "emails/_base.html" %}
+{% block preheader %}You already have a {{ SITE_NAME }} account. Sign in here.{% endblock %}
+{% block content %}
+<h1 style="margin:0 0 10px;font-size:24px;line-height:1.25;color:#14121f;">You already have an account</h1>
+<p style="margin:0;">Someone (hopefully you) tried to sign up for {{ SITE_NAME }} with this address, but it already has an account.</p>
+{% include "emails/_button.html" with href=login_url label="Sign in" %}
+<p style="margin:0;font-size:14px;">Forgot your password, or never set one? <a href="{{ reset_url }}" style="color:#6d5dfc;font-weight:600;">Set a new one</a>.</p>
+{% endblock %}
+{% block footer %}If this wasn't you, ignore this email. Your account hasn't changed.{% endblock %}

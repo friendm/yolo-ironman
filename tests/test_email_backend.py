@@ -131,3 +131,18 @@ def test_resend_key_ignores_pasted_quotes_and_spaces(monkeypatch):
     finally:
         monkeypatch.delenv("RESEND_API_KEY")
         importlib.reload(s)
+
+
+@pytest.mark.django_db
+def test_confirmation_email_has_a_branded_html_version(client, settings):
+    settings.SITE_URL = "https://newpulls.com"
+    settings.MAILING_ADDRESS = "123 Main St, Atlanta, GA"
+    form = {"email": "new@example.com", "area": "City of Atlanta, GA", "targets": ["new_homes"]}
+    client.post(reverse("free_signup"), form)
+    msg = mail.outbox[0]
+    html = msg.alternatives[0][0]
+    assert msg.alternatives[0][1] == "text/html"
+    assert "/free/confirm/" in msg.body and "/free/confirm/" in html
+    assert "City of Atlanta, GA" in html and "https://newpulls.com/static/logo.png" in html
+    assert "123 Main St, Atlanta, GA" in html
+    assert "<script" not in html
