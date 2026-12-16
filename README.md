@@ -212,7 +212,11 @@ domains, regions) live in `.railway/railway.ts` and are applied with `railway co
    - `MAILING_ADDRESS`: your postal address, printed in every digest's footer (required for commercial email)
    - `SPONSOR_REVIEW_EMAIL` (who reviews new sponsorships); optionally `SPONSOR_WEEKLY_PRICE_CENTS`,
      `SPONSOR_MAX_PER_SLOT`, `SPONSOR_MAX_WEEKS` and the `FREE_*` limits
-   - `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `DEFAULT_FROM_EMAIL`
+   - Email: `RESEND_API_KEY` (resend.com → API Keys; sends over HTTPS) and `DEFAULT_FROM_EMAIL`, e.g.
+     `New Pulls <digest@newpulls.com>` on a domain verified in Resend. Railway's Free, Trial and Hobby plans
+     block SMTP, so use the API key there; on Pro, `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER` and
+     `EMAIL_HOST_PASSWORD` (SMTP) also work. Set the same on the cron service, which sends the digests.
+     Sends give up after `EMAIL_TIMEOUT` seconds (default 10).
 3. **Cron service** (`motivated-stillness`): the same repo and the same variables (at least `DATABASE_URL`,
    `DJANGO_SECRET_KEY`, `ADMIN_URL`, `SITE_URL` and the email settings; Railway's shared variables make this
    easy). Daily at 11:00 UTC (6 AM EST / 7 AM EDT) it runs `ingest_permits`, `check_sources`, then
