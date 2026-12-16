@@ -198,10 +198,15 @@ domains, regions) live in `.railway/railway.ts` and are applied with `railway co
      (Microsoft Entra admin center → App registrations; supported account types: any organizational directory
      and personal Microsoft accounts; add a client secret). Redirect URIs:
      `https://<your domain>/accounts/google/login/callback/` and `https://<your domain>/accounts/microsoft/login/callback/`.
-   - Sponsor images (optional): add a bucket (Railway: New → Bucket; or Cloudflare R2 / S3) and map its
-     credentials onto the web service as `AWS_STORAGE_BUCKET_NAME`, `AWS_S3_ENDPOINT_URL`, `AWS_ACCESS_KEY_ID`,
-     `AWS_SECRET_ACCESS_KEY` and, if needed, `AWS_S3_REGION_NAME` (Railway variable references work). The
-     bucket stays private: the site serves the images. Without a bucket, the upload field is hidden.
+   - Sponsor images (optional): add a bucket (Railway: New → Bucket; or Cloudflare R2 / S3) and give the web
+     service its credentials. With a Railway bucket, paste into the `yolo-ironman` service's Variables → Raw Editor
+     (replace `tidy-tin` with the bucket's name):
+     `AWS_STORAGE_BUCKET_NAME=${{tidy-tin.BUCKET}}`, `AWS_S3_ENDPOINT_URL=${{tidy-tin.ENDPOINT}}`,
+     `AWS_S3_REGION_NAME=${{tidy-tin.REGION}}`, `AWS_ACCESS_KEY_ID=${{tidy-tin.ACCESS_KEY_ID}}`,
+     `AWS_SECRET_ACCESS_KEY=${{tidy-tin.SECRET_ACCESS_KEY}}` (Railway's own names `BUCKET`, `ENDPOINT`, … also
+     work). If the bucket's Credentials tab says path-style URLs, add `AWS_S3_ADDRESSING_STYLE=path`. Then run
+     `python manage.py check_bucket` in the service's console. The bucket stays private: the site serves the
+     images. Without a bucket, the upload field is hidden.
    - `SENTRY_DSN` (optional): errors go to sentry.io, without personal data; set it on the cron service too,
      where it also reports each failing scraper and alerts if the daily run fails or doesn't run
      (Sentry Crons monitor `daily-ingest`). `SENTRY_TRACES_SAMPLE_RATE` (default 0) turns on performance traces.
