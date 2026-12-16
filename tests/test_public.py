@@ -63,3 +63,60 @@ def test_index_sitemap_and_robots(client):
     assert "/permits/ga/city-of-atlanta/</loc>" in xml and "/permits/ga/city-of-atlanta/new-homes/</loc>" in xml
     robots = client.get("/robots.txt").content.decode()
     assert "Sitemap: " in robots and "Disallow: /account/" in robots
+
+
+def test_lead_type_pages_reuse_the_area_summary(client):
+    from django.db import connection
+    from django.test.utils import CaptureQueriesContext
+
+    make("N1", "Residential New", address="100 PEACHTREE ST NE")
+    make("H1", "Residential - HVAC", address="5 ELM ST")
+    client.get("/permits/ga/city-of-atlanta/")  # builds the area's summary once
+    with CaptureQueriesContext(connection) as queries:
+        page = client.get("/permits/ga/city-of-atlanta/hvac/").content.decode()
+    assert "ELM ST" in page and "PEACHTREE" not in page
+    assert not [q for q in queries if "records_permit" in q["sql"]]  # no scan of the permits table
+
+
+def test_the_summary_never_loads_raw_source_data():
+    from django.db import connection
+    from django.test.utils import CaptureQueriesContext
+
+    from records.public import build_summary
+
+    make("N1", "Residential New", raw={"big": "x" * 10_000})
+    with CaptureQueriesContext(connection) as queries:
+        summary = build_summary("City of Atlanta, GA")
+    assert summary["totals"][""] == 1 and summary["totals"]["new_homes"] == 1
+    assert all('"raw"' not in q["sql"] for q in queries)
+
+
+def test_summary_rows_and_totals_per_type():
+    from records.public import SHOWN, build_summary
+
+    for i in range(SHOWN + 5):
+        make(f"N{i}", "Residential New", address=f"{i} OAK ST")
+    make("H1", "Residential - HVAC")
+    summary = build_summary("City of Atlanta, GA")
+    assert summary["totals"][""] == SHOWN + 6 and summary["totals"]["new_homes"] == SHOWN + 5
+    assert len(summary["rows"][""]) == SHOWN and len(summary["rows"]["new_homes"]) == SHOWN
+    assert [r["type"] for r in summary["rows"]["hvac"]] and summary["totals"]["hvac"] == 1
+    assert summary["counts"]["new_homes"] == SHOWN + 5 and summary["counts"]["hvac"] == 1
+
+
+def test_ingest_warms_the_area_pages():
+    from unittest import mock
+
+    from django.core.management import call_command
+
+    from records import public
+
+    make("N1", "Residential New")
+    with (
+        mock.patch("records.ingest.fetch", return_value=iter(())),
+        mock.patch.object(public, "build_summary", wraps=public.build_summary) as build,
+    ):
+        call_command("ingest_permits", "--source", "fayette_pdf", "--since", "2026-12-01")
+    built = {c.args[0] for c in build.call_args_list}
+    assert "City of Atlanta, GA" in built
+    assert public.cache.get(public._summary_key("City of Atlanta, GA"))["totals"][""] == 1

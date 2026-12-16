@@ -44,7 +44,17 @@ def test_free_signup_confirms_by_email_and_signs_in(client, mailoutbox):
     assert client.get(reverse("account")).status_code == 200  # signed in by the link
 
 
-def test_free_signup_limits_targets_and_doesnt_reveal_accounts(client, mailoutbox):
+def test_free_signup_takes_every_lead_type_by_default(client):
+    from permits.leads import TARGETS
+
+    page = client.get(reverse("free_signup")).content.decode()
+    assert "Pick as many as you like." in page and "data-select-all" in page and "select-all.js" in page
+    signup(client, "all@example.com", targets=tuple(TARGETS))
+    assert sorted(DigestPreference.objects.get(user__email="all@example.com").targets) == sorted(TARGETS)
+
+
+def test_free_signup_limits_targets_and_doesnt_reveal_accounts(client, mailoutbox, settings):
+    settings.FREE_MAX_TARGETS = 2  # a cap, when one is set
     resp = signup(client, targets=("new_homes", "demolition", "pools"))
     assert "up to 2 kinds of leads" in resp.content.decode() and not User.objects.exists()
 

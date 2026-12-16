@@ -61,7 +61,7 @@ def leads_for(prospect: Prospect, days: int = SAMPLE_DAYS) -> tuple[list, int]:
 
 def signup_url(prospect: Prospect) -> str:
     params = [("area", prospect.area), ("utm_source", "outreach"), ("utm_campaign", f"prospect-{prospect.pk}")]
-    params += [("target", t) for t in (prospect.targets or [])[: settings.FREE_MAX_TARGETS]]
+    params += [("target", t) for t in (prospect.targets or [])[: settings.FREE_MAX_TARGETS or None]]
     return reverse("free_signup") + "?" + urlencode(params)
 
 
