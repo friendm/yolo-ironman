@@ -1,7 +1,7 @@
 import logging
 import threading
 from concurrent.futures import ThreadPoolExecutor
-from datetime import date, timedelta
+from datetime import date, datetime, time, timedelta
 
 import sentry_sdk
 from django.core.management.base import BaseCommand, CommandError
@@ -45,6 +45,11 @@ class Command(BaseCommand):
             type=int,
             default=WORKERS,
             help=f"Sources fetched at once (default {WORKERS}). Two sources on the same website never run together.",
+        )
+        parser.add_argument(
+            "--force",
+            action="store_true",
+            help="Fetch even sources that already ran successfully today for the same dates.",
         )
 
     def handle(self, *args, **opts):
@@ -93,6 +98,15 @@ class Command(BaseCommand):
         if not IngestRun.objects.filter(source=key, error="", finished_at__isnull=False).exists():
             lookback = max(lookback, BACKFILL_DAYS)
         source_since = since if opts["since"] else min(since, until - timedelta(days=lookback))
+        if not opts["force"]:
+            done = done_today(key, source_since, until)
+            if done is not None:
+                with self._lock:
+                    self.stdout.write(
+                        f"{key}: skipped, already fetched {done.since}..{done.until} today"
+                        f" at {timezone.localtime(done.finished_at):%H:%M} (--force to fetch again)"
+                    )
+                return
         try:
             run = ingest.run(key, source_since, until)
             with self._lock:
@@ -102,6 +116,22 @@ class Command(BaseCommand):
                 self.failures.append(key)
                 self.stderr.write(f"{key}: failed: {exc}")
             log.exception("ingest of %s failed", key)  # one Sentry issue per broken source
+
+
+def done_today(key: str, since: date, until: date) -> IngestRun | None:
+    """A successful run of this source that finished today and covered since..until, if there is one.
+
+    Running the scrapers twice in a day then costs the sites nothing: a source is skipped when a run
+    today already fetched those dates. A wider request (a 30-day backfill after the daily 3-day run)
+    isn't covered, so it still runs; so do sources whose earlier run failed."""
+    start_of_today = timezone.make_aware(datetime.combine(timezone.localdate(), time.min))
+    return (
+        IngestRun.objects.filter(
+            source=key, error="", finished_at__gte=start_of_today, since__lte=since, until__gte=until
+        )
+        .order_by("-finished_at")
+        .first()
+    )
 
 
 def group_sources(keys) -> list[list[str]]:

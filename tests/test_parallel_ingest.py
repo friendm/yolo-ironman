@@ -65,7 +65,12 @@ def test_parallel_run_never_hits_one_website_twice_at_once(monkeypatch):
 
     monkeypatch.setattr(ingest_permits, "connection", SimpleNamespace(vendor="postgresql", in_atomic_block=False))
     monkeypatch.setattr(ingest_permits.connections, "close_all", lambda: None)
-    no_runs_yet = mock.Mock(**{"filter.return_value.exists.return_value": True})
+    no_runs_yet = mock.Mock(
+        **{
+            "filter.return_value.exists.return_value": True,
+            "filter.return_value.order_by.return_value.first.return_value": None,
+        }
+    )
     with (
         mock.patch.object(ingest, "run", side_effect=fake_run),
         mock.patch.object(ingest_permits.IngestRun, "objects", no_runs_yet),

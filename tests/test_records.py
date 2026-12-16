@@ -1,4 +1,5 @@
-from datetime import date
+import io
+from datetime import date, timedelta
 from decimal import Decimal
 from unittest import mock
 
@@ -97,7 +98,9 @@ def test_late_posted_sources_look_back_further():
     assert seen["atlanta_accela"] == (date(2026, 11, 27), date(2026, 11, 30))  # default 3 days
 
     with mock.patch("records.ingest.fetch", side_effect=fake_fetch):
-        call_command("ingest_permits", "--since", "2026-11-29", "--until", "2026-11-30", "--source", "gwinnett_pdf")
+        call_command(
+            "ingest_permits", "--since", "2026-11-29", "--until", "2026-11-30", "--source", "gwinnett_pdf", "--force"
+        )
     assert seen["gwinnett_pdf"] == (date(2026, 11, 29), date(2026, 11, 30))  # explicit --since wins
 
 
@@ -158,3 +161,54 @@ def test_a_source_that_never_ran_backfills_30_days():
         }  # a failed run doesn't count
         call_command("ingest_permits", "--until", "2026-12-01", "--source", "atlanta_accela")
     assert seen["atlanta_accela"] == date(2026, 11, 28)  # back to the usual 3 days once it has run
+
+
+def _fetch_counting(calls):
+    def fake_fetch(source, since, until, limit=None):
+        calls.append((source.key, since, until))
+        return iter(())
+
+    return fake_fetch
+
+
+def test_a_source_fetched_today_is_skipped_on_a_second_run():
+    IngestRun.objects.create(source="fayette_pdf", since=date(2026, 11, 1), until=date(2026, 11, 2), finished_at=NOW)
+    calls = []
+    out = io.StringIO()
+    with mock.patch("records.ingest.fetch", side_effect=_fetch_counting(calls)):
+        call_command("ingest_permits", "--until", "2026-11-30", "--source", "fayette_pdf")
+        call_command("ingest_permits", "--until", "2026-11-30", "--source", "fayette_pdf", stdout=out)
+    assert len(calls) == 1
+    assert "fayette_pdf: skipped, already fetched 2026-11-09..2026-11-30 today" in out.getvalue()
+    assert IngestRun.objects.filter(source="fayette_pdf").count() == 2  # the old run + today's; no skip row
+
+    with mock.patch("records.ingest.fetch", side_effect=_fetch_counting(calls)):
+        call_command("ingest_permits", "--until", "2026-11-30", "--source", "fayette_pdf", "--force")
+    assert len(calls) == 2
+
+
+def test_a_wider_range_or_a_failed_run_is_not_skipped():
+    calls = []
+    with mock.patch("records.ingest.fetch", side_effect=_fetch_counting(calls)):
+        call_command("ingest_permits", "--since", "2026-11-28", "--until", "2026-11-30", "--source", "fayette_pdf")
+        # A 30-day backfill after a 3-day run still fetches.
+        call_command("ingest_permits", "--since", "2026-11-01", "--until", "2026-11-30", "--source", "fayette_pdf")
+    assert [c[1] for c in calls] == [date(2026, 11, 28), date(2026, 11, 1)]
+
+    IngestRun.objects.create(
+        source="douglas_pdf", since=date(2026, 10, 1), until=date(2026, 11, 30), finished_at=NOW, error="Timeout"
+    )
+    with mock.patch("records.ingest.fetch", side_effect=_fetch_counting(calls)):
+        call_command("ingest_permits", "--since", "2026-11-01", "--until", "2026-11-30", "--source", "douglas_pdf")
+    assert calls[-1][0] == "douglas_pdf"  # the earlier run failed, so try again
+
+
+def test_a_run_from_yesterday_doesnt_count():
+    yesterday = NOW - timedelta(days=1)
+    IngestRun.objects.create(
+        source="fayette_pdf", since=date(2026, 10, 1), until=date(2026, 12, 31), finished_at=yesterday
+    )
+    calls = []
+    with mock.patch("records.ingest.fetch", side_effect=_fetch_counting(calls)):
+        call_command("ingest_permits", "--since", "2026-11-01", "--until", "2026-11-30", "--source", "fayette_pdf")
+    assert len(calls) == 1

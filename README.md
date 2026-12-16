@@ -150,6 +150,8 @@ python manage.py send_digests          # needs a user with an active Subscriptio
 
 On Postgres, `ingest_permits` fetches 8 sources at once (`--workers N` to change it). Sources on the same website, or for the same jurisdiction, always run one after another, so no site ever sees more than one request stream from us and the polite delays still apply. On SQLite it runs one source at a time.
 
+A source that already ran successfully today for the same dates is skipped, so running the job again (to retry the one source that failed, or after a crash midway) only fetches what's missing. A wider range, such as a 30-day backfill after the daily 3-day run, still fetches. Use `--force` to fetch everything again.
+
 To try payments, use Stripe test keys and forward webhooks with the Stripe CLI:
 `stripe listen --forward-to localhost:8000/billing/webhook/` (it prints the `STRIPE_WEBHOOK_SECRET` to use).
 
