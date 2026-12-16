@@ -7,7 +7,7 @@ import logging
 from django.conf import settings
 from django.contrib.auth import login
 from django.core import signing
-from django.core.mail import send_mail
+from django.core.mail import EmailMultiAlternatives
 from django.shortcuts import redirect, render
 from django.template.loader import render_to_string
 from django.urls import reverse
@@ -41,15 +41,25 @@ def user_from_token(token: str) -> User | None:
     return user if user and user.email == data.get("e") else None
 
 
+def _send(user: User, subject: str, template: str, context: dict) -> None:
+    """A plain-text and an HTML version of accounts/<template>.txt / .html."""
+    context = {"SITE_NAME": settings.SITE_NAME, "SITE_URL": settings.SITE_URL,
+               "MAILING_ADDRESS": settings.MAILING_ADDRESS, **context}  # fmt: skip
+    msg = EmailMultiAlternatives(subject, render_to_string(f"accounts/{template}.txt", context), to=[user.email])
+    msg.attach_alternative(render_to_string(f"accounts/{template}.html", context), "text/html")
+    msg.send()
+
+
 def send_confirmation(user: User) -> None:
-    url = settings.SITE_URL + reverse("free_confirm", args=[confirm_token(user)])
-    context = {"url": url, "SITE_NAME": settings.SITE_NAME}
-    send_mail(
-        f"Confirm your free {settings.SITE_NAME} digest",
-        render_to_string("accounts/confirm_email.txt", context),
-        None,
-        [user.email],
-    )
+    from permits.leads import TARGETS
+
+    pref = DigestPreference.objects.filter(user=user).first()
+    context = {
+        "url": settings.SITE_URL + reverse("free_confirm", args=[confirm_token(user)]),
+        "areas": list(pref.jurisdictions or []) if pref else [],
+        "lead_types": [TARGETS[t][0] for t in (pref.targets or []) if t in TARGETS] if pref else [],
+    }
+    _send(user, f"Confirm your free {settings.SITE_NAME} digest", "confirm_email", context)
 
 
 def send_already_registered(user: User) -> None:
@@ -57,13 +67,7 @@ def send_already_registered(user: User) -> None:
         "login_url": settings.SITE_URL + reverse("login"),
         "reset_url": settings.SITE_URL + reverse("password_reset"),
     }
-    context["SITE_NAME"] = settings.SITE_NAME
-    send_mail(
-        f"Your {settings.SITE_NAME} account",
-        render_to_string("accounts/already_registered.txt", context),
-        None,
-        [user.email],
-    )
+    _send(user, f"Your {settings.SITE_NAME} account", "already_registered", context)
 
 
 @limit_posts("free_signup")
