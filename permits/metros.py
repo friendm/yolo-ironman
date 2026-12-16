@@ -111,8 +111,18 @@ METROS: dict[str, Metro] = {
 METRO_OF_SOURCE: dict[str, str] = {s: m.key for m in METROS.values() for s in m.sources}
 
 
+def offered() -> dict[str, Metro]:
+    """The metros we can actually deliver: those with at least one source the daily ingest runs. A metro
+    whose only sources are blocked (robots.txt, a login) isn't listed or sold. METROS keeps them all, so an
+    existing subscriber's metro still resolves."""
+    from .sources import daily_sources
+
+    daily = set(daily_sources())
+    return {k: m for k, m in METROS.items() if daily.intersection(m.sources)}
+
+
 def choices() -> list[tuple[str, str]]:
-    return sorted(((m.key, m.name) for m in METROS.values()), key=lambda c: c[1])
+    return sorted(((m.key, m.name) for m in offered().values()), key=lambda c: c[1])
 
 
 def name(key: str | None) -> str:
@@ -125,15 +135,16 @@ def _jurisdiction_map() -> dict[str, str]:
     put on their rows (e.g. 'City of Charlotte, NC'), which only the database knows."""
     from records.models import Permit
 
-    from .sources import SOURCES
+    from .sources import SOURCES, daily_sources
 
+    daily = set(daily_sources())  # only areas we can still fetch
     mapping = {}
     for key, metro in METRO_OF_SOURCE.items():
         src = SOURCES.get(key)
-        if src is not None and not getattr(src, "jurisdiction_field", None):
+        if key in daily and src is not None and not getattr(src, "jurisdiction_field", None):
             mapping[src.jurisdiction] = metro
     for jurisdiction, source in Permit.objects.values_list("jurisdiction", "source").distinct():
-        if source in METRO_OF_SOURCE:
+        if source in METRO_OF_SOURCE and source in daily:
             mapping.setdefault(jurisdiction, METRO_OF_SOURCE[source])
     return mapping
 
