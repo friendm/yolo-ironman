@@ -35,13 +35,14 @@ STATE_NAMES = {
 
 
 def jurisdiction_choices():
-    """Areas a subscriber can pick, grouped by state: every daily source's jurisdiction, plus any already
-    in the database (regional sources name the jurisdiction on each row)."""
+    """Areas a subscriber can pick, grouped by state: every daily source's jurisdiction, plus those in the
+    database from a daily source (regional sources name the jurisdiction on each row). Areas whose sources
+    are blocked (robots.txt, a login) aren't offered anywhere, even if old rows exist."""
     from permits.sources import SOURCES, daily_sources, state_of
     from records.models import Permit
 
     names = {SOURCES[k].jurisdiction for k in daily_sources() if not getattr(SOURCES[k], "jurisdiction_field", None)}
-    names |= set(Permit.objects.values_list("jurisdiction", flat=True).distinct())
+    names |= set(Permit.objects.filter(source__in=daily_sources()).values_list("jurisdiction", flat=True).distinct())
     groups: dict[str, list[tuple[str, str]]] = {}
     for name in sorted(names):
         state = state_of(name)

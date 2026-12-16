@@ -11,13 +11,13 @@ def coverage() -> dict:
     names = {SOURCES[k].jurisdiction for k in daily_sources() if not getattr(SOURCES[k], "jurisdiction_field", None)}
     regional = sum(1 for k in daily_sources() if getattr(SOURCES[k], "jurisdiction_field", None))
     states = {state_of(n) for n in names} - {"", "DC"}
-    from permits.metros import METROS
+    from permits.metros import offered
 
     return {
         "jurisdictions": len(names) + regional,
         "states": len(states),
         "dc": any(n.endswith(", DC") for n in names),
-        "metros": len(METROS),
+        "metros": len(offered()),
     }
 
 
