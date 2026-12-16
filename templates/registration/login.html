@@ -9,6 +9,6 @@
     <input type="hidden" name="next" value="{{ next }}">
     <button type="submit" class="button">Sign in</button>
   </form>
-  <p class="small"><a href="{% url 'password_reset' %}">Forgot your password?</a> · <a href="{% url 'signup' %}">Create an account</a></p>
+  <p class="small"><a href="{% url 'password_reset' %}">Forgot your password?</a> · {% if PRO_ENABLED %}<a href="{% url 'signup' %}">Create an account</a>{% else %}<a href="{% url 'free_signup' %}">Create a free account</a>{% endif %}</p>
 </div>
 {% endblock %}
