@@ -75,15 +75,9 @@ main { width: 100%; max-width: 1080px; margin: 0 auto; padding: 32px 16px 64px; 
 .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: -0.01em; color: var(--text); }
 .brand:hover { color: var(--text); }
 .brand-mark {
-  width: 26px; height: 26px; border-radius: 8px; display: inline-block;
-  background: linear-gradient(135deg, #c4b5fd 0%, #7c5cff 55%, #4f46e5 100%);
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.15) inset, 0 6px 20px -6px var(--glow);
-  position: relative;
-}
-.brand-mark::after {
-  content: ""; position: absolute; inset: 7px 7px auto 7px; height: 3px; border-radius: 2px;
-  background: rgba(255, 255, 255, 0.9);
-  box-shadow: 0 5px 0 rgba(255, 255, 255, 0.65), 0 10px 0 rgba(255, 255, 255, 0.4);
+  width: 28px; height: 28px; border-radius: 8px; display: inline-block; flex-shrink: 0;
+  background: url("logo.svg") center / cover no-repeat;
+  box-shadow: 0 6px 20px -6px var(--glow);
 }
 @media (max-width: 560px) { .site-header nav .hide-sm { display: none; } }
 
