@@ -148,6 +148,10 @@ python manage.py ingest_permits --since 2026-11-24 --until 2026-11-25
 python manage.py send_digests          # needs a user with an active Subscription; emails print to the console
 ```
 
+On Postgres, `ingest_permits` fetches 8 sources at once (`--workers N` to change it). Sources on the same website, or for the same jurisdiction, always run one after another, so no site ever sees more than one request stream from us and the polite delays still apply. On SQLite it runs one source at a time.
+
+A source that already ran successfully today for the same dates is skipped, so running the job again (to retry the one source that failed, or after a crash midway) only fetches what's missing. A wider range, such as a 30-day backfill after the daily 3-day run, still fetches. Use `--force` to fetch everything again.
+
 To try payments, use Stripe test keys and forward webhooks with the Stripe CLI:
 `stripe listen --forward-to localhost:8000/billing/webhook/` (it prints the `STRIPE_WEBHOOK_SECRET` to use).
 
@@ -212,6 +216,9 @@ Two services from this repo, plus Postgres.
    settings; Railway's shared variables make this easy). It runs
    `ingest_permits` then `send_digests` daily at 11:00 UTC (6 AM EST / 7 AM EDT); digests still go out if a
    scraper fails, and the run is marked failed.
+   **One-time backfill** (a new database): a third service from the same repo with *Config-as-code path*
+   `/railway.backfill.json` and the same variables. It runs `ingest_permits --days 30` once and stops. Delete it
+   afterwards: it would run again on every push.
 4. **Stripe**:
    - Create a Product with a recurring Price; its ID is `STRIPE_PRICE_ID`.
    - Add a webhook endpoint `https://<your domain>/billing/webhook/` for `checkout.session.completed`,

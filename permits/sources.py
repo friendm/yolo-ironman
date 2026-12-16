@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import dataclasses
 from collections.abc import Container, Iterator
 from datetime import date
+from urllib.parse import urlsplit
 
 from . import accela, arcgis, ckan, csvfile, odata, pdfreports, socrata, xlsxreports
 from .accela import AccelaSource
@@ -262,6 +264,20 @@ NOT_DAILY = {"atlanta_arcgis", "cobb_accela"}
 
 def daily_sources() -> list[str]:
     return sorted(k for k in SOURCES if k not in NOT_DAILY)
+
+
+def host_of(source) -> str:
+    """The website a source's scraper talks to, e.g. 'services1.arcgis.com'. The parallel ingest never runs
+    two sources on the same host at once, so each site still sees one polite request at a time from us."""
+    for f in dataclasses.fields(source):
+        value = getattr(source, f.name)
+        if isinstance(value, str) and value.startswith(("http://", "https://")):
+            return urlsplit(value).netloc.lower()
+    for name in ("host", "domain"):
+        value = getattr(source, name, "")
+        if value:
+            return (urlsplit(value).netloc or value).lower()
+    return source.key
 
 
 def state_of(jurisdiction: str) -> str:
