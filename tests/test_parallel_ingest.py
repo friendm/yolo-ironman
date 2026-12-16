@@ -1,3 +1,4 @@
+import io
 import threading
 import time
 from datetime import date
@@ -5,7 +6,7 @@ from types import SimpleNamespace
 from unittest import mock
 
 import pytest
-from django.core.management import CommandError, call_command
+from django.core.management import call_command
 from django.db import OperationalError
 
 from permits.models import Permit as Scraped
@@ -89,12 +90,13 @@ def test_a_failing_source_doesnt_stop_the_others_in_parallel(monkeypatch):
     monkeypatch.setattr(ingest_permits, "connection", SimpleNamespace(vendor="postgresql", in_atomic_block=False))
     monkeypatch.setattr(ingest_permits.connections, "close_all", lambda: None)
     calls = []
-    with (
-        mock.patch.object(ingest, "run", side_effect=lambda *a: calls.append(a[0]) or fake_run(*a)),
-        pytest.raises(CommandError, match="failed: fayette_pdf"),
-    ):
-        call_command("ingest_permits", "--source", "fayette_pdf", "--source", "douglas_pdf", "--since", "2026-12-01")
+    err = io.StringIO()
+    with mock.patch.object(ingest, "run", side_effect=lambda *a: calls.append(a[0]) or fake_run(*a)):
+        call_command(
+            "ingest_permits", "--source", "fayette_pdf", "--source", "douglas_pdf", "--since", "2026-12-01", stderr=err
+        )
     assert sorted(calls) == ["douglas_pdf", "fayette_pdf"]
+    assert "1 of 2 sources failed: fayette_pdf" in err.getvalue()
 
 
 def test_inside_a_transaction_or_on_sqlite_sources_run_one_at_a_time():
