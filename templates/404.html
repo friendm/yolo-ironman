@@ -1,0 +1,13 @@
+{% extends "error_base.html" %}
+{% block error_title %}Page not found{% endblock %}
+{% block code %}404{% endblock %}
+{% block heading %}We couldn't find that page{% endblock %}
+{% block message %}The link may be old, or the page may have moved. Permits, contractors and reports are all still here.{% endblock %}
+{% block extra %}
+<nav class="error-links" aria-label="Popular pages">
+  <a href="{% url 'contractors:index' %}">Contractors</a>
+  <a href="{% url 'leaderboards:index' %}">Leaderboards</a>
+  <a href="{% url 'reports:index' %}">Market reports</a>
+  <a href="{% url 'free_signup' %}">Free weekly digest</a>
+</nav>
+{% endblock %}

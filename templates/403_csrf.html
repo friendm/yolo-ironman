@@ -1,0 +1,8 @@
+{% extends "error_base.html" %}
+{% block error_title %}Form expired{% endblock %}
+{% block code %}403{% endblock %}
+{% block heading %}That form expired{% endblock %}
+{% block message %}For your security, forms stop working after a while or when cookies are blocked. Go back, reload the page and try again.{% endblock %}
+{% block actions %}
+<a class="button" href="{% url 'home' %}">Go to the home page</a>
+{% endblock %}
