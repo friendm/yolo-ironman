@@ -118,3 +118,16 @@ def test_settings_pick_resend_when_its_key_is_set():
     env = {"DJANGO_DEBUG": "1", "RESEND_API_KEY": "re_x", "EMAIL_HOST": "smtp.resend.com", "PATH": ""}
     out = subprocess.run([sys.executable, "-c", code], env=env, capture_output=True, text=True).stdout.strip()
     assert out == f"{RESEND} 10"
+
+
+def test_resend_key_ignores_pasted_quotes_and_spaces(monkeypatch):
+    import importlib
+
+    import config.settings as s
+
+    monkeypatch.setenv("RESEND_API_KEY", ' "re_abc123" \n')
+    try:
+        assert importlib.reload(s).RESEND_API_KEY == "re_abc123"
+    finally:
+        monkeypatch.delenv("RESEND_API_KEY")
+        importlib.reload(s)

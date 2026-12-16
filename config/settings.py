@@ -236,7 +236,7 @@ CACHES = {
 # Email: Resend's HTTPS API when RESEND_API_KEY is set (Railway's Free/Trial/Hobby plans block SMTP), else SMTP
 # when EMAIL_HOST is set, otherwise print to the console. Sends give up after EMAIL_TIMEOUT seconds, well inside
 # gunicorn's 30-second request limit, so a mail outage can't hang a signup.
-RESEND_API_KEY = os.environ.get("RESEND_API_KEY", "")
+RESEND_API_KEY = os.environ.get("RESEND_API_KEY", "").strip().strip("\"'").strip()  # pasted quotes or spaces
 EMAIL_TIMEOUT = int(os.environ.get("EMAIL_TIMEOUT", "10"))
 EMAIL_HOST = os.environ.get("EMAIL_HOST", "")
 if RESEND_API_KEY:
