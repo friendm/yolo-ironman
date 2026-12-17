@@ -1,10 +1,11 @@
-// Google Ads tag, loaded only when the site has a Google Ads ID and the visitor hasn't opted out.
-// No inline script (the CSP forbids it): the ID and any conversion come from data attributes and
-// <meta name="ads-conversion"> tags the server renders.
+// Google's tag (gtag.js) for Google Ads and/or Google Analytics, loaded only when the site has an ID for one and
+// the visitor hasn't opted out. No inline script (the CSP forbids it): the IDs come from data attributes and any
+// conversion from <meta name="ads-conversion"> tags the server renders.
 (function () {
   var me = document.currentScript;
-  var id = me && me.getAttribute("data-ads-id");
-  if (!id || navigator.globalPrivacyControl) return;
+  var adsId = me && me.getAttribute("data-ads-id");
+  var gaId = me && me.getAttribute("data-ga-id");
+  if ((!adsId && !gaId) || navigator.globalPrivacyControl) return;
 
   window.dataLayer = window.dataLayer || [];
   function gtag() { window.dataLayer.push(arguments); }
@@ -12,11 +13,13 @@
 
   var s = document.createElement("script");
   s.async = true;
-  s.src = "https://www.googletagmanager.com/gtag/js?id=" + encodeURIComponent(id);
+  s.src = "https://www.googletagmanager.com/gtag/js?id=" + encodeURIComponent(gaId || adsId);
   document.head.appendChild(s);
 
   gtag("js", new Date());
-  gtag("config", id);
+  if (gaId) gtag("config", gaId);
+  if (!adsId) return;
+  gtag("config", adsId);
 
   var tags = document.querySelectorAll('meta[name="ads-conversion"]');
   for (var i = 0; i < tags.length; i++) {

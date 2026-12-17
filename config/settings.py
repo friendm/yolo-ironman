@@ -337,6 +337,9 @@ GOOGLE_ADS_ID = os.environ.get("GOOGLE_ADS_ID", "").strip()
 GOOGLE_ADS_SIGNUP_LABEL = os.environ.get("GOOGLE_ADS_SIGNUP_LABEL", "").strip()
 GOOGLE_ADS_PRO_LABEL = os.environ.get("GOOGLE_ADS_PRO_LABEL", "").strip()
 GOOGLE_ADS_SPONSOR_LABEL = os.environ.get("GOOGLE_ADS_SPONSOR_LABEL", "").strip()
+# Google Analytics 4 for this site (Admin > Data streams > the newpulls.com stream: "G-XXXXXXXXXX"). Off unless
+# set. TradesBio has its own GOOGLE_ANALYTICS_ID on its own service, so each site reports to its own property.
+GOOGLE_ANALYTICS_ID = os.environ.get("GOOGLE_ANALYTICS_ID", "").strip()
 # Value reported for a Pro conversion (first month), and the names used in the offline-conversion export.
 PRO_CONVERSION_VALUE = float(os.environ.get("PRO_CONVERSION_VALUE", "49"))
 PRO_ALL_CONVERSION_VALUE = float(os.environ.get("PRO_ALL_CONVERSION_VALUE", "149"))
@@ -365,15 +368,28 @@ _ADS_CONNECT = (
     " https://www.google.com https://www.googleadservices.com https://googleads.g.doubleclick.net"
     " https://*.doubleclick.net https://www.googletagmanager.com"
 )
+# Google Analytics 4: its tag script, and the hits it sends.
+_GA_SCRIPT = " https://www.googletagmanager.com"
+_GA_HOSTS = " https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com"
 _ADS = bool(GOOGLE_ADS_ID)
+_GA = bool(GOOGLE_ANALYTICS_ID)
+
+
+def _csp_hosts(*parts: str) -> str:
+    """Join host lists without repeats, so a host both tags need is listed once."""
+    hosts = dict.fromkeys(h for part in parts for h in part.split())
+    return "".join(f" {h}" for h in hosts)
+
+
 CONTENT_SECURITY_POLICY = "; ".join(
     [
         "default-src 'self'",
-        "script-src 'self'" + (_ADS_SCRIPT if _ADS else ""),
+        "script-src 'self'" + _csp_hosts(_ADS_SCRIPT if _ADS else "", _GA_SCRIPT if _GA else ""),
         "style-src 'self'",
-        "img-src 'self' data: blob:" + (_ADS_IMG if _ADS else ""),  # blob: the ad image preview
+        # blob: the ad image preview
+        "img-src 'self' data: blob:" + _csp_hosts(_ADS_IMG if _ADS else "", _GA_HOSTS if _GA else ""),
         "font-src 'self'",
-        "connect-src 'self'" + (_ADS_CONNECT if _ADS else ""),
+        "connect-src 'self'" + _csp_hosts(_ADS_CONNECT if _ADS else "", _GA_HOSTS if _GA else ""),
         "frame-src " + ("https://td.doubleclick.net https://www.googletagmanager.com" if _ADS else "'none'"),
         "object-src 'none'",
         "base-uri 'none'",

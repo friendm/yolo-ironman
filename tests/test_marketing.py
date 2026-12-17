@@ -31,7 +31,7 @@ def test_no_tag_without_an_ads_id(client, settings):
 def test_tag_loads_from_a_static_file_with_the_id(client, settings):
     configure(settings)
     page = client.get("/").content.decode()
-    assert re.search(r'<script src="[^"]*js/ads\.js" data-ads-id="AW-123" defer>', page)
+    assert re.search(r'<script src="[^"]*js/ads\.js" data-ads-id="AW-123" data-ga-id="" defer>', page)
     assert "<script>" not in page  # no inline script; the CSP forbids it
 
 
@@ -116,3 +116,21 @@ def test_subscription_start_is_recorded_once():
     stripe_sync.apply_subscription(payload)
     sub.refresh_from_db()
     assert sub.started_at == first
+
+
+def test_google_analytics_loads_with_its_own_id(client, settings):
+    settings.GOOGLE_ADS_ID = ""
+    settings.GOOGLE_ANALYTICS_ID = "G-NPTEST123"
+    html = client.get(reverse("home")).content.decode()
+    assert 'data-ga-id="G-NPTEST123"' in html and 'data-ads-id=""' in html
+    assert "ads-conversion" not in html
+    # The same opt-outs as the ad tag.
+    assert "G-NPTEST123" not in client.get(reverse("home"), HTTP_SEC_GPC="1").content.decode()
+    settings.GOOGLE_ANALYTICS_ID = ""
+    assert "ads.js" not in client.get(reverse("home")).content.decode()
+
+
+def test_csp_lists_each_google_host_once():
+    from config.settings import _csp_hosts
+
+    assert _csp_hosts(" https://a https://b", " https://b https://c") == " https://a https://b https://c"

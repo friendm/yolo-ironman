@@ -8,6 +8,7 @@
   <link rel="icon" href="{% static 'favicon.svg' %}" type="image/svg+xml">
   <link rel="stylesheet" href="{% static 'tb.css' %}">
   <script src="{% static 'tb.js' %}" defer></script>
+  {% if GA_ID %}<script src="{% static 'ga.js' %}" data-ga-id="{{ GA_ID }}" defer></script>{% endif %}
   {% block head %}{% endblock %}
 </head>
 <body class="app">

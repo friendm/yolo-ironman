@@ -367,3 +367,26 @@ def test_setup_needs_sign_in_and_a_real_step(client):
 def test_setup_is_a_reserved_page_name(client):
     response = client.post("/", {"email": "x@example.com", "handle": "setup"})
     assert "reserved" in response.content.decode()
+
+
+# Google Analytics
+
+
+@pytest.mark.django_db
+def test_google_analytics_on_tradesbio_pages_but_not_public_pages(client, settings):
+    settings.GOOGLE_ANALYTICS_ID = "G-TBTEST123"
+    home = client.get("/").content.decode()
+    assert 'data-ga-id="G-TBTEST123"' in home and "ga.js" in home
+    assert "Google Analytics" in client.get("/about").content.decode()
+    make_page()
+    public = client.get("/mikeselectric", **BROWSER).content.decode()
+    assert "ga.js" not in public and "G-TBTEST123" not in public
+
+
+@pytest.mark.django_db
+def test_google_analytics_off_without_an_id_or_with_global_privacy_control(client, settings):
+    settings.GOOGLE_ANALYTICS_ID = ""
+    assert "ga.js" not in client.get("/").content.decode()
+    assert "Google Analytics" not in client.get("/about").content.decode()
+    settings.GOOGLE_ANALYTICS_ID = "G-TBTEST123"
+    assert "ga.js" not in client.get("/", HTTP_SEC_GPC="1").content.decode()

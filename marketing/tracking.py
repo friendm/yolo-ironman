@@ -1,4 +1,4 @@
-"""Whether to load the Google Ads tag for this request, and the conversions a page reports."""
+"""Whether to load Google's tag (Ads and/or Analytics) for this request, and the conversions a page reports."""
 
 from __future__ import annotations
 
@@ -29,6 +29,19 @@ def conversion(label_setting: str, value: float | None = None, transaction_id: s
     }
 
 
+def analytics_enabled(request) -> bool:
+    """Google Analytics, off for the same visitors as the ad tag: our opt-out and Global Privacy Control."""
+    return bool(settings.GOOGLE_ANALYTICS_ID) and not opted_out(request)
+
+
 def ads(request):
-    """Template context: ADS.enabled, ADS.id."""
-    return {"ADS": {"enabled": enabled(request), "id": settings.GOOGLE_ADS_ID}}
+    """Template context: ADS.enabled / ADS.id (Google Ads), ADS.ga_id (Analytics, or ""), ADS.load (either)."""
+    ads_on, ga_on = enabled(request), analytics_enabled(request)
+    return {
+        "ADS": {
+            "enabled": ads_on,
+            "id": settings.GOOGLE_ADS_ID,
+            "ga_id": settings.GOOGLE_ANALYTICS_ID if ga_on else "",
+            "load": ads_on or ga_on,
+        }
+    }

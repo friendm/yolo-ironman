@@ -12,8 +12,8 @@
   <link rel="icon" type="image/png" sizes="64x64" href="{% static 'favicon.png' %}">
   <link rel="apple-touch-icon" href="{% static 'apple-touch-icon.png' %}">
   <link rel="stylesheet" href="{% static 'site.css' %}">
-  {% if ADS.enabled %}{% if conversion %}<meta name="ads-conversion" content="{{ conversion.send_to }}"{% if conversion.value is not None %} data-value="{{ conversion.value }}" data-currency="{{ conversion.currency }}"{% endif %}{% if conversion.transaction_id %} data-transaction="{{ conversion.transaction_id }}"{% endif %}>{% endif %}
-  <script src="{% static 'js/ads.js' %}" data-ads-id="{{ ADS.id }}" defer></script>{% endif %}
+  {% if ADS.load %}{% if ADS.enabled and conversion %}<meta name="ads-conversion" content="{{ conversion.send_to }}"{% if conversion.value is not None %} data-value="{{ conversion.value }}" data-currency="{{ conversion.currency }}"{% endif %}{% if conversion.transaction_id %} data-transaction="{{ conversion.transaction_id }}"{% endif %}>{% endif %}
+  <script src="{% static 'js/ads.js' %}" data-ads-id="{% if ADS.enabled %}{{ ADS.id }}{% endif %}" data-ga-id="{{ ADS.ga_id }}" defer></script>{% endif %}
 </head>
 <body>
   <header class="site-header">
