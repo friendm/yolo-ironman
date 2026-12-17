@@ -115,6 +115,8 @@ SESSION_COOKIE_AGE = 60 * 60 * 24 * 60  # 60 days: people sign in from a phone a
 RESEND_API_KEY = os.environ.get("RESEND_API_KEY", "").strip().strip("\"'").strip()  # pasted quotes or spaces
 EMAIL_TIMEOUT = int(os.environ.get("EMAIL_TIMEOUT", "10"))
 EMAIL_BACKEND = "tb.email.ResendEmailBackend" if RESEND_API_KEY else "django.core.mail.backends.console.EmailBackend"
+# Send sign-in emails after the response instead of making the visitor wait (tb/background.py).
+BACKGROUND_TASKS = env_bool("BACKGROUND_TASKS", True)
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", f"{SITE_NAME} <noreply@localhost>")
 SERVER_EMAIL = DEFAULT_FROM_EMAIL
 

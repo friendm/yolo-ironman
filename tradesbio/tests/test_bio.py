@@ -246,3 +246,35 @@ def test_admin_path_is_reserved(client):
 def test_edit_requires_sign_in(client):
     response = client.get(reverse("bio:edit"))
     assert response.status_code == 302 and "/login" in response["Location"]
+
+
+@pytest.mark.django_db
+def test_a_failed_sign_in_email_is_logged_not_shown(client, caplog, monkeypatch):
+    """The email goes out after the response, so a failure is logged and the visitor still sees the next step."""
+    import bio.views
+
+    def broken(*args, **kwargs):
+        raise ConnectionError("email service down")
+
+    monkeypatch.setattr(bio.views, "send_mail", broken)
+    response = client.post("/", {"email": "down@example.com", "handle": "down-roofing"})
+    assert response.status_code == 200
+    assert "sign-in email failed" in caplog.text
+    assert mail.outbox == []
+
+
+def test_background_jobs_run_in_a_thread_after_the_commit(settings, transactional_db):
+    import threading
+
+    from tb.background import run_in_background
+
+    settings.BACKGROUND_TASKS = True
+    done = threading.Event()
+    where = []
+
+    def job():
+        where.append(threading.current_thread() is not threading.main_thread())
+        done.set()
+
+    run_in_background(job, label="job")
+    assert done.wait(5) and where == [True]
