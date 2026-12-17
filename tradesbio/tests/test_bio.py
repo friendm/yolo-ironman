@@ -278,3 +278,92 @@ def test_background_jobs_run_in_a_thread_after_the_commit(settings, transactiona
 
     run_in_background(job, label="job")
     assert done.wait(5) and where == [True]
+
+
+# Guided setup
+
+
+@pytest.mark.django_db
+def test_signing_in_to_a_new_page_starts_the_guided_setup(client):
+    client.post("/", {"email": "new@example.com", "handle": "newroofing"})
+    response = client.post(sign_in_link(mail.outbox[0].body))
+    assert response.url == "/setup"
+    assert client.get("/setup").url == "/setup/business"
+    page = client.get("/setup/business").content.decode()
+    assert "Step 1 of 9" in page and "Why this matters" in page
+
+
+@pytest.mark.django_db
+def test_each_setup_step_saves_its_fields_and_moves_on(client):
+    page = make_page()
+    client.force_login(page.owner)
+    response = client.post("/setup/business", {"page-name": "Mike's Electric", "page-trade": "Licensed electrician"})
+    assert response.url == "/setup/area"
+    response = client.post("/setup/phone", {"page-phone": "404 555 0100"})
+    assert response.url == "/setup/email"
+    page.refresh_from_db()
+    assert (page.name, page.trade, page.phone, page.show_text) == (
+        "Mike's Electric",
+        "Licensed electrician",
+        "404 555 0100",
+        False,
+    )
+    # Only the step's own fields change: the handle and theme are untouched.
+    assert page.handle == "mikeselectric" and page.theme == "slate"
+
+
+@pytest.mark.django_db
+def test_setup_steps_validate_and_can_be_skipped(client):
+    page = make_page()
+    client.force_login(page.owner)
+    response = client.post("/setup/phone", {"page-phone": "12"})
+    assert response.status_code == 400 and "full phone number" in response.content.decode()
+    assert client.post("/setup/phone", {"page-phone": "12", "skip": "1"}).url == "/setup/email"
+    page.refresh_from_db()
+    assert page.phone == ""
+
+
+@pytest.mark.django_db
+def test_setup_resumes_at_the_first_unfilled_step(client):
+    page = make_page(name="Mike's Electric", trade="Electrician", service_area="Atlanta")
+    client.force_login(page.owner)
+    assert client.get("/setup").url == "/setup/phone"
+    assert "Continue setup" in client.get("/edit").content.decode()
+
+
+@pytest.mark.django_db
+def test_links_added_during_setup_return_to_the_setup(client):
+    page = make_page()
+    client.force_login(page.owner)
+    assert "Google reviews" in client.get("/setup/links").content.decode()  # an idea to start from
+    response = client.post(
+        "/edit/links/add", {"link-label": "Google reviews", "link-url": "g.page/r/abc/review", "return_to": "setup"}
+    )
+    assert response.url == "/setup/links#add"
+    assert page.links.get().url == "https://g.page/r/abc/review"
+
+
+@pytest.mark.django_db
+def test_theme_step_and_finish(client):
+    page = make_page()
+    client.force_login(page.owner)
+    assert client.post("/setup/look", {"page-theme": "navy"}).url == "/setup/share"
+    assert "Download PNG" in client.get("/setup/share").content.decode()
+    assert client.post("/setup/share").url == "/edit"
+    page.refresh_from_db()
+    assert page.theme == "navy" and page.setup_done
+    assert "Continue setup" not in client.get("/edit").content.decode()
+
+
+@pytest.mark.django_db
+def test_setup_needs_sign_in_and_a_real_step(client):
+    assert client.get("/setup/business").status_code == 302
+    page = make_page()
+    client.force_login(page.owner)
+    assert client.get("/setup/nope").status_code == 404
+
+
+@pytest.mark.django_db
+def test_setup_is_a_reserved_page_name(client):
+    response = client.post("/", {"email": "x@example.com", "handle": "setup"})
+    assert "reserved" in response.content.decode()

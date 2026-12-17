@@ -87,3 +87,9 @@ class LinkForm(forms.ModelForm):
             raise forms.ValidationError("Use a web address starting with https://.")
         URLValidator(schemes=["http", "https"])(url)
         return url
+
+
+def step_form(fields: tuple[str, ...]) -> type[forms.ModelForm]:
+    """PageForm limited to one setup step's fields (bio/setup.py), with the same widgets and checks."""
+    widgets = {"theme": forms.RadioSelect} if "theme" in fields else None
+    return forms.modelform_factory(Page, form=PageForm, fields=list(fields), widgets=widgets)
