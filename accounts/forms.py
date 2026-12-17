@@ -72,5 +72,6 @@ class ResetPasswordForm(PasswordResetForm):
 
     def send_mail(self, subject_template_name, email_template_name, context, *args, **kwargs):
         context = {"SITE_NAME": settings.SITE_NAME, "SITE_URL": settings.SITE_URL,
-                   "MAILING_ADDRESS": settings.MAILING_ADDRESS, **context}  # fmt: skip
+                   "MAILING_ADDRESS": settings.MAILING_ADDRESS,
+                   "link_days": max(1, settings.PASSWORD_RESET_TIMEOUT // 86400), **context}  # fmt: skip
         super().send_mail(subject_template_name, email_template_name, context, *args, **kwargs)
