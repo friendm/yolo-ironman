@@ -143,7 +143,8 @@ def _jurisdiction_map() -> dict[str, str]:
         src = SOURCES.get(key)
         if key in daily and src is not None and not getattr(src, "jurisdiction_field", None):
             mapping[src.jurisdiction] = metro
-    for jurisdiction, source in Permit.objects.values_list("jurisdiction", "source").distinct():
+    # order_by(): with Permit's default ordering, DISTINCT would run over every row (see jurisdiction_choices).
+    for jurisdiction, source in Permit.objects.order_by().values_list("jurisdiction", "source").distinct():
         if source in METRO_OF_SOURCE and source in daily:
             mapping.setdefault(jurisdiction, METRO_OF_SOURCE[source])
     return mapping
