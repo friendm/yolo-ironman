@@ -31,6 +31,25 @@ Sign-in emails print to the console unless `RESEND_API_KEY` is set. Tests: `cd t
 | `DEFAULT_FROM_EMAIL` | `TradesBio <hello@tradesbio.com>` (the domain must be verified in Resend) |
 | `ADMIN_URL` | optional secret admin path, e.g. `manage-<random>`; no admin without it |
 | `SENTRY_DSN` | optional |
+| `GOOGLE_ANALYTICS_ID` | optional, TradesBio's own GA4 ID (`G-...`), not New Pulls'. Loads on TradesBio's own pages only |
+
+### License photos
+
+Tradespeople can upload a photo of their license. Photos need a bucket (Railway's disk is wiped on every
+deploy); without one the upload box is hidden. The New Pulls bucket can be shared: TradesBio's files go in its
+own `tradesbio/` folder. Add these variable references to the `tradesbio` service (use your bucket's name):
+
+```
+AWS_STORAGE_BUCKET_NAME=${{tidy-tin.BUCKET}}
+AWS_S3_ENDPOINT_URL=${{tidy-tin.ENDPOINT}}
+AWS_S3_REGION_NAME=${{tidy-tin.REGION}}
+AWS_ACCESS_KEY_ID=${{tidy-tin.ACCESS_KEY_ID}}
+AWS_SECRET_ACCESS_KEY=${{tidy-tin.SECRET_ACCESS_KEY}}
+```
+
+Then check it in the service's console with `python manage.py check_bucket`. Every photo is re-encoded (only
+real JPEG, PNG or WebP get through, camera and GPS data are dropped) and served by the site, so the bucket stays
+private.
 
 ## Safety
 

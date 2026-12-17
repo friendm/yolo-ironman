@@ -12,7 +12,7 @@ from django.core.cache import cache
 from django.core.mail import send_mail
 from django.db import IntegrityError, transaction
 from django.db.models import F, Max, Sum
-from django.http import Http404, HttpResponse
+from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.encoding import force_bytes, force_str
@@ -21,7 +21,7 @@ from django.views.decorators.cache import cache_control
 from django.views.decorators.http import require_POST
 from tb.background import run_in_background
 
-from . import setup
+from . import images, setup
 from .forms import LinkForm, LoginForm, PageForm, SignupForm, step_form
 from .models import Link, Page
 
@@ -152,7 +152,7 @@ def _owner_page(request) -> Page:
 @login_required
 def edit(request):
     page = _owner_page(request)
-    form = PageForm(request.POST or None, instance=page, prefix="page")
+    form = PageForm(request.POST or None, request.FILES or None, instance=page, prefix="page")
     if request.method == "POST" and form.is_valid():
         form.save()
         messages.success(request, "Saved.")
@@ -185,7 +185,11 @@ def setup_step(request, slug):
         raise Http404
     previous, following = setup.neighbours(step)
     next_url = reverse("bio:setup_step", args=[following.slug]) if following else reverse("bio:edit")
-    form = step_form(step.fields)(request.POST or None, instance=page, prefix="page") if step.fields else None
+    form = (
+        step_form(step.fields)(request.POST or None, request.FILES or None, instance=page, prefix="page")
+        if step.fields
+        else None
+    )
 
     if request.method == "POST":
         if step.slug == "share":
@@ -287,8 +291,10 @@ def delete_account(request):
     if request.method == "POST":
         if request.POST.get("confirm", "").strip().lower() == page.handle:
             user = request.user
+            photo = page.license_photo
             logout(request)
             user.delete()
+            images.delete(photo)
             messages.success(request, "Your page and account are deleted.")
             return redirect("bio:home")
         messages.error(request, "Type your page name exactly to confirm.")
@@ -311,6 +317,23 @@ def page_view(request, handle):
     if not is_owner and not _is_bot(request):
         Page.objects.filter(pk=page.pk).update(views=F("views") + 1)
     return render(request, "bio/page.html", {"page": page, "links": page.links.all(), "is_owner": is_owner})
+
+
+def license_photo(request, handle, name):
+    """A page's license photo, read from storage, for anyone who can see the page. The random file name changes
+    on every upload, so it can be cached for a long time."""
+    page = _public_page(request, handle)
+    if not page.license_photo or page.license_photo.name.rsplit("/", 1)[-1] != name:
+        raise Http404("Unknown photo")
+    try:
+        handle_ = page.license_photo.open("rb")
+    except (FileNotFoundError, OSError) as exc:
+        raise Http404("Photo missing") from exc
+    response = FileResponse(handle_, content_type="image/png" if name.endswith(".png") else "image/jpeg")
+    response["Cache-Control"] = "public, max-age=2592000, immutable" if page.is_public else "private, no-store"
+    response["X-Content-Type-Options"] = "nosniff"
+    response["Content-Security-Policy"] = "default-src 'none'; sandbox"
+    return response
 
 
 def go(request, link_id):

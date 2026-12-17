@@ -4,6 +4,7 @@ from urllib.parse import urlsplit
 from django import forms
 from django.core.validators import URLValidator
 
+from . import images
 from .models import Link, Page, validate_handle
 
 
@@ -41,6 +42,18 @@ class LoginForm(forms.Form):
 
 
 class PageForm(forms.ModelForm):
+    license_photo = forms.ImageField(
+        label="Photo of your license (optional)",
+        required=False,
+        help_text=(
+            "A photo or scan of your license card or certificate, shown on your page behind a “View license” "
+            "button. JPEG, PNG or WebP, up to 5 MB. It's public: cover anything you don't want shown, like a home "
+            "address or date of birth."
+        ),
+        widget=forms.FileInput,
+    )
+    remove_license_photo = forms.BooleanField(label="Remove my license photo", required=False)
+
     class Meta:
         model = Page
         fields = ["handle", "name", "trade", "service_area", "bio", "phone", "show_text", "email", "license", "theme",
@@ -52,8 +65,40 @@ class PageForm(forms.ModelForm):
         labels = {"handle": "Page name"}
         help_texts = {"handle": "Your address: tradesbio.com/<name>. Changing it breaks QR codes you've printed."}
 
+    field_order = ["handle", "name", "trade", "service_area", "bio", "phone", "show_text", "email", "license",
+                   "license_photo", "remove_license_photo", "theme", "is_live"]  # fmt: skip
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if not images.enabled():  # no durable storage: number only
+            del self.fields["license_photo"], self.fields["remove_license_photo"]
+            return
+        self.fields["license_photo"].widget.attrs["accept"] = images.ACCEPT
+        if not self.instance.license_photo:
+            del self.fields["remove_license_photo"]
+
     def clean_handle(self):
         return clean_handle_value(self.cleaned_data["handle"], self.instance)
+
+    def clean_license_photo(self):
+        upload = self.cleaned_data.get("license_photo")
+        return images.clean(upload) if upload else None
+
+    def save(self, commit=True):
+        page = super().save(commit=False)
+        old = Page.objects.filter(pk=page.pk).values_list("license_photo", flat=True).first() if page.pk else ""
+        new_photo = self.cleaned_data.get("license_photo")
+        if new_photo:
+            page.license_photo = new_photo
+        elif self.cleaned_data.get("remove_license_photo"):
+            page.license_photo = ""
+        else:
+            page.license_photo = old or ""
+        if commit:
+            page.save()
+            if old and old != page.license_photo.name:
+                images.delete(Page(license_photo=old).license_photo)
+        return page
 
     def clean_phone(self):
         phone = self.cleaned_data["phone"].strip()
@@ -92,4 +137,15 @@ class LinkForm(forms.ModelForm):
 def step_form(fields: tuple[str, ...]) -> type[forms.ModelForm]:
     """PageForm limited to one setup step's fields (bio/setup.py), with the same widgets and checks."""
     widgets = {"theme": forms.RadioSelect} if "theme" in fields else None
-    return forms.modelform_factory(Page, form=PageForm, fields=list(fields), widgets=widgets)
+    base = forms.modelform_factory(Page, form=PageForm, fields=list(fields), widgets=widgets)
+    # PageForm declares the photo fields itself, so a factory form would show them on every step; keep them to
+    # the step that asks for the photo (its "remove" box goes with it).
+    wanted = set(fields) | ({"remove_license_photo"} if "license_photo" in fields else set())
+
+    class StepForm(base):
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, **kwargs)
+            for name in [n for n in self.fields if n not in wanted]:
+                del self.fields[name]
+
+    return StepForm

@@ -5,4 +5,6 @@ whitenoise>=6.7
 gunicorn>=23
 requests>=2.32
 segno>=1.6,<2  # QR codes
+pillow>=10.1  # license photos: checked and re-encoded
+django-storages[s3]>=1.14,<2  # license photos in a bucket
 sentry-sdk[django]>=2.20,<3
