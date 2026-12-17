@@ -4,6 +4,7 @@ from django.urls import path
 from config.ratelimit import limit_posts
 
 from . import free, views
+from .forms import ResetPasswordForm
 
 urlpatterns = [
     path("free/", free.free_signup, name="free_signup"),
@@ -14,7 +15,14 @@ urlpatterns = [
     path("login/", auth_views.LoginView.as_view(redirect_authenticated_user=True), name="login"),
     path("logout/", auth_views.LogoutView.as_view(), name="logout"),
     path(
-        "password/reset/", limit_posts("password_reset")(auth_views.PasswordResetView.as_view()), name="password_reset"
+        "password/reset/",
+        limit_posts("password_reset")(
+            auth_views.PasswordResetView.as_view(
+                form_class=ResetPasswordForm,
+                html_email_template_name="registration/password_reset_email_html.html",
+            )
+        ),
+        name="password_reset",
     ),
     path("password/reset/sent/", auth_views.PasswordResetDoneView.as_view(), name="password_reset_done"),
     path(
