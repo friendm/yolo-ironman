@@ -102,7 +102,11 @@ def test_password_reset_reaches_accounts_without_a_password(client, mailoutbox):
     message = mailoutbox[0]
     assert message.to == ["free@example.com"]
     html = message.alternatives[0][0]
-    assert "Set a new password" in html and 'href="http://testserver/password/reset/' in html
+    assert (
+        "Choose a new password" in html
+        and "Set your password" in html
+        and 'href="http://testserver/password/reset/' in html
+    )
 
 
 def test_password_reset_skips_inactive_and_unknown_accounts(client, mailoutbox):
