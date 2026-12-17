@@ -257,6 +257,8 @@ elif EMAIL_HOST:
     EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS", True)
 else:
     EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+# Send sign-up and password reset emails after the response instead of making the visitor wait (config/background.py).
+BACKGROUND_TASKS = env_bool("BACKGROUND_TASKS", True)
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", f"{SITE_NAME} <noreply@localhost>")
 SERVER_EMAIL = DEFAULT_FROM_EMAIL
 # Who gets operational alerts (a permit source broken or gone quiet): comma-separated emails.

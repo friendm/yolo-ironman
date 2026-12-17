@@ -13,6 +13,7 @@ from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
 
+from config.background import run_in_background
 from config.ratelimit import limit_posts
 from digests.digest import send_welcome
 from digests.models import DigestPreference
@@ -110,15 +111,9 @@ def free_signup(request):
             send = send_confirmation
         else:
             send = send_already_registered
-        try:
-            send(user)
-        except Exception:
-            # The account is saved; submitting again resends. Logged, so Sentry reports it.
-            log.exception("signup email to user %s failed", user.pk)
-            form.add_error(
-                None, "We couldn't send your confirmation email just now. Please try again in a few minutes."
-            )
-            return render(request, "accounts/free_signup.html", {"form": form, "following": following}, status=503)
+        # In the background: the visitor sees "check your email" straight away. A failed send is logged (Sentry);
+        # submitting the form again resends.
+        run_in_background(send, user, label=f"sign-up email to user {user.pk}")
         # The same answer whether or not the address already had an account.
         return render(request, "accounts/free_check_email.html", {"email": email})
     return render(request, "accounts/free_signup.html", {"form": form, "following": following})
