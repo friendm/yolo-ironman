@@ -21,7 +21,8 @@ from django.views.decorators.cache import cache_control
 from django.views.decorators.http import require_POST
 from tb.background import run_in_background
 
-from .forms import LinkForm, LoginForm, PageForm, SignupForm
+from . import setup
+from .forms import LinkForm, LoginForm, PageForm, SignupForm, step_form
 from .models import Link, Page
 
 log = logging.getLogger(__name__)
@@ -130,7 +131,8 @@ def login_confirm(request, uidb64, token):
     valid = user is not None and login_tokens.check_token(user, token)
     if request.method == "POST" and valid:
         login(request, user, backend="django.contrib.auth.backends.ModelBackend")
-        return redirect("bio:edit")
+        page = getattr(user, "page", None)
+        return redirect("bio:setup" if page is not None and not page.setup_done else "bio:edit")
     return render(request, "bio/login_confirm.html", {"valid": valid}, status=200 if valid else 400)
 
 
@@ -163,8 +165,59 @@ def edit(request):
         "link_form": LinkForm(prefix="link"),
         "can_add": len(links) < Link.MAX_PER_PAGE,
         "total_clicks": page.links.aggregate(n=Sum("clicks"))["n"] or 0,
+        "resume": None if page.setup_done else setup.resume_step(page),
     }
     return render(request, "bio/edit.html", context, status=400 if form.errors else 200)
+
+
+@login_required
+def setup_start(request):
+    page = _owner_page(request)
+    return redirect("bio:setup_step", setup.resume_step(page).slug)
+
+
+@login_required
+def setup_step(request, slug):
+    """One step of the guided setup: why it matters, tips, its fields, and a preview of the page so far."""
+    page = _owner_page(request)
+    step = setup.get(slug)
+    if step is None:
+        raise Http404
+    previous, following = setup.neighbours(step)
+    next_url = reverse("bio:setup_step", args=[following.slug]) if following else reverse("bio:edit")
+    form = step_form(step.fields)(request.POST or None, instance=page, prefix="page") if step.fields else None
+
+    if request.method == "POST":
+        if step.slug == "share":
+            page.setup_done = True
+            page.save(update_fields=["setup_done", "updated_at"])
+            messages.success(request, "You're all set. You can change anything here at any time.")
+            return redirect("bio:edit")
+        if "skip" in request.POST:
+            return redirect(next_url)
+        if form is not None and form.is_valid():
+            form.save()
+            return redirect(next_url)
+
+    links = list(page.links.all())
+    context = {
+        "page": page,
+        "step": step,
+        "number": setup.number(step),
+        "total": len(setup.STEPS),
+        "steps": setup.progress(page),
+        "previous": previous,
+        "following": following,
+        "next_url": next_url,
+        "form": form,
+        "links": links,
+        "preview_links": links,
+        "link_form": LinkForm(prefix="link"),
+        "link_ideas": [idea for idea in setup.LINK_IDEAS if idea.label not in {link.label for link in links}],
+        "can_add": len(links) < Link.MAX_PER_PAGE,
+        "themes": Page.THEMES,
+    }
+    return render(request, "bio/setup.html", context, status=400 if form is not None and form.errors else 200)
 
 
 @login_required
@@ -184,6 +237,8 @@ def link_add(request):
         for errors in form.errors.values():
             for error in errors:
                 messages.error(request, error)
+    if request.POST.get("return_to") == "setup":
+        return redirect(reverse("bio:setup_step", args=["links"]) + "#add")
     return redirect(reverse("bio:edit") + "#links")
 
 

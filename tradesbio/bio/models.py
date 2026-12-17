@@ -11,7 +11,7 @@ HANDLE_RE = re.compile(r"^[a-z0-9](?:[a-z0-9-]{1,28})[a-z0-9]$")
 RESERVED_HANDLES = {
     "about", "account", "accounts", "admin", "api", "app", "billing", "blog", "contact", "dashboard", "edit",
     "favicon-ico", "go", "healthz", "help", "home", "login", "logout", "media", "new", "newpulls", "official",
-    "privacy", "robots-txt", "root", "security", "settings", "signup", "static", "staff", "support", "terms",
+    "privacy", "robots-txt", "root", "security", "settings", "setup", "signup", "static", "staff", "support", "terms",
     "tradesbio", "www",
 }  # fmt: skip
 
@@ -48,6 +48,7 @@ class Page(models.Model):
     is_live = models.BooleanField("page is public", default=True)
     is_disabled = models.BooleanField(default=False, help_text="Hidden by an admin (abuse). The owner can't undo it.")
     views = models.PositiveIntegerField(default=0)
+    setup_done = models.BooleanField(default=False, help_text="Finished the guided setup (bio/setup.py).")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

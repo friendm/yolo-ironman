@@ -1,0 +1,136 @@
+{% extends "bio/base.html" %}
+{% block title %}Set up your page: {{ step.title }} · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<div class="setup">
+  <div class="setup-main">
+    <p class="kicker">Step {{ number }} of {{ total }}</p>
+    <progress class="setup-progress" value="{{ number }}" max="{{ total }}">Step {{ number }} of {{ total }}</progress>
+
+    <section class="card">
+      <h1>{{ step.heading }}</h1>
+
+      <div class="why">
+        <h2>Why this matters</h2>
+        <p>{{ step.why }}</p>
+        {% if step.tips %}<ul>{% for tip in step.tips %}<li>{{ tip }}</li>{% endfor %}</ul>{% endif %}
+        {% if step.example %}<p class="example"><strong>Example:</strong> {{ step.example }}</p>{% endif %}
+      </div>
+
+      {% if step.slug == "links" %}
+        {% if links %}
+        <h2>Your links</h2>
+        <ol class="links-edit">
+          {% for link in links %}
+          <li><div class="link-main"><strong>{{ link.label }}</strong><span class="muted small truncate">{{ link.url }}</span></div>
+            <a class="icon" href="{% url 'bio:link_edit' link.pk %}" aria-label="Edit {{ link.label }}">Edit</a></li>
+          {% endfor %}
+        </ol>
+        {% endif %}
+
+        {% if can_add %}
+        <form method="post" action="{% url 'bio:link_add' %}" class="add-link" id="add" novalidate>
+          {% csrf_token %}
+          <input type="hidden" name="return_to" value="setup">
+          <h2>{% if links %}Add another link{% else %}Add your first link{% endif %}</h2>
+          {% if link_ideas %}
+          <p class="muted small">Not sure what to add? Pick one of these ideas to fill in the name:</p>
+          <ul class="ideas">
+            {% for idea in link_ideas %}
+            <li>
+              <button class="idea" type="button" data-fill-label="{{ idea.label }}" data-fill-placeholder="{{ idea.placeholder }}">{{ idea.label }}</button>
+              <span class="muted small">{{ idea.why }}</span>
+            </li>
+            {% endfor %}
+          </ul>
+          {% endif %}
+          {% include "bio/_field.html" with field=link_form.label %}
+          {% include "bio/_field.html" with field=link_form.url %}
+          <button class="btn" type="submit">Add link</button>
+        </form>
+        {% endif %}
+        <div class="setup-nav">
+          {% if previous %}<a class="btn" href="{% url 'bio:setup_step' previous.slug %}">Back</a>{% endif %}
+          <a class="btn btn-primary" href="{{ next_url }}">{% if links %}Continue{% else %}Skip for now{% endif %}</a>
+        </div>
+
+      {% elif step.slug == "share" %}
+        <div class="share-box">
+          <p class="muted small">Your page</p>
+          <a class="share-url" href="{{ page.get_absolute_url }}" target="_blank" rel="noopener">{{ page.public_url|cut:"https://" }}</a>
+          <div class="row">
+            <button class="btn" type="button" data-copy="{{ page.public_url }}" hidden>Copy link</button>
+            <a class="btn" href="{{ page.get_absolute_url }}" target="_blank" rel="noopener">View my page</a>
+          </div>
+        </div>
+        <div class="qr-card qr-inline">
+          <img src="{% url 'bio:qr' page.handle 'svg' %}" alt="QR code for {{ page.public_url }}" width="160" height="160">
+          <div>
+            <p><strong>Your QR code.</strong> Scanning it opens your page.</p>
+            <div class="row">
+              <a class="btn" href="{% url 'bio:qr' page.handle 'png' %}?download=1">Download PNG</a>
+              <a class="btn" href="{% url 'bio:qr' page.handle 'svg' %}?download=1">SVG (for printers)</a>
+            </div>
+          </div>
+        </div>
+        <form method="post" class="setup-nav">
+          {% csrf_token %}
+          {% if previous %}<a class="btn" href="{% url 'bio:setup_step' previous.slug %}">Back</a>{% endif %}
+          <button class="btn btn-primary" type="submit">Finish</button>
+        </form>
+
+      {% else %}
+        <form method="post" novalidate>
+          {% csrf_token %}
+          {% for e in form.non_field_errors %}<p class="error">{{ e }}</p>{% endfor %}
+          {% for field in form %}
+            {% if field.name == "theme" %}
+            <fieldset class="themes">
+              <legend class="sr-only">Theme</legend>
+              {% for choice in field %}
+              <label class="theme-choice">
+                {{ choice.tag }}
+                <span class="swatch theme-{{ choice.data.value }}" aria-hidden="true"><span></span></span>
+                {{ choice.choice_label }}
+              </label>
+              {% endfor %}
+            </fieldset>
+            {% else %}
+              {% include "bio/_field.html" %}
+            {% endif %}
+          {% endfor %}
+          <div class="setup-nav">
+            {% if previous %}<a class="btn" href="{% url 'bio:setup_step' previous.slug %}">Back</a>{% endif %}
+            <button class="btn" type="submit" name="skip" value="1">Skip</button>
+            <button class="btn btn-primary" type="submit">Save and continue</button>
+          </div>
+        </form>
+      {% endif %}
+    </section>
+
+    <p class="small muted setup-exit">You can change anything later. <a href="{% url 'bio:edit' %}">Go to my page editor</a></p>
+  </div>
+
+  <aside class="setup-side">
+    <p class="muted small">Preview</p>
+    <div class="phone theme-{{ page.theme }}">
+      <div class="avatar" aria-hidden="true">{{ page.initials }}</div>
+      <p class="demo-name">{{ page.title }}</p>
+      {% if page.trade or page.service_area %}<p class="demo-sub">{{ page.trade }}{% if page.trade and page.service_area %} · {% endif %}{{ page.service_area }}</p>{% endif %}
+      {% if page.license %}<p class="license">License {{ page.license }}</p>{% endif %}
+      <div class="demo-actions">{% if page.phone_digits %}<span>Call</span>{% if page.show_text %}<span>Text</span>{% endif %}{% endif %}{% if page.email %}<span>Email</span>{% endif %}<span>Save</span></div>
+      {% if page.bio %}<p class="demo-sub">{{ page.bio|truncatechars:120 }}</p>{% endif %}
+      {% for link in preview_links|slice:":4" %}<span class="demo-link">{{ link.label }}</span>{% endfor %}
+    </div>
+
+    <ol class="steps">
+      {% for item in steps %}
+      <li class="{% if item.step.slug == step.slug %}current{% elif item.done %}done{% endif %}">
+        <a href="{% url 'bio:setup_step' item.step.slug %}"{% if item.step.slug == step.slug %} aria-current="step"{% endif %}>
+          <span class="step-mark" aria-hidden="true">{% if item.done and item.step.slug != step.slug %}✓{% else %}{{ item.number }}{% endif %}</span>{{ item.step.title }}
+        </a>
+      </li>
+      {% endfor %}
+    </ol>
+  </aside>
+</div>
+{% endblock %}

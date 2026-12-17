@@ -1,6 +1,15 @@
 {% extends "bio/base.html" %}
 {% block title %}My page · {{ SITE_NAME }}{% endblock %}
 {% block content %}
+{% if resume %}
+<section class="card resume">
+  <div>
+    <h2>Finish setting up your page</h2>
+    <p class="muted small">We'll walk you through each part and explain why it helps you win work. Next up: {{ resume.title|lower }}.</p>
+  </div>
+  <a class="btn btn-primary" href="{% url 'bio:setup_step' resume.slug %}">Continue setup</a>
+</section>
+{% endif %}
 <section class="card share">
   <div>
     <p class="muted small">Your page{% if not page.is_live %} · <strong>hidden</strong>{% endif %}{% if page.is_disabled %} · <strong>hidden by {{ SITE_NAME }}</strong>{% endif %}</p>
@@ -72,6 +81,7 @@
       </div>
     </section>
 
+    <p class="small"><a class="muted" href="{% url 'bio:setup' %}">Walk me through setup again</a></p>
     <p class="small"><a class="muted" href="{% url 'bio:delete_account' %}">Delete my page and account</a></p>
   </div>
 </div>
