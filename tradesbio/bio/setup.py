@@ -97,10 +97,12 @@ STEPS: tuple[Step, ...] = (
         ),
         tips=(
             "Copy the number exactly as it appears on your license.",
+            "Add a photo of your license card too, so customers can see it with a tap. It's public, so cover anything "
+            "private like a home address or date of birth.",
             "In the Links step you can add your state's license lookup, so customers can check it themselves.",
             "Your trade doesn't need a license? Skip this step.",
         ),
-        fields=("license",),
+        fields=("license", "license_photo"),
     ),
     Step(
         slug="about",

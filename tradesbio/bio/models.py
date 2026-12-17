@@ -44,6 +44,7 @@ class Page(models.Model):
     show_text = models.BooleanField("show a Text button", default=True)
     email = models.EmailField("contact email", blank=True)
     license = models.CharField("license number", max_length=60, blank=True)
+    license_photo = models.ImageField("license photo", upload_to="licenses/", blank=True)
     theme = models.CharField(max_length=10, choices=THEMES, default="slate")
     is_live = models.BooleanField("page is public", default=True)
     is_disabled = models.BooleanField(default=False, help_text="Hidden by an admin (abuse). The owner can't undo it.")
@@ -74,6 +75,13 @@ class Page(models.Model):
     def initials(self) -> str:
         words = [w for w in re.split(r"[\s&-]+", self.title) if w and w[0].isalnum()]
         return "".join(w[0] for w in words[:2]).upper() or self.handle[:1].upper()
+
+    @property
+    def license_photo_url(self) -> str:
+        """Served by the site (bio:license_photo); the random file name changes on every upload."""
+        if not self.license_photo:
+            return ""
+        return reverse("bio:license_photo", args=[self.handle, self.license_photo.name.rsplit("/", 1)[-1]])
 
     @property
     def phone_digits(self) -> str:

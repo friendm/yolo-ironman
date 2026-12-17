@@ -390,3 +390,124 @@ def test_google_analytics_off_without_an_id_or_with_global_privacy_control(clien
     assert "Google Analytics" not in client.get("/about").content.decode()
     settings.GOOGLE_ANALYTICS_ID = "G-TBTEST123"
     assert "ga.js" not in client.get("/", HTTP_SEC_GPC="1").content.decode()
+
+
+# License photos
+
+
+def _photo(name="license.jpg", size=(800, 500), fmt="JPEG", exif=True):
+    import io
+
+    from django.core.files.uploadedfile import SimpleUploadedFile
+    from PIL import Image
+
+    img = Image.new("RGB", size, (200, 180, 40))
+    out = io.BytesIO()
+    if exif:
+        data = Image.Exif()
+        data[0x010F] = "PhoneMaker"  # camera make, as a stand-in for EXIF/GPS data that must be dropped
+        img.save(out, fmt, exif=data)
+    else:
+        img.save(out, fmt)
+    return SimpleUploadedFile(name, out.getvalue(), content_type="image/jpeg")
+
+
+def _edit_data(page, **extra):
+    data = {f"page-{k}": v for k, v in {
+        "handle": page.handle, "name": page.name, "trade": "", "service_area": "", "bio": "", "phone": "",
+        "email": "", "license": "EN-123", "theme": page.theme, "is_live": "on",
+    }.items()}  # fmt: skip
+    data.update(extra)
+    return data
+
+
+@pytest.mark.django_db
+def test_license_photo_upload_is_cleaned_and_shown_on_the_page(client):
+    from PIL import Image
+
+    page = make_page()
+    client.force_login(page.owner)
+    response = client.post("/edit", _edit_data(page, **{"page-license_photo": _photo()}))
+    assert response.status_code == 302
+    page.refresh_from_db()
+    assert page.license_photo and page.license_photo.name.endswith(".jpg")
+    with page.license_photo.open("rb") as f:
+        assert not Image.open(f).getexif()  # camera data stripped
+
+    public = client.get("/mikeselectric", **BROWSER).content.decode()
+    assert "View license" in public and page.license_photo_url in public
+    client.logout()
+    photo = client.get(page.license_photo_url)
+    assert photo.status_code == 200 and photo["Content-Type"] == "image/jpeg"
+    assert client.get("/mikeselectric/license/someone-else.jpg").status_code == 404
+
+
+@pytest.mark.django_db
+def test_license_photo_rejects_files_that_are_not_images(client):
+    from django.core.files.uploadedfile import SimpleUploadedFile
+
+    page = make_page()
+    client.force_login(page.owner)
+    fake = SimpleUploadedFile("license.jpg", b"<script>alert(1)</script>", content_type="image/jpeg")
+    response = client.post("/edit", _edit_data(page, **{"page-license_photo": fake}))
+    assert response.status_code == 400
+    page.refresh_from_db()
+    assert not page.license_photo
+
+
+@pytest.mark.django_db
+def test_replacing_or_removing_the_license_photo_deletes_the_old_file(client):
+    from django.core.files.storage import default_storage
+
+    page = make_page()
+    client.force_login(page.owner)
+    client.post("/edit", _edit_data(page, **{"page-license_photo": _photo()}))
+    page.refresh_from_db()
+    first = page.license_photo.name
+    client.post("/edit", _edit_data(page, **{"page-license_photo": _photo(exif=False)}))
+    page.refresh_from_db()
+    assert page.license_photo.name != first and not default_storage.exists(first)
+    # Saving other fields keeps the photo.
+    client.post("/edit", _edit_data(page, **{"page-name": "Mike's"}))
+    page.refresh_from_db()
+    second = page.license_photo.name
+    assert second
+    client.post("/edit", _edit_data(page, **{"page-remove_license_photo": "on"}))
+    page.refresh_from_db()
+    assert not page.license_photo and not default_storage.exists(second)
+
+
+@pytest.mark.django_db
+def test_license_photo_of_a_hidden_page_is_only_for_its_owner(client):
+    page = make_page()
+    client.force_login(page.owner)
+    client.post("/edit", _edit_data(page, **{"page-license_photo": _photo(), "page-is_live": ""}))
+    page.refresh_from_db()
+    assert not page.is_live
+    assert client.get(page.license_photo_url).status_code == 200
+    client.logout()
+    assert client.get(page.license_photo_url).status_code == 404
+
+
+@pytest.mark.django_db
+def test_no_photo_upload_without_storage(client, settings):
+    settings.LICENSE_PHOTOS_ENABLED = False
+    page = make_page()
+    client.force_login(page.owner)
+    assert 'type="file"' not in client.get("/edit").content.decode()
+
+
+@pytest.mark.django_db
+def test_setup_license_step_takes_a_photo_and_other_steps_do_not_show_it(client):
+    page = make_page()
+    client.force_login(page.owner)
+    assert 'type="file"' in client.get("/setup/license").content.decode()
+    assert 'type="file"' not in client.get("/setup/business").content.decode()
+    response = client.post("/setup/license", {"page-license": "EN-1", "page-license_photo": _photo()})
+    assert response.url == "/setup/about"
+    page.refresh_from_db()
+    assert page.license == "EN-1" and page.license_photo
+    # A later step keeps the photo.
+    client.post("/setup/about", {"page-bio": "Licensed and insured."})
+    page.refresh_from_db()
+    assert page.license_photo and page.bio == "Licensed and insured."

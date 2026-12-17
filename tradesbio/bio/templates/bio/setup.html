@@ -79,7 +79,7 @@
         </form>
 
       {% else %}
-        <form method="post" novalidate>
+        <form method="post" enctype="multipart/form-data" novalidate>
           {% csrf_token %}
           {% for e in form.non_field_errors %}<p class="error">{{ e }}</p>{% endfor %}
           {% for field in form %}
@@ -95,6 +95,7 @@
               {% endfor %}
             </fieldset>
             {% else %}
+              {% if field.name == "license_photo" and page.license_photo %}<p class="photo-now"><img src="{{ page.license_photo_url }}" alt="Your license photo" width="96"> <span class="muted small">Your license photo. Choose a new file to replace it.</span></p>{% endif %}
               {% include "bio/_field.html" %}
             {% endif %}
           {% endfor %}
@@ -116,7 +117,7 @@
       <div class="avatar" aria-hidden="true">{{ page.initials }}</div>
       <p class="demo-name">{{ page.title }}</p>
       {% if page.trade or page.service_area %}<p class="demo-sub">{{ page.trade }}{% if page.trade and page.service_area %} · {% endif %}{{ page.service_area }}</p>{% endif %}
-      {% if page.license %}<p class="license">License {{ page.license }}</p>{% endif %}
+      {% if page.license or page.license_photo %}<p class="license">{% if page.license %}License {{ page.license }}{% else %}Licensed{% endif %}{% if page.license_photo %} · View license{% endif %}</p>{% endif %}
       <div class="demo-actions">{% if page.phone_digits %}<span>Call</span>{% if page.show_text %}<span>Text</span>{% endif %}{% endif %}{% if page.email %}<span>Email</span>{% endif %}<span>Save</span></div>
       {% if page.bio %}<p class="demo-sub">{{ page.bio|truncatechars:120 }}</p>{% endif %}
       {% for link in preview_links|slice:":4" %}<span class="demo-link">{{ link.label }}</span>{% endfor %}

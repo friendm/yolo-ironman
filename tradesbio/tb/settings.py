@@ -102,7 +102,39 @@ USE_TZ = True
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 STATICFILES_DIRS = [BASE_DIR / "static"]
-STORAGES = {"staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"}}
+
+
+# Uploaded license photos go to an S3-compatible bucket: the same Railway bucket as New Pulls is fine, since
+# TradesBio's files live under their own "tradesbio/" folder in it. Use either the AWS_* names or the Railway
+# bucket's own variable names (BUCKET, ENDPOINT, REGION, ACCESS_KEY_ID, SECRET_ACCESS_KEY) as variable references.
+# Check it with `python manage.py check_bucket`. Without a bucket, photo uploads are off (Railway's disk is wiped
+# on each deploy), except locally while developing.
+def _bucket_env(name: str, railway_name: str) -> str:
+    return (os.environ.get(name) or os.environ.get(railway_name) or "").strip()
+
+
+BUCKET_NAME = _bucket_env("AWS_STORAGE_BUCKET_NAME", "BUCKET")
+_BUCKET_STORAGE = {
+    "BACKEND": "storages.backends.s3.S3Storage",
+    "OPTIONS": {
+        "bucket_name": BUCKET_NAME,
+        "location": os.environ.get("BUCKET_FOLDER", "tradesbio"),
+        "endpoint_url": _bucket_env("AWS_S3_ENDPOINT_URL", "ENDPOINT") or None,
+        "region_name": _bucket_env("AWS_S3_REGION_NAME", "REGION") or None,
+        "access_key": _bucket_env("AWS_ACCESS_KEY_ID", "ACCESS_KEY_ID"),
+        "secret_key": _bucket_env("AWS_SECRET_ACCESS_KEY", "SECRET_ACCESS_KEY"),
+        "addressing_style": os.environ.get("AWS_S3_ADDRESSING_STYLE") or None,
+        "default_acl": None,  # private: the site serves the files itself
+        "querystring_auth": True,
+        "file_overwrite": False,
+    },
+}
+MEDIA_ROOT = BASE_DIR / "media"
+LICENSE_PHOTOS_ENABLED = env_bool("LICENSE_PHOTOS_ENABLED", bool(BUCKET_NAME) or DEBUG)
+STORAGES = {
+    "default": _BUCKET_STORAGE if BUCKET_NAME else {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
+}
 
 LOGIN_URL = "bio:login"
 
