@@ -100,8 +100,12 @@ class Command(BaseCommand):
 
     def _warm_pages(self):
         """Rebuild the public area pages' data now, so the first visitor after an ingest doesn't wait for it."""
+        from django.core.cache import cache
+
+        from digests.models import JURISDICTION_CHOICES_CACHE
         from records.public import warm_summaries
 
+        cache.delete_many([JURISDICTION_CHOICES_CACHE, "metros:jurisdictions"])  # a scraper may have found a new area
         try:
             self.stdout.write(f"warmed {warm_summaries()} area pages")
         except Exception:

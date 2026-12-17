@@ -34,15 +34,34 @@ STATE_NAMES = {
 }
 
 
+JURISDICTION_CHOICES_CACHE = "digests:jurisdiction-choices"
+
+
 def jurisdiction_choices():
     """Areas a subscriber can pick, grouped by state: every daily source's jurisdiction, plus those in the
     database from a daily source (regional sources name the jurisdiction on each row). Areas whose sources
-    are blocked (robots.txt, a login) aren't offered anywhere, even if old rows exist."""
+    are blocked (robots.txt, a login) aren't offered anywhere, even if old rows exist.
+
+    Used on the home page, the sign-up forms and the public pages, so it's cached for an hour (and cleared after
+    each ingest): new areas only appear when a scraper finds one."""
+    from django.core.cache import cache
+
+    choices = cache.get(JURISDICTION_CHOICES_CACHE)
+    if choices is None:
+        choices = _jurisdiction_choices()
+        cache.set(JURISDICTION_CHOICES_CACHE, choices, 3600)
+    return choices
+
+
+def _jurisdiction_choices():
     from permits.sources import SOURCES, daily_sources, state_of
     from records.models import Permit
 
     names = {SOURCES[k].jurisdiction for k in daily_sources() if not getattr(SOURCES[k], "jurisdiction_field", None)}
-    names |= set(Permit.objects.filter(source__in=daily_sources()).values_list("jurisdiction", flat=True).distinct())
+    # order_by() drops Permit's default ordering: Django adds ordering columns to SELECT DISTINCT, which would
+    # make every permit row distinct and load the whole table instead of a few dozen names.
+    rows = Permit.objects.filter(source__in=daily_sources()).order_by().values_list("jurisdiction", flat=True)
+    names |= set(rows.distinct())
     groups: dict[str, list[tuple[str, str]]] = {}
     for name in sorted(names):
         state = state_of(name)

@@ -262,3 +262,29 @@ def test_mailing_address_in_the_footer_and_warned_about_when_missing(mailoutbox,
     assert [w.id for w in mailing_address(None)] == ["digests.W001"]
     settings.MAILING_ADDRESS = "x"
     assert mailing_address(None) == []
+
+
+def test_jurisdiction_choices_reads_names_not_every_permit():
+    """Permit's default ordering must not leak into SELECT DISTINCT (that loaded the whole permits table)."""
+    from django.db import connection
+    from django.test.utils import CaptureQueriesContext
+
+    from digests.models import _jurisdiction_choices
+
+    with CaptureQueriesContext(connection) as q:
+        _jurisdiction_choices()
+    distinct = [x["sql"] for x in q.captured_queries if "DISTINCT" in x["sql"]]
+    assert distinct and all("opened_date" not in sql and "record_id" not in sql for sql in distinct)
+
+
+def test_jurisdiction_choices_are_cached_until_the_next_ingest(django_assert_num_queries):
+    from django.core.cache import cache
+
+    from digests.models import JURISDICTION_CHOICES_CACHE, jurisdiction_choices
+    from records.management.commands.ingest_permits import Command
+
+    first = jurisdiction_choices()
+    with django_assert_num_queries(0):  # served from the cache, no permits query
+        assert jurisdiction_choices() == first
+    Command()._warm_pages()
+    assert cache.get(JURISDICTION_CHOICES_CACHE) is None
