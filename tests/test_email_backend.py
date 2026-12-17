@@ -94,14 +94,15 @@ def test_a_network_timeout_raises(resend):
 
 
 @pytest.mark.django_db
-def test_a_failed_confirmation_email_doesnt_crash_signup(client, settings):
+def test_a_failed_confirmation_email_doesnt_crash_signup(client, settings, caplog):
+    """The email is sent after the response, so a failure is logged (and goes to Sentry), not shown."""
     settings.EMAIL_BACKEND = RESEND
     settings.RESEND_API_KEY = "re_test_key"
     form = {"email": "new@example.com", "area": "City of Atlanta, GA", "targets": ["new_homes"]}
     with mock.patch("requests.Session.post", side_effect=requests.ConnectionError("down")):
         response = client.post(reverse("free_signup"), form)
-    assert response.status_code == 503
-    assert "couldn&#x27;t send your confirmation email" in response.content.decode()
+    assert response.status_code == 200
+    assert "sign-up email to user" in caplog.text and "failed" in caplog.text
     assert User.objects.filter(email="new@example.com").exists()  # kept; resubmitting resends
 
     settings.EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"

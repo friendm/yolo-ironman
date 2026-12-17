@@ -17,6 +17,7 @@ os.environ.pop("EMAIL_HOST", None)
 from .settings import *  # noqa: E402,F403
 
 EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
+BACKGROUND_TASKS = False  # run them inline so tests see the email in mail.outbox
 PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
 STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.InMemoryStorage"},
