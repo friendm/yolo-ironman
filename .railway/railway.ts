@@ -63,7 +63,7 @@ export default defineRailway(() => {
   // The daily job: runs at 11:00 UTC (6 AM EST / 7 AM EDT), then stops.
   // Moved from us-east4 to us-west2, next to Postgres: the ingest makes many small database queries, and
   // each one crossing the country adds ~60 ms.
-  const cron = service("motivated-stillness", {
+  const cron = service("cron_job_scraper", {
     source: repo,
     build: { buildEnvironment: "V3", builder: "RAILPACK" },
     replicas: { "us-west2": 1 },

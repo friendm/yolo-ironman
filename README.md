@@ -222,7 +222,7 @@ domains, regions) live in `.railway/railway.ts` and are applied with `railway co
      block SMTP, so use the API key there; on Pro, `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER` and
      `EMAIL_HOST_PASSWORD` (SMTP) also work. Set the same on the cron service, which sends the digests.
      Sends give up after `EMAIL_TIMEOUT` seconds (default 10).
-3. **Cron service** (`motivated-stillness`): the same repo and the same variables (at least `DATABASE_URL`,
+3. **Cron service** (`cron_job_scraper`): the same repo and the same variables (at least `DATABASE_URL`,
    `DJANGO_SECRET_KEY`, `ADMIN_URL`, `SITE_URL` and the email settings; Railway's shared variables make this
    easy). Daily at 11:00 UTC (6 AM EST / 7 AM EDT) it runs `ingest_permits`, `check_sources`, then
    `send_digests`; digests still go out if a scraper fails, and the run is marked failed. A source's first
