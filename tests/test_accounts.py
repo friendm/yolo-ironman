@@ -90,3 +90,25 @@ def test_home_page_states_coverage_from_the_sources(client):
 def test_login_page_links_straight_to_free_signup_in_free_only_mode(client):
     html = client.get(reverse("login")).content.decode()
     assert "Create a free account" in html and reverse("free_signup") in html
+
+
+def test_password_reset_reaches_accounts_without_a_password(client, mailoutbox):
+    """Free sign-ups and Google/Microsoft accounts have no password; "Forgot your password?" must still email them."""
+    from accounts.models import User
+
+    User.objects.create_user(email="free@example.com")  # no password, like a free sign-up
+    client.post(reverse("password_reset"), {"email": "FREE@example.com"})
+    assert len(mailoutbox) == 1
+    message = mailoutbox[0]
+    assert message.to == ["free@example.com"]
+    html = message.alternatives[0][0]
+    assert "Set a new password" in html and 'href="http://testserver/password/reset/' in html
+
+
+def test_password_reset_skips_inactive_and_unknown_accounts(client, mailoutbox):
+    from accounts.models import User
+
+    User.objects.create_user(email="gone@example.com", password="x-long-password-1", is_active=False)
+    client.post(reverse("password_reset"), {"email": "gone@example.com"})
+    client.post(reverse("password_reset"), {"email": "nobody@example.com"})
+    assert mailoutbox == []

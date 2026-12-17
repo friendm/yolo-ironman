@@ -1,6 +1,6 @@
 from django import forms
 from django.conf import settings
-from django.contrib.auth.forms import UserCreationForm
+from django.contrib.auth.forms import PasswordResetForm, UserCreationForm
 
 from digests.forms import target_choices
 from digests.models import jurisdiction_choices
@@ -54,3 +54,23 @@ class SignupForm(UserCreationForm):
         if User.objects.filter(email__iexact=email).exists():
             raise forms.ValidationError("An account with this email already exists. Try signing in.")
         return email
+
+
+class ResetPasswordForm(PasswordResetForm):
+    """Also send the link to accounts that never had a password (free sign-ups, Google/Microsoft sign-ins).
+
+    Django skips those by default, so "Forgot your password?" silently sent them nothing. The link proves they
+    own the inbox, the same proof the free sign-up and its sign-in links rely on.
+    """
+
+    def get_users(self, email):
+        return (
+            u
+            for u in User._default_manager.filter(email__iexact=email, is_active=True)
+            if u.email.casefold() == email.casefold()
+        )
+
+    def send_mail(self, subject_template_name, email_template_name, context, *args, **kwargs):
+        context = {"SITE_NAME": settings.SITE_NAME, "SITE_URL": settings.SITE_URL,
+                   "MAILING_ADDRESS": settings.MAILING_ADDRESS, **context}  # fmt: skip
+        super().send_mail(subject_template_name, email_template_name, context, *args, **kwargs)
