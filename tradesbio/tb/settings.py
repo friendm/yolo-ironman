@@ -153,11 +153,24 @@ if not DEBUG:
     SECURE_HSTS_SECONDS = int(os.environ.get("DJANGO_HSTS_SECONDS", "31536000"))
     SECURE_HSTS_INCLUDE_SUBDOMAINS = True
 
+# Railway marks everything on stderr as an error, and Python logs everything to stderr by default, so routine
+# progress lines ("detroit_arcgis: 0 offset 0, 75 features") showed up red. Info and warnings go to stdout,
+# errors to stderr, each line tagged with its level.
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
-    "handlers": {"console": {"class": "logging.StreamHandler"}},
-    "root": {"handlers": ["console"], "level": os.environ.get("LOG_LEVEL", "INFO")},
+    "filters": {"below_error": {"()": "django.utils.log.CallbackFilter", "callback": lambda r: r.levelno < 40}},
+    "formatters": {"plain": {"format": "%(levelname)s %(name)s: %(message)s"}},
+    "handlers": {
+        "stdout": {
+            "class": "logging.StreamHandler",
+            "stream": "ext://sys.stdout",
+            "filters": ["below_error"],
+            "formatter": "plain",
+        },
+        "stderr": {"class": "logging.StreamHandler", "level": "ERROR", "formatter": "plain"},
+    },
+    "root": {"handlers": ["stdout", "stderr"], "level": os.environ.get("LOG_LEVEL", "INFO")},
     "loggers": {"django.db.backends": {"level": "WARNING"}},
 }
 
