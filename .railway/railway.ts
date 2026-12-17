@@ -80,9 +80,9 @@ export default defineRailway(() => {
     healthcheck: "/healthz",
     healthcheckTimeout: 300,
     deploy: { restartPolicyType: "ON_FAILURE", restartPolicyMaxRetries: 10 },
-    // No domains here yet: this file can't create custom domains. Add tradesbio.com and www.tradesbio.com in
-    // the dashboard (tradesbio > Settings > Networking), then list them here as for the website above so a later
-    // apply keeps them.
+    // Added in the dashboard (this file can't create custom domains); listed so a later apply keeps them.
+    // Both need DNS records at your DNS provider, shown in tradesbio > Settings > Networking.
+    domains: ["tradesbio.com", "www.tradesbio.com"],
   });
 
   return project("innovative-energy", {
