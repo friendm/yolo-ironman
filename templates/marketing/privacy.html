@@ -22,17 +22,18 @@
     <li>To send the digests you asked for and run your account.</li>
     <li>To show one sponsor message in free digests. Sponsors see how many emails carried their message and how many clicks it got, never who you are.</li>
     <li>To measure our own advertising: when you sign up or subscribe after clicking one of our Google ads, Google Ads is told a conversion happened.</li>
+    <li>To understand how the site is used: Google Analytics counts visits, the pages viewed and roughly where visitors come from, so we can improve the site. It doesn't receive your email address or your digest settings.</li>
   </ul>
 
   <h2>Who we share it with</h2>
-  <p>Service providers that run the site for us: Stripe (payments), our email provider (sending digests), our hosting provider, and Google Ads (ad measurement, described above). We don't sell email addresses or give them to sponsors.</p>
+  <p>Service providers that run the site for us: Stripe (payments), our email provider (sending digests), our hosting provider, Google Ads (ad measurement) and Google Analytics (site usage), both described above. We don't sell email addresses or give them to sponsors.</p>
 
   <h2>Cookies</h2>
-  <p>We use cookies to keep you signed in and to protect forms. If our Google Ads measurement is on, Google's tag sets advertising cookies. Under some state laws (for example California's), sharing data for advertising may count as "sharing"; you can turn it off below.</p>
+  <p>We use cookies to keep you signed in and to protect forms. Google's tag sets cookies for Google Analytics, and advertising cookies when our Google Ads measurement is on. Under some state laws (for example California's), sharing data for advertising may count as "sharing"; you can turn it off below.</p>
 
   <h2>Your choices</h2>
   <ul>
-    <li><a href="{% url 'marketing:opt_out' %}">Do Not Sell or Share My Personal Information</a>: stops our ad tags loading in your browser. We also honor Global Privacy Control signals.</li>
+    <li><a href="{% url 'marketing:opt_out' %}">Do Not Sell or Share My Personal Information</a>: stops Google's tag (ads and analytics) loading in your browser. We also honor Global Privacy Control signals.</li>
     <li>Every digest has a one-click unsubscribe.</li>
     <li>To see, correct or delete your data, {% if contact %}email <a href="mailto:{{ contact }}">{{ contact }}</a>{% else %}contact us from the email address on your account{% endif %}. We answer within 30 days.</li>
   </ul>

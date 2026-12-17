@@ -8,7 +8,8 @@
   <ul>
     <li>Your page shows only what you type into it. Leave anything blank and it stays off the page.</li>
     <li>We keep your sign-in email to send you sign-in links. We don't sell it or email you marketing.</li>
-    <li>We count page views and link clicks as plain numbers. We don't keep a record of who visited, and there are no tracking cookies or ads.</li>
+    <li>We count page views and link clicks on your page as plain numbers. We don't keep a record of who visited, and your public page has no tracking cookies or ads.</li>
+    {% if GA_ID %}<li>On {{ SITE_NAME }}'s own pages (the home page, sign-up, your editor and this page) we use Google Analytics to see how the site is used. It sets cookies and doesn't receive your email or your page's details. We honor Global Privacy Control.</li>{% endif %}
     <li>You can hide your page at any time, or delete it and your account from the edit page.</li>
   </ul>
   <h2>Rules</h2>

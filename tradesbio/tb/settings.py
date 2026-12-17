@@ -121,14 +121,24 @@ DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", f"{SITE_NAME} <noreply
 SERVER_EMAIL = DEFAULT_FROM_EMAIL
 
 # Content-Security-Policy: no inline scripts or styles anywhere, so everything is 'self'.
+# Google Analytics 4 for TradesBio's own pages (home, sign-up, setup, editor, about), not the tradespeople's
+# public pages. Its own property, separate from New Pulls: Admin > Data streams > the tradesbio.com stream.
+GOOGLE_ANALYTICS_ID = os.environ.get("GOOGLE_ANALYTICS_ID", "").strip()
+_GA_SCRIPT = " https://www.googletagmanager.com" if GOOGLE_ANALYTICS_ID else ""
+_GA_HOSTS = (
+    " https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com"
+    if GOOGLE_ANALYTICS_ID
+    else ""
+)
+
 CONTENT_SECURITY_POLICY = "; ".join(
     [
         "default-src 'self'",
-        "script-src 'self'",
+        "script-src 'self'" + _GA_SCRIPT,
         "style-src 'self'",
-        "img-src 'self' data:",
+        "img-src 'self' data:" + _GA_HOSTS,
         "font-src 'self'",
-        "connect-src 'self'",
+        "connect-src 'self'" + _GA_HOSTS,
         "frame-src 'none'",
         "object-src 'none'",
         "base-uri 'none'",

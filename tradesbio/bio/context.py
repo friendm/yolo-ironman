@@ -2,4 +2,11 @@ from django.conf import settings
 
 
 def site(request):
-    return {"SITE_NAME": settings.SITE_NAME, "SITE_URL": settings.SITE_URL}
+    return {"SITE_NAME": settings.SITE_NAME, "SITE_URL": settings.SITE_URL, "GA_ID": analytics_id(request)}
+
+
+def analytics_id(request) -> str:
+    """The Google Analytics ID to load, or "" when it's not set up or the browser sends Global Privacy Control."""
+    if request.headers.get("Sec-GPC") == "1":
+        return ""
+    return settings.GOOGLE_ANALYTICS_ID
