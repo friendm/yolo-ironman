@@ -19,6 +19,7 @@ from django.utils.encoding import force_bytes, force_str
 from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
 from django.views.decorators.cache import cache_control
 from django.views.decorators.http import require_POST
+from tb.background import run_in_background
 
 from .forms import LinkForm, LoginForm, PageForm, SignupForm
 from .models import Link, Page
@@ -72,7 +73,10 @@ def _send_login_link(request, user) -> bool:
         f"The link works once and expires in {settings.LOGIN_LINK_MINUTES} minutes. "
         "If you didn't ask for it, you can ignore this email."
     )
-    send_mail(f"Your {settings.SITE_NAME} sign-in link", body, None, [user.email])
+    # After the response, so "check your email" shows straight away; a failed send is logged (tb/background.py).
+    run_in_background(
+        send_mail, f"Your {settings.SITE_NAME} sign-in link", body, None, [user.email], label="sign-in email"
+    )
     return True
 
 
@@ -99,12 +103,7 @@ def home(request):
                 return render(request, "bio/home.html", {"form": form}, status=400)
         # An existing account just gets a sign-in link, and the reply is the same either way, so the form
         # doesn't reveal which emails have accounts.
-        try:
-            _send_login_link(request, user)
-        except Exception:
-            log.exception("sending a sign-in link failed")
-            form.add_error(None, "We couldn't send your sign-in email just now. Please try again in a few minutes.")
-            return render(request, "bio/home.html", {"form": form}, status=503)
+        _send_login_link(request, user)
         return _check_email_page(request, email)
     return render(request, "bio/home.html", {"form": form}, status=400 if form.errors else 200)
 
@@ -117,12 +116,7 @@ def login_view(request):
         email = form.cleaned_data["email"]
         user = User.objects.filter(username=email, is_active=True).first()
         if user is not None:
-            try:
-                _send_login_link(request, user)
-            except Exception:
-                log.exception("sending a sign-in link failed")
-                form.add_error(None, "We couldn't send your sign-in email just now. Please try again in a few minutes.")
-                return render(request, "bio/login.html", {"form": form}, status=503)
+            _send_login_link(request, user)
         return _check_email_page(request, email)
     return render(request, "bio/login.html", {"form": form})
 
