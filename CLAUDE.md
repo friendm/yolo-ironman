@@ -15,5 +15,5 @@
 - Privacy: never show owner names; no house numbers or contractor phone numbers on public pages.
 - Secrets live in Railway variables only, never in the repo or in chat.
 - Production runs on Railway (project `innovative-energy`): web service `yolo-ironman`, daily job
-  `motivated-stillness`, Postgres. Service settings are in `.railway/railway.ts` (applied with
+  `cron_job_scraper`, Postgres. Service settings are in `.railway/railway.ts` (applied with
   `railway config apply`, not on deploy).
