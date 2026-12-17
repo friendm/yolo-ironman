@@ -80,8 +80,9 @@ export default defineRailway(() => {
     healthcheck: "/healthz",
     healthcheckTimeout: 300,
     deploy: { restartPolicyType: "ON_FAILURE", restartPolicyMaxRetries: 10 },
-    // Both need DNS records at your DNS provider; Railway shows them after apply.
-    domains: ["tradesbio.com", "www.tradesbio.com"],
+    // No domains here yet: this file can't create custom domains. Add tradesbio.com and www.tradesbio.com in
+    // the dashboard (tradesbio > Settings > Networking), then list them here as for the website above so a later
+    // apply keeps them.
   });
 
   return project("innovative-energy", {
