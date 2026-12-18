@@ -40,6 +40,20 @@
       {% for link in links %}<li><a href="{% url 'bio:go' link.pk %}" rel="nofollow ugc noopener">{{ link.label }}</a></li>{% endfor %}
     </ul>
     {% endif %}
+
+    <section class="share-card" aria-labelledby="share-title">
+      <h2 id="share-title">Share {{ page.title }}</h2>
+      <img src="{% url 'bio:qr' page.handle 'svg' %}" alt="QR code that opens {{ page.public_url|cut:'https://' }}" width="168" height="168">
+      <p class="share-hint">Scan with a phone camera to open this page, or send it to a friend.</p>
+      <p class="share-url">{{ page.public_url|cut:"https://" }}</p>
+      <div class="share-actions">
+        {% with msg=page.title|add:": "|add:page.public_url %}
+        <a href="sms:?&amp;body={{ msg|urlencode }}">Text it</a>
+        <a href="mailto:?subject={{ page.title|urlencode }}&amp;body={{ msg|urlencode }}">Email it</a>
+        {% endwith %}
+        <a href="{% url 'bio:qr' page.handle 'png' %}?download=1">Save QR code</a>
+      </div>
+    </section>
   </main>
   <footer class="made"><a href="{% url 'bio:home' %}">Get your free page on {{ SITE_NAME }}</a></footer>
 </body>
