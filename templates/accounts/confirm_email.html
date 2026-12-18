@@ -10,7 +10,7 @@
     <div style="font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#6d5dfc;margin-bottom:4px;">Your digest</div>
     {% if areas %}<div><span style="color:#7c8193;">Area:</span> <strong>{{ areas|join:", " }}</strong></div>{% endif %}
     <div><span style="color:#7c8193;">Lead types:</span> <strong>{% if lead_types %}{{ lead_types|join:", " }}{% else %}Every permit{% endif %}</strong></div>
-    <div><span style="color:#7c8193;">First email:</span> <strong>right after you confirm</strong>, with the past week's permits</div>
+    <div><span style="color:#7c8193;">First email:</span> <strong>right after you confirm</strong>, with the latest permits in your areas</div>
   </td></tr>
 </table>
 {% endif %}

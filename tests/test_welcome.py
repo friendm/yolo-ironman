@@ -20,7 +20,7 @@ def seen(record_id, days_ago, **kw):
 
 def test_confirming_sends_last_weeks_permits_once(client, mailoutbox):
     seen("WEEK-1", 2)
-    seen("OLD-1", 12)  # older than a week
+    seen("OLD-1", 12)  # older than a week, so left out while there's something newer
     seen("POOL-1", 1, record_type="Residential Swimming Pool")  # not a chosen lead type
     signup(client)
     link = confirm_link(mailoutbox[0])
@@ -39,6 +39,18 @@ def test_confirming_sends_last_weeks_permits_once(client, mailoutbox):
     assert len(mailoutbox) == 2
 
 
+def test_a_quiet_week_falls_back_to_the_past_month(client, mailoutbox):
+    seen("MONTH-1", 20)
+    seen("ANCIENT-1", 45)
+    signup(client)
+    link = confirm_link(mailoutbox[0])
+    resp = client.get(link[link.index("/free/") :])
+    assert "emailed you the past month's permits" in resp.content.decode()
+    welcome = mailoutbox[1]
+    assert welcome.subject.startswith("Welcome: 1 permit from the past month")
+    assert "MONTH-1" in welcome.body and "ANCIENT-1" not in welcome.body
+
+
 def test_no_welcome_when_nothing_matches(client, mailoutbox):
     signup(client)
     link = confirm_link(mailoutbox[0])
@@ -49,7 +61,7 @@ def test_no_welcome_when_nothing_matches(client, mailoutbox):
 def test_unconfirmed_users_get_no_welcome(mailoutbox):
     u = factories.user("x@example.com", active=None, jurisdictions=["City of Atlanta, GA"])
     seen("WEEK-1", 1)
-    assert digest.send_welcome(u) is False and not mailoutbox
+    assert not digest.send_welcome(u) and not mailoutbox
 
 
 def test_a_failed_send_doesnt_break_confirmation(client, mailoutbox, monkeypatch):

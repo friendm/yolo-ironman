@@ -100,7 +100,7 @@ def permits_for(pref: DigestPreference, now, plan: Plan | None = None, since=Non
 
 
 def build_email(
-    pref: DigestPreference, permits: list[Permit], plan: Plan | None = None, sponsor=None, welcome: bool = False
+    pref: DigestPreference, permits: list[Permit], plan: Plan | None = None, sponsor=None, welcome: str = ""
 ) -> EmailMultiAlternatives:
     plan = plan or plan_for(pref.user)
     unsubscribe_url = settings.SITE_URL + reverse("digests:unsubscribe", args=[unsubscribe_token(pref)])
@@ -127,7 +127,7 @@ def build_email(
     }
     noun = f"{len(permits)} permit{'s' if len(permits) != 1 else ''}"
     subject = (
-        f"Welcome: {noun} from the past week — {settings.SITE_NAME}"
+        f"Welcome: {noun} from the past {welcome} — {settings.SITE_NAME}"
         if welcome
         else f"{len(permits)} new permit{'s' if len(permits) != 1 else ''} — {settings.SITE_NAME}"
     )
@@ -144,33 +144,41 @@ def build_email(
     return msg
 
 
-WELCOME_DAYS = 7
+# The welcome email shows the past week's permits, or the past month's when a quiet area had none this week.
+WELCOME_PERIODS = (("week", 7), ("month", 30))
 
 
-def send_welcome(user, now=None) -> bool:
-    """Right after someone confirms: last week's permits for their areas, so the first email is useful
-    today instead of next Monday. Leaves the digest schedule alone. Returns whether one was sent."""
+def send_welcome(user, now=None) -> str:
+    """Right after someone confirms: recent permits for their areas, so the first email is useful today
+    instead of next Monday. Leaves the digest schedule alone. Returns the period it covered ("week" or
+    "month"), or "" when nothing was sent."""
     now = now or timezone.now()
     pref = DigestPreference.objects.filter(user=user, is_enabled=True).first()
     if pref is None or not can_receive(user):
-        return False
+        return ""
     plan = plan_for(user)
-    permits = permits_for(pref, now, plan, since=now - timedelta(days=WELCOME_DAYS))
+    period, permits = "", []
+    for name, days in WELCOME_PERIODS:
+        permits = permits_for(pref, now, plan, since=now - timedelta(days=days))
+        if permits:
+            period = name
+            break
     if not permits:
-        return False
+        log.info("no welcome email for user %s: nothing in their areas in the past month", user.pk)
+        return ""
     sponsor = None
     if plan.sponsors:
         sponsor = placement.pick(
             list(pref.jurisdictions or ())[: plan.max_areas], list(pref.targets or ())[: plan.max_targets]
         )
     try:
-        build_email(pref, permits, plan, sponsor, welcome=True).send()
+        build_email(pref, permits, plan, sponsor, welcome=period).send()
     except Exception:
         log.exception("welcome email to user %s failed", user.pk)  # the confirmation itself still succeeds
-        return False
+        return ""
     if sponsor is not None:
         placement.record_impression(sponsor)
-    return True
+    return period
 
 
 def send_due(now=None, dry_run: bool = False) -> dict[str, int]:
