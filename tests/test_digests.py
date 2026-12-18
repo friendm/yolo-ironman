@@ -323,3 +323,36 @@ def test_jurisdiction_choices_are_cached_until_the_next_ingest(django_assert_num
         assert jurisdiction_choices() == first
     Command()._warm_pages()
     assert cache.get(JURISDICTION_CHOICES_CACHE) is None
+
+
+@pytest.mark.parametrize(
+    "areas, ok",
+    [
+        (["City of Atlanta, GA", "Gwinnett County, GA"], True),
+        (["City of Atlanta, GA", "City of Tampa, FL"], False),
+        (["Arlington County, VA", "City of Norfolk, VA"], True),  # same state, different metros
+        (["District of Columbia, DC", "Arlington County, VA", "Prince George's County, MD"], True),  # DC metro
+        (["District of Columbia, DC", "City of Norfolk, VA"], False),  # Norfolk isn't in the DC metro
+        (["City of Atlanta, GA"], True),
+    ],
+)
+def test_areas_must_be_in_one_state_except_the_dc_metro(areas, ok):
+    from digests.forms import one_state
+
+    assert one_state(areas) is ok
+
+
+def test_preferences_refuse_areas_in_two_states(client, monkeypatch):
+    import digests.forms
+
+    choices = [("Florida", [("City of Tampa, FL", "Tampa")]), ("Georgia", [("City of Atlanta, GA", "Atlanta")])]
+    monkeypatch.setattr(digests.forms, "jurisdiction_choices", lambda: choices)
+    u = factories.user()
+    client.force_login(u)
+    resp = client.post(
+        reverse("digests:preferences"),
+        {"is_enabled": "on", "frequency": "daily", "jurisdictions": ["City of Atlanta, GA", "City of Tampa, FL"]},
+    )
+    assert resp.status_code == 200 and "Pick areas in one state" in resp.content.decode()
+    u.digest.refresh_from_db()
+    assert u.digest.jurisdictions == ["City of Atlanta"]
