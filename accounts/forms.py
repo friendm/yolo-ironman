@@ -4,7 +4,7 @@ from django.contrib.auth.forms import PasswordResetForm, UserCreationForm
 
 from config.background import run_in_background
 from digests.forms import target_choices
-from digests.models import jurisdiction_choices
+from digests.models import metro_area_choices
 
 from .models import User
 
@@ -23,7 +23,7 @@ class FreeSignupForm(forms.Form):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["area"].choices = [("", "Choose a city or county")] + jurisdiction_choices()
+        self.fields["area"].choices = [("", "Choose a city or county")] + metro_area_choices()
         self.fields["targets"].choices = target_choices()
         self.fields["targets"].help_text = (
             f"Pick up to {settings.FREE_MAX_TARGETS} on the free plan."

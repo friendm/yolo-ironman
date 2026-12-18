@@ -65,13 +65,27 @@ def test_a_welcome_goes_out_even_when_nothing_matches_yet(client, mailoutbox):
     assert "no matching permits" in welcome.alternatives[0][0]
 
 
-def test_a_welcome_without_an_area_asks_for_one():
+def test_no_area_no_email_until_one_is_picked(client):
     from django.core import mail
+    from django.urls import reverse
 
-    u = factories.user("noarea@example.com", jurisdictions=[])
-    assert digest.send_welcome(u) == "empty"
-    assert "pick the city or county you work in" in mail.outbox[-1].body
-    assert "Pick your area" in mail.outbox[-1].alternatives[0][0]
+    u = factories.user("noarea@example.com", active=None, jurisdictions=[], targets=["new_homes"])
+    User.objects.filter(pk=u.pk).update(email_confirmed_at=timezone.now())
+    seen("WEEK-1", 1)
+    assert digest.send_welcome(u) == "" and not mail.outbox
+    client.force_login(u)
+    resp = client.post(
+        reverse("digests:preferences"),
+        {"is_enabled": "on", "jurisdictions": ["City of Atlanta, GA"], "targets": ["new_homes"], "keywords": ""},
+    )
+    assert resp.status_code == 302, resp.content.decode()[:2000]
+    assert len(mail.outbox) == 1 and "WEEK-1" in mail.outbox[0].body
+    # Saving again later doesn't send another welcome.
+    client.post(
+        reverse("digests:preferences"),
+        {"is_enabled": "on", "jurisdictions": ["City of Atlanta, GA"], "targets": ["new_homes"], "keywords": "x"},
+    )
+    assert len(mail.outbox) == 1
 
 
 def test_unconfirmed_users_get_no_welcome(mailoutbox):

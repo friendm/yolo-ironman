@@ -10,7 +10,7 @@ from django.views.decorators.csrf import csrf_exempt
 
 from records.exports import COLUMNS, recent, rows
 
-from .digest import preference_from_token
+from .digest import preference_from_token, send_welcome
 from .forms import PreferenceForm
 from .models import DigestPreference
 from .plans import plan_for
@@ -22,8 +22,13 @@ def preferences(request):
     plan = plan_for(request.user)
     form = PreferenceForm(request.POST or None, instance=pref, plan=plan)
     if request.method == "POST" and form.is_valid():
+        first_area = not DigestPreference.objects.get(pk=pref.pk).jurisdictions
         form.save()
-        messages.success(request, "Digest settings saved.")
+        if first_area and pref.jurisdictions and send_welcome(request.user):
+            # They signed up without an area (Google, Microsoft): the welcome waited for one.
+            messages.success(request, "Digest settings saved. We've emailed you the latest permits in your area.")
+        else:
+            messages.success(request, "Digest settings saved.")
         return redirect("account")
     from records.contractor_pages import contractor_url
 
