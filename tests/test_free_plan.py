@@ -77,9 +77,10 @@ def test_free_digest_waits_for_confirmation_then_is_weekly_limited_and_without_c
     factories.permit("NEW-1", record_type="Residential New", contractor=gc)
     factories.permit("HVAC-1", record_type="Residential - HVAC")
 
-    assert digest.send_due()["unconfirmed"] == 1 and not mailoutbox
+    monday = factories.next_monday()  # free digests are weekly, on Mondays
+    assert digest.send_due(now=monday)["unconfirmed"] == 1 and not mailoutbox
     User.objects.filter(pk=u.pk).update(email_confirmed_at=timezone.now())
-    stats = digest.send_due()
+    stats = digest.send_due(now=monday)
     assert stats["sent"] == 1
     body = mailoutbox[0].body
     assert "NEW-1" in body and "HVAC-1" not in body
@@ -87,7 +88,7 @@ def test_free_digest_waits_for_confirmation_then_is_weekly_limited_and_without_c
     assert "Upgrade to Pro" in body
 
     # Weekly on the free plan whatever the stored choice: not due again the next day.
-    tomorrow = timezone.now() + timedelta(days=1)
+    tomorrow = monday + timedelta(days=1)
     Permit.objects.create(jurisdiction="City of Atlanta", record_id="NEW-2", source="x", record_type="Residential New")
     assert digest.send_due(now=tomorrow)["not_due"] == 1
 

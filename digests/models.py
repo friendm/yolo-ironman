@@ -112,6 +112,8 @@ class DigestPreference(models.Model):
     def is_due(self, now, frequency: str | None = None) -> bool:
         """`frequency` overrides the subscriber's choice (the free plan is weekly whatever they picked)."""
         frequency = frequency or self.frequency
-        if frequency == self.WEEKLY and timezone.localtime(now).weekday() != 0 and self.last_sent_at:
+        # Weekly digests go out on Mondays only, the first one included: a new subscriber gets the welcome email
+        # (digest.send_welcome) straight away, then the regular digest from the next Monday.
+        if frequency == self.WEEKLY and timezone.localtime(now).weekday() != 0:
             return False
         return self.last_sent_at is None or now - self.last_sent_at >= self.INTERVALS[frequency]
