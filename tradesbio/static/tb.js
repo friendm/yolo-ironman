@@ -14,6 +14,14 @@
       }
     });
   });
+  // Delete account: the button stays off until the exact word is typed (the server checks it too).
+  document.querySelectorAll("[data-must-type]").forEach((input) => {
+    const button = input.form && input.form.querySelector(`[data-needs="${input.id}"]`);
+    if (!button) return;
+    const update = () => (button.disabled = input.value.trim() !== input.dataset.mustType);
+    input.addEventListener("input", update);
+    update();
+  });
   document.querySelectorAll("form[data-confirm]").forEach((form) => {
     form.addEventListener("submit", (event) => {
       if (!window.confirm(form.dataset.confirm)) event.preventDefault();

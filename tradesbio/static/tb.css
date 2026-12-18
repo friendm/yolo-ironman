@@ -87,6 +87,11 @@ input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--accent);
 .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .btn-primary:hover { filter: brightness(1.05); border-color: var(--accent); }
 .btn-danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+.btn-danger-outline { border-color: var(--danger); color: var(--danger); background: transparent; }
+.btn-danger-outline:hover { background: var(--danger); color: #fff; border-color: var(--danger); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; filter: none; }
+.danger-zone { border-color: color-mix(in srgb, var(--danger) 40%, var(--border)); }
+.danger-zone h1, .danger-zone h2 { color: var(--danger); }
 .btn-block { width: 100%; }
 button.link { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: inherit; cursor: pointer; }
 
