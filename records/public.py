@@ -87,12 +87,14 @@ def _recent(jurisdiction: str):
     )
     for word in settings.DIGEST_EXCLUDE_TYPE_WORDS:
         qs = qs.exclude(record_type__icontains=word)
-    return qs.order_by("-status_date", "-opened_date", "-record_id").values(*_FIELDS, "contractor__name")
+    return qs.order_by("-status_date", "-opened_date", "-record_id").values(
+        *_FIELDS, "contractor__name", "contractor__license_number"
+    )
 
 
 def _summary_key(jurisdiction: str) -> str:
     # The date is in the key: the 30-day window moves at midnight even when nothing new arrives.
-    return f"area-summary:v1:{timezone.localdate().isoformat()}:{slugify(jurisdiction)}"
+    return f"area-summary:v2:{timezone.localdate().isoformat()}:{slugify(jurisdiction)}"
 
 
 def build_summary(jurisdiction: str) -> dict:
@@ -120,6 +122,8 @@ def build_summary(jurisdiction: str) -> dict:
                         "street": street_only(p["address"]),
                         "value": p["job_value"],
                         "contractor": p["contractor__name"] or "",
+                        # Shown on the Reddit landing page only; the area pages keep to the name.
+                        "license": p["contractor__license_number"] or "",
                         "description": detail,
                     }
                 shown.append(row)

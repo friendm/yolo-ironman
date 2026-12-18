@@ -34,7 +34,7 @@
   <div class="section-head">
     <span class="kicker">Real permits, not a mock-up</span>
     <h2>{% if focus_label %}{{ focus_label }} permits{% else %}Permits{% endif %} in {{ area_name }}, last {{ window_days }} days</h2>
-    <p>{{ total }} so far. Here are the latest few. The digest adds house numbers{% if PRO_ENABLED %}, and Pro adds contractor phone numbers{% endif %}.</p>
+    <p>{{ total }} so far. Here are {{ rows|length }} of the latest, with the contractor who pulled each one. The digest adds house numbers{% if PRO_ENABLED %}, and Pro adds contractor phone numbers{% endif %}.</p>
   </div>
   <div class="table-wrap"><table class="permits">
     <thead><tr><th>Date</th><th>Work</th><th>Street</th><th>Value</th><th>Contractor</th></tr></thead>
@@ -45,7 +45,7 @@
         <td>{{ r.type|default:"—" }}<div class="small">{{ r.labels|join:" · " }}</div></td>
         <td>{{ r.street|default:"—" }}</td>
         <td>{% if r.value %}${{ r.value|floatformat:"0g" }}{% else %}—{% endif %}</td>
-        <td>{{ r.contractor|default:"—" }}</td>
+        <td>{% if r.contractor %}<b>{{ r.contractor }}</b>{% if r.license %}<div class="small">License {{ r.license }}</div>{% endif %}{% else %}—{% endif %}</td>
       </tr>
     {% endfor %}
     </tbody>

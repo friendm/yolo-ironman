@@ -47,7 +47,7 @@ def opt_out(request):
 
 # Where a Reddit ad sends people when it doesn't name an area (the ads run in Atlanta first).
 LANDING_DEFAULT_AREA = "City of Atlanta, GA"
-LANDING_ROWS = 6
+LANDING_ROWS = 5
 
 
 def reddit(request):
@@ -77,7 +77,10 @@ def reddit(request):
     if area:
         summary = area_summary(area)
         focus = targets[0] if len(targets) == 1 else ""
-        rows = summary["rows"].get(focus, [])[:LANDING_ROWS]
+        latest = summary["rows"].get(focus, [])
+        # Permits with a named contractor first: they show what a lead looks like. Never a phone number or a
+        # house number here (public page); those are in the emails.
+        rows = sorted(latest, key=lambda r: not r["contractor"])[:LANDING_ROWS]
         total = summary["totals"].get(focus, 0)
         by_target = sorted(
             ((TARGETS[k][0], n) for k, n in summary["counts"].items() if k in TARGETS), key=lambda t: -t[1]

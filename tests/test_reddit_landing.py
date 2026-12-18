@@ -65,3 +65,28 @@ def test_no_permits_yet_still_shows_the_form(client, monkeypatch):
     Permit.objects.all().delete()
     html = client.get(reverse("marketing:reddit")).content.decode()
     assert "Get the free weekly digest" in html and "Real permits" not in html
+
+
+def test_landing_shows_five_permits_with_contractor_name_and_license_never_a_phone(client, monkeypatch):
+    import digests.models
+    from records.models import Contractor
+
+    monkeypatch.setattr(digests.models, "metro_area_choices", lambda: [("Atlanta", [(AREA, "City of Atlanta")])])
+    gc = Contractor.objects.create(
+        state="GA", match_key="SUMMIT", name="Summit Ridge Homes", phone="(770) 555-0142", license_number="RBQA001234"
+    )
+    for i in range(8):
+        factories.permit(
+            f"FIVE-{i}",
+            jurisdiction=AREA,
+            record_type="Residential New",
+            address=f"{100 + i} Oak St",
+            contractor=gc if i % 2 else None,
+        )
+    html = client.get(reverse("marketing:reddit")).content.decode()
+    table = html[html.index("<tbody>") : html.index("</tbody>")]
+    assert table.count("<tr>") == 5
+    assert table.count("Summit Ridge Homes") == 4  # the permits with a contractor come first
+    assert "License RBQA001234" in table
+    assert "555-0142" not in html and "(770)" not in html  # no phone numbers on a public page
+    assert not re.search(r"\b1\d\d Oak St", html)  # no house numbers
