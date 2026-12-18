@@ -18,7 +18,7 @@ from config.ratelimit import limit_posts
 from digests.digest import send_welcome
 from digests.models import DigestPreference
 from marketing.attribution import save_to_user
-from marketing.tracking import conversion
+from marketing.tracking import conversion, reddit_event
 
 from .forms import FreeSignupForm
 from .models import User
@@ -131,5 +131,6 @@ def free_confirm(request, token):
     context = {"preference": getattr(user, "digest", None)}
     if newly:  # a signup counts once, not on every click of the link
         context["conversion"] = conversion("GOOGLE_ADS_SIGNUP_LABEL", transaction_id=f"signup-{user.pk}")
+        reddit_event(request, "SignUp", conversion_id=f"signup-{user.pk}")
         context["welcome_sent"] = send_welcome(user)
     return render(request, "accounts/free_confirmed.html", context)

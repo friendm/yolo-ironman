@@ -136,10 +136,11 @@ def success(request):
     if sub and sub.is_active and session_id:
         from django.conf import settings
 
-        from marketing.tracking import conversion
+        from marketing.tracking import conversion, reddit_event
 
         value = settings.PRO_ALL_CONVERSION_VALUE if sub.tier == sub.ALL_METROS else settings.PRO_CONVERSION_VALUE
         context["conversion"] = conversion("GOOGLE_ADS_PRO_LABEL", value=value, transaction_id=session_id)
+        reddit_event(request, "Purchase", value=value, conversion_id=session_id)
     return render(request, "billing/success.html", context)
 
 

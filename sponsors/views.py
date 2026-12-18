@@ -107,11 +107,12 @@ def thanks(request):
             log.exception("Could not sync sponsor checkout")  # the webhook will catch up
     context = {"sponsor": sponsor}
     if sponsor and sponsor.paid_at:
-        from marketing.tracking import conversion
+        from marketing.tracking import conversion, reddit_event
 
         context["conversion"] = conversion(
             "GOOGLE_ADS_SPONSOR_LABEL", value=sponsor.price_cents / 100, transaction_id=session_id
         )
+        reddit_event(request, "Purchase", value=sponsor.price_cents / 100, conversion_id=session_id)
     return render(request, "sponsors/thanks.html", context)
 
 

@@ -105,6 +105,10 @@ class SocialAdapter(DefaultSocialAccountAdapter):
         )
         if verified:
             send_welcome(user)
+            # A sign-up straight away (Google or Microsoft verified the address): Reddit sees it on the next page.
+            from marketing.tracking import reddit_event
+
+            reddit_event(request, "SignUp", conversion_id=f"signup-{user.pk}")
         else:
             send_confirmation(user)
         return user
