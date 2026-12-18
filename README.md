@@ -192,6 +192,9 @@ domains, regions) live in `.railway/railway.ts` and are applied with `railway co
    - Pro is off by default (free, sponsor-supported launch). To sell it, set `PRO_ENABLED=1` and
      `STRIPE_PRICE_ID` (one metro), `PRICE_DISPLAY`, optionally `STRIPE_PRICE_ID_ALL` and `PRICE_DISPLAY_ALL`
      (every metro). Sponsorships use Stripe whatever this is: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`.
+   - The Advertise page (self-serve sponsor slots) is off by default until the digest has enough readers: its
+     links and the "sponsored" mentions are hidden and `/advertise/` is a 404. Set `ADVERTISE_ENABLED=1` to open
+     it. Sponsors added in the admin still run either way.
    - "Continue with Google / Microsoft" (optional; each button appears once both of its values are set):
      `GOOGLE_OAUTH_CLIENT_ID` / `GOOGLE_OAUTH_CLIENT_SECRET` (Google Cloud console → APIs & Services → Credentials →
      OAuth client ID, type Web application) and `MICROSOFT_OAUTH_CLIENT_ID` / `MICROSOFT_OAUTH_CLIENT_SECRET`

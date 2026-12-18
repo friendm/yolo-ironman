@@ -21,7 +21,7 @@
     <nav>
       <a class="hide-sm" href="{% url 'public:index' %}">Permits</a>
       <a class="hide-sm" href="{% url 'contractors:index' %}">Contractors</a>
-      <a class="hide-sm" href="{% url 'sponsors:advertise' %}">Advertise</a>
+      {% if ADVERTISE_ENABLED %}<a class="hide-sm" href="{% url 'sponsors:advertise' %}">Advertise</a>{% endif %}
       {% if user.is_authenticated %}
         <a href="{% url 'account' %}">Account</a>
         <form method="post" action="{% url 'logout' %}" class="inline">{% csrf_token %}<button type="submit" class="link">Sign out</button></form>
@@ -45,7 +45,7 @@
         <a href="{% url 'leaderboards:index' %}">Leaderboards</a>
         <a href="{% url 'free_signup' %}">Free digest</a>
         {% if PRO_ENABLED %}<a href="{% url 'signup' %}">Pro</a>{% endif %}
-        <a href="{% url 'sponsors:advertise' %}">Advertise</a>
+        {% if ADVERTISE_ENABLED %}<a href="{% url 'sponsors:advertise' %}">Advertise</a>{% endif %}
         <a href="{% url 'marketing:privacy' %}">Privacy</a>
         <a href="{% url 'marketing:opt_out' %}">Do Not Sell or Share My Info</a>
         <span>&copy; {% now "Y" %}</span>

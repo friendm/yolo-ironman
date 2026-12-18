@@ -270,6 +270,10 @@ STRIPE_WEBHOOK_SECRET = os.environ.get("STRIPE_WEBHOOK_SECRET", "")
 # Pro (paid plans). Off: the site is free and sponsor-supported only. Pro pages, prices and upgrade
 # prompts are hidden and new checkouts are closed; anyone already on Pro keeps it.
 PRO_ENABLED = env_bool("PRO_ENABLED", False)
+# Selling sponsor slots (the Advertise page). Off until the digest has enough readers: the page and its links
+# are hidden. Sponsors already running (or added in the admin) still appear in digests, and their click links
+# and reports keep working.
+ADVERTISE_ENABLED = env_bool("ADVERTISE_ENABLED", False)
 # Pro is sold per metro. STRIPE_PRICE_ID is the one-metro price; STRIPE_PRICE_ID_ALL (optional) covers
 # every metro. Without it, only the one-metro plan is offered.
 STRIPE_PRICE_ID = os.environ.get("STRIPE_PRICE_ID", "")
