@@ -241,7 +241,7 @@ def follow(request, pk):
         if plan.max_follows is not None and pref.contractors.count() >= plan.max_follows:
             messages.error(
                 request,
-                f"The free plan follows up to {plan.max_follows} contractors. Unfollow one, or upgrade to Pro.",
+                f"The free plan follows up to {plan.max_follows} contractors. Unfollow one, or upgrade to Premium.",
             )
         else:
             pref.contractors.add(contractor)

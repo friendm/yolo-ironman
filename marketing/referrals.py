@@ -54,11 +54,11 @@ def reward_for(user) -> str | None:
     what = (
         f"${settings.REFERRAL_CREDIT_CENTS / 100:.0f} of credit on your next invoice"
         if kind == "credit"
-        else f"Pro until {timezone.localtime(referrer.pro_until):%B %-d, %Y}"
+        else f"Premium until {timezone.localtime(referrer.pro_until):%B %-d, %Y}"
     )
     send_mail(
-        f"You earned a free month of {settings.SITE_NAME} Pro",
-        f"Someone you referred just subscribed to Pro. Thank you! You've got {what}.\n\n"
+        f"You earned a free month of {settings.SITE_NAME} Premium",
+        f"Someone you referred just subscribed to Premium. Thank you! You've got {what}.\n\n"
         f"Keep sharing your link: {share_url(referrer)}\n"
         f"Your account: {settings.SITE_URL}{reverse('account')}\n",
         None,

@@ -46,7 +46,7 @@ class PreferenceForm(forms.ModelForm):
             choices = [(g, areas) for g, areas in choices if areas]
             self.fields[
                 "jurisdictions"
-            ].help_text = f"Your Pro plan covers the {name(plan.metro)} metro: pick any of its cities and counties."
+            ].help_text = f"Your Premium plan covers the {name(plan.metro)} metro: pick any of its cities and counties."
         elif plan is not None and plan.paid:
             self.fields["jurisdictions"].help_text = "Pick the cities and counties you cover, in one metro area."
         self.fields["jurisdictions"].choices = choices
@@ -55,16 +55,18 @@ class PreferenceForm(forms.ModelForm):
             del self.fields["frequency"]
             self.fields[
                 "jurisdictions"
-            ].help_text = f"Free plan: {plan.max_areas} area. Pro covers as many as you like."
+            ].help_text = f"Free plan: {plan.max_areas} area. Premium covers as many as you like."
             self.fields["targets"].required = True
             self.fields["targets"].error_messages["required"] = "Pick the kind of leads you want."
             if plan.max_targets:
-                self.fields["targets"].help_text = f"Free plan: up to {plan.max_targets}. Pro covers every kind."
+                self.fields["targets"].help_text = f"Free plan: up to {plan.max_targets}. Premium covers every kind."
 
     def clean_jurisdictions(self):
         areas = self.cleaned_data["jurisdictions"]
         if self.plan and self.plan.max_areas and len(areas) > self.plan.max_areas:
-            raise forms.ValidationError(f"The free plan covers {self.plan.max_areas} area. Upgrade to Pro for more.")
+            raise forms.ValidationError(
+                f"The free plan covers {self.plan.max_areas} area. Upgrade to Premium for more."
+            )
         if not one_metro(areas):
             raise forms.ValidationError("Pick areas in one metro area.")
         return areas
@@ -73,7 +75,8 @@ class PreferenceForm(forms.ModelForm):
         targets = self.cleaned_data["targets"]
         if self.plan and self.plan.max_targets and len(targets) > self.plan.max_targets:
             raise forms.ValidationError(
-                f"The free plan covers up to {self.plan.max_targets} kinds of leads. Upgrade to Pro for all of them."
+                f"The free plan covers up to {self.plan.max_targets} kinds of leads. "
+                "Upgrade to Premium for all of them."
             )
         return targets
 

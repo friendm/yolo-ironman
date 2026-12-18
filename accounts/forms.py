@@ -40,7 +40,7 @@ class FreeSignupForm(forms.Form):
         targets = self.cleaned_data["targets"]
         if settings.FREE_MAX_TARGETS and len(targets) > settings.FREE_MAX_TARGETS:
             raise forms.ValidationError(
-                f"The free plan covers up to {settings.FREE_MAX_TARGETS} kinds of leads. Pro covers them all."
+                f"The free plan covers up to {settings.FREE_MAX_TARGETS} kinds of leads. Premium covers them all."
             )
         return targets
 

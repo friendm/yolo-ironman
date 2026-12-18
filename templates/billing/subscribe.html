@@ -1,12 +1,12 @@
 {% extends "base.html" %}
-{% block title %}Pro · {{ SITE_NAME }}{% endblock %}
+{% block title %}Premium · {{ SITE_NAME }}{% endblock %}
 {% block content %}
 <div class="section-head">
-  <span class="kicker">Pro</span>
+  <span class="kicker">Premium</span>
   <h1>Every lead in your metro, every morning</h1>
 </div>
 <div class="card plan featured narrow">
-  <h3>Pro</h3>
+  <h3>Premium</h3>
   <p class="price">{{ PRICE_DISPLAY }} <small>per metro</small></p>
   <p class="small">Cancel any time from your account.{% if PRICE_DISPLAY_ALL %} Every metro: {{ PRICE_DISPLAY_ALL }}.{% endif %}</p>
   <ul>
@@ -19,7 +19,7 @@
     {% include "_form.html" %}
     <button type="submit" class="button large">Continue to secure payment</button>
   </form>
-  <p class="small agree"><strong>Renews automatically every month</strong> at {{ PRICE_DISPLAY }} per metro (plus any tax) until you cancel. Cancel any time from your account; Pro stays on until the end of the month you've paid for. By continuing you agree to the <a href="{% url 'marketing:terms' %}">Terms</a>, including the Pro subscription terms.</p>
+  <p class="small agree"><strong>Renews automatically every month</strong> at {{ PRICE_DISPLAY }} per metro (plus any tax) until you cancel. Cancel any time from your account; Premium stays on until the end of the month you've paid for. By continuing you agree to the <a href="{% url 'marketing:terms' %}">Terms</a>, including the Premium subscription terms.</p>
   <p class="small">You'll enter your card on Stripe's page; we never see your card number. You can move your plan to another metro once a month.</p>
 </div>
 <details class="card narrow metro-list">
