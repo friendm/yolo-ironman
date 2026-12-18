@@ -70,6 +70,24 @@ def _jurisdiction_choices():
     return sorted(groups.items())
 
 
+def metro_area_choices():
+    """The same areas, grouped by metro area (what a subscriber picks from: one metro's cities and counties).
+    In a metro that crosses state lines (Washington, DC) each area keeps its state so they read clearly."""
+    from permits.metros import metro_of
+    from permits.metros import name as metro_name
+
+    groups: dict[str, list[tuple[str, str]]] = {}
+    for _state, options in jurisdiction_choices():
+        for value, label in options:
+            key = metro_of(value)
+            groups.setdefault(metro_name(key) or "Other areas", []).append((value, label))
+    for group, options in groups.items():
+        if len({value.rsplit(",", 1)[-1] for value, _ in options}) > 1 and group != "Other areas":
+            groups[group] = [(value, value) for value, _ in options]
+        groups[group].sort(key=lambda o: o[1])
+    return sorted(groups.items(), key=lambda g: (g[0] == "Other areas", g[0]))
+
+
 class DigestPreference(models.Model):
     DAILY = "daily"
     WEEKLY = "weekly"

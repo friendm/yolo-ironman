@@ -153,12 +153,13 @@ WELCOME_PERIODS = (("week", 7), ("month", 30))
 
 def send_welcome(user, now=None) -> str:
     """Right after someone confirms: recent permits for their areas, so the first email is useful today
-    instead of next Monday. Leaves the digest schedule alone. Everyone gets one: with nothing to show (a quiet
-    area, or no area picked yet), it says so and when the next digest comes. Returns the period it covered
+    instead of next Monday. Leaves the digest schedule alone. Needs an area: someone who signed up without one
+    (Google or Microsoft from the sign-in page) gets it when they pick one. With nothing to show in a quiet
+    area, it says so and when the next digest comes. Returns the period it covered
     ("week" or "month"), "empty" for the email with no permits, or "" when nothing was sent."""
     now = now or timezone.now()
     pref = DigestPreference.objects.filter(user=user, is_enabled=True).first()
-    if pref is None or not can_receive(user):
+    if pref is None or not pref.jurisdictions or not can_receive(user):
         return ""
     plan = plan_for(user)
     period, permits = "", []

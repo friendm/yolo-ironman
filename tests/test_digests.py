@@ -328,31 +328,64 @@ def test_jurisdiction_choices_are_cached_until_the_next_ingest(django_assert_num
 @pytest.mark.parametrize(
     "areas, ok",
     [
-        (["City of Atlanta, GA", "Gwinnett County, GA"], True),
-        (["City of Atlanta, GA", "City of Tampa, FL"], False),
-        (["Arlington County, VA", "City of Norfolk, VA"], True),  # same state, different metros
-        (["District of Columbia, DC", "Arlington County, VA", "Prince George's County, MD"], True),  # DC metro
-        (["District of Columbia, DC", "City of Norfolk, VA"], False),  # Norfolk isn't in the DC metro
         (["City of Atlanta, GA"], True),
+        (["District of Columbia, DC", "Arlington County, VA", "Prince George's County, MD"], True),  # one metro
+        (["Arlington County, VA", "City of Norfolk, VA"], False),  # one state, two metros
+        (["District of Columbia, DC", "City of Norfolk, VA"], False),
     ],
 )
-def test_areas_must_be_in_one_state_except_the_dc_metro(areas, ok):
-    from digests.forms import one_state
+def test_areas_must_be_in_one_metro(areas, ok, monkeypatch):
+    import permits.metros
+    from digests.forms import one_metro
 
-    assert one_state(areas) is ok
+    metro = {
+        "City of Atlanta, GA": "atlanta",
+        "District of Columbia, DC": "washington",
+        "Arlington County, VA": "washington",
+        "Prince George's County, MD": "washington",
+        "City of Norfolk, VA": "virginia-beach",
+    }
+    monkeypatch.setattr(permits.metros, "jurisdiction_map", lambda: metro)
+    assert one_metro(areas) is ok
 
 
-def test_preferences_refuse_areas_in_two_states(client, monkeypatch):
+def test_area_choices_are_grouped_by_metro(monkeypatch):
+    import digests.models
+    import permits.metros
+
+    states = [
+        ("District of Columbia", [("District of Columbia, DC", "District of Columbia")]),
+        ("Georgia", [("City of Atlanta, GA", "City of Atlanta"), ("Gwinnett County, GA", "Gwinnett County")]),
+        ("Virginia", [("Arlington County, VA", "Arlington County")]),
+    ]
+    monkeypatch.setattr(digests.models, "jurisdiction_choices", lambda: states)
+    metro = {
+        "City of Atlanta, GA": "atlanta",
+        "Gwinnett County, GA": "atlanta",
+        "District of Columbia, DC": "washington",
+        "Arlington County, VA": "washington",
+    }
+    monkeypatch.setattr(permits.metros, "jurisdiction_map", lambda: metro)
+    groups = dict(digests.models.metro_area_choices())
+    assert groups["Atlanta"] == [("City of Atlanta, GA", "City of Atlanta"), ("Gwinnett County, GA", "Gwinnett County")]
+    # A metro across state lines keeps each area's state.
+    assert groups["Washington, DC"] == [
+        ("Arlington County, VA", "Arlington County, VA"),
+        ("District of Columbia, DC", "District of Columbia, DC"),
+    ]
+
+
+def test_preferences_refuse_areas_in_two_metros(client, monkeypatch):
     import digests.forms
 
-    choices = [("Florida", [("City of Tampa, FL", "Tampa")]), ("Georgia", [("City of Atlanta, GA", "Atlanta")])]
-    monkeypatch.setattr(digests.forms, "jurisdiction_choices", lambda: choices)
+    choices = [("Atlanta", [("City of Atlanta, GA", "Atlanta")]), ("Tampa Bay", [("City of Tampa, FL", "Tampa")])]
+    monkeypatch.setattr(digests.forms, "metro_area_choices", lambda: choices)
     u = factories.user()
     client.force_login(u)
     resp = client.post(
         reverse("digests:preferences"),
         {"is_enabled": "on", "frequency": "daily", "jurisdictions": ["City of Atlanta, GA", "City of Tampa, FL"]},
     )
-    assert resp.status_code == 200 and "Pick areas in one state" in resp.content.decode()
+    assert resp.status_code == 200 and "Pick areas in one metro area" in resp.content.decode()
     u.digest.refresh_from_db()
     assert u.digest.jurisdictions == ["City of Atlanta"]

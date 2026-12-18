@@ -1,7 +1,4 @@
-{% autoescape off %}{% if welcome and not areas %}Welcome to {{ SITE_NAME }}. Your digest is almost ready: pick the city or county you work in and we'll email you its new permits: {{ preferences_url }}
-Your regular digest arrives {{ next_digest }}.
-
-{% elif welcome and not count %}Welcome to {{ SITE_NAME }}. Your digest is set up for {{ areas|join:", " }}{% if lead_types %} ({{ lead_types|join:", " }}){% endif %}. There were no matching permits in the past month, so there's nothing to send yet. We check for new permits every morning, and your regular digest arrives {{ next_digest }} whenever there's something new. Add lead types or change your area: {{ preferences_url }}
+{% autoescape off %}{% if welcome and not count %}Welcome to {{ SITE_NAME }}. Your digest is set up for {{ areas|join:", " }}{% if lead_types %} ({{ lead_types|join:", " }}){% endif %}. There were no matching permits in the past month, so there's nothing to send yet. We check for new permits every morning, and your regular digest arrives {{ next_digest }} whenever there's something new. Add lead types or change your area: {{ preferences_url }}
 
 {% elif welcome %}Welcome to {{ SITE_NAME }}. Here are the {{ count }} permit{{ count|pluralize }} from the past {{ welcome }} that match your areas and lead types, so you don't have to wait. Your regular digest arrives {{ next_digest }}. Change areas or lead types: {{ preferences_url }}
 
