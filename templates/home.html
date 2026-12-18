@@ -19,7 +19,7 @@
   <div class="card preview" aria-label="A sample digest">
     <div class="preview-bar"><i></i><i></i><i></i><span>Your digest · New homes · Gwinnett County, GA</span></div>
     <div class="preview-body">
-      <div class="preview-sponsor"><b>Sponsored</b> · Roll-off dumpsters on site by 7 AM, builder accounts on net-30.</div>
+      {% if ADVERTISE_ENABLED %}<div class="preview-sponsor"><b>Sponsored</b> · Roll-off dumpsters on site by 7 AM, builder accounts on net-30.</div>{% endif %}
       <div class="preview-row">
         <div>
           <div class="chips"><span class="chip">New homes</span><span class="chip">Job-site services</span></div>
@@ -99,8 +99,9 @@
     <div class="card feature">
       <div class="icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="M4 9h16M9 20V9"/></svg></div>
       {% if PRO_ENABLED %}<h2>Export to your CRM</h2>
-      <p>Pro subscribers get CSV exports by area and lead type, ready for your sales team.</p>{% else %}<h2>Free, sponsor-supported</h2>
-      <p>No card and no trial. Each digest carries one short message from a local business, and that pays for it.</p>{% endif %}
+      <p>Pro subscribers get CSV exports by area and lead type, ready for your sales team.</p>{% elif ADVERTISE_ENABLED %}<h2>Free, sponsor-supported</h2>
+      <p>No card and no trial. Each digest carries one short message from a local business, and that pays for it.</p>{% else %}<h2>Free, no card</h2>
+      <p>No card and no trial. The weekly digest for your area is free.</p>{% endif %}
     </div>
     <div class="card feature">
       <div class="icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v12H5.2L4 17.2V4Z"/><path d="M8 9h8M8 12h5"/></svg></div>
@@ -136,7 +137,7 @@
         <li>Weekly digest, every Monday</li>
         <li>{{ FREE.areas }} area, {% if FREE.targets %}up to {{ FREE.targets }} lead types{% else %}every lead type{% endif %}</li>
         <li>Addresses, job values, contractor names</li>
-        <li>Includes a sponsor message</li>
+        {% if ADVERTISE_ENABLED %}<li>Includes a sponsor message</li>{% endif %}
       </ul>
       <a class="button{% if PRO_ENABLED %} secondary{% endif %}" href="{% url 'free_signup' %}">Get leads free</a>
     </div>

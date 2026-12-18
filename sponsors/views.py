@@ -62,8 +62,15 @@ def report(request, token):
     return render(request, "sponsors/report.html", {"sponsor": sponsor, "days": days, "totals": totals, "rate": rate})
 
 
+def _advertising_open():
+    """The Advertise page exists only while ADVERTISE_ENABLED is on."""
+    if not settings.ADVERTISE_ENABLED:
+        raise Http404("Advertising isn't open yet")
+
+
 @limit_posts("sponsor_order")
 def advertise(request):
+    _advertising_open()
     form = OrderForm(request.POST or None, request.FILES or None)
     preview = None
     if request.method == "POST" and form.is_valid() and request.POST.get("action") == "preview":

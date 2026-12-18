@@ -190,3 +190,14 @@ def test_link_without_https_is_accepted_and_other_schemes_are_not(client, settin
     for bad in ("javascript:alert(1)", "ftp://acme.example", "not a link"):
         assert order(client, link_url=bad).status_code == 200  # the form again, with an error
     assert Sponsor.objects.count() == 1
+
+
+def test_advertising_can_be_switched_off(client, settings):
+    settings.ADVERTISE_ENABLED = False
+    assert client.get(reverse("sponsors:advertise")).status_code == 404
+    assert client.post(reverse("sponsors:advertise"), {}).status_code == 404
+    home = client.get("/").content.decode()
+    assert "/advertise/" not in home and "Sponsored" not in home and "sponsor message" not in home
+    settings.ADVERTISE_ENABLED = True
+    home = client.get("/").content.decode()
+    assert "/advertise/" in home

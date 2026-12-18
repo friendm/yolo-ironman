@@ -12,6 +12,7 @@ os.environ.setdefault("STRIPE_PRICE_ID", "price_test_dummy")
 os.environ.setdefault("DJANGO_SECURE_SSL_REDIRECT", "0")
 os.environ.setdefault("ADMIN_URL", "secret-admin")
 os.environ.setdefault("PRO_ENABLED", "1")  # the Pro flows are tested; tests of free-only mode turn it off
+os.environ.setdefault("ADVERTISE_ENABLED", "1")  # the Advertise flow is tested; tests of the switch turn it off
 os.environ.pop("EMAIL_HOST", None)
 
 from .settings import *  # noqa: E402,F403
