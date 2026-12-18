@@ -51,11 +51,27 @@ def test_a_quiet_week_falls_back_to_the_past_month(client, mailoutbox):
     assert "MONTH-1" in welcome.body and "ANCIENT-1" not in welcome.body
 
 
-def test_no_welcome_when_nothing_matches(client, mailoutbox):
+def test_a_welcome_goes_out_even_when_nothing_matches_yet(client, mailoutbox):
+    seen("ANCIENT-1", 45)  # too old for any digest
     signup(client)
     link = confirm_link(mailoutbox[0])
     resp = client.get(link[link.index("/free/") :])
-    assert len(mailoutbox) == 1 and "emailed you the past week" not in resp.content.decode()
+    assert "no matching permits in the past month" in resp.content.decode()
+    assert len(mailoutbox) == 2
+    welcome = mailoutbox[1]
+    assert welcome.subject.startswith("Welcome to") and "your digest is set up" in welcome.subject
+    assert "City of Atlanta" in welcome.body and "no matching permits in the past month" in welcome.body
+    assert "arrives Monday" in welcome.body and "ANCIENT-1" not in welcome.body
+    assert "no matching permits" in welcome.alternatives[0][0]
+
+
+def test_a_welcome_without_an_area_asks_for_one():
+    from django.core import mail
+
+    u = factories.user("noarea@example.com", jurisdictions=[])
+    assert digest.send_welcome(u) == "empty"
+    assert "pick the city or county you work in" in mail.outbox[-1].body
+    assert "Pick your area" in mail.outbox[-1].alternatives[0][0]
 
 
 def test_unconfirmed_users_get_no_welcome(mailoutbox):

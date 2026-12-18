@@ -122,15 +122,18 @@ def build_email(
         "account_url": settings.SITE_URL + reverse("account"),
         "unsubscribe_url": unsubscribe_url,
         "welcome": welcome,
+        "areas": list(pref.jurisdictions or ()),
+        "lead_types": [TARGETS[t][0] for t in (pref.targets or ()) if t in TARGETS],
         "next_digest": "Monday" if plan.frequency == DigestPreference.WEEKLY else "tomorrow",
         "preferences_url": settings.SITE_URL + reverse("digests:preferences"),
     }
     noun = f"{len(permits)} permit{'s' if len(permits) != 1 else ''}"
-    subject = (
-        f"Welcome: {noun} from the past {welcome} — {settings.SITE_NAME}"
-        if welcome
-        else f"{len(permits)} new permit{'s' if len(permits) != 1 else ''} — {settings.SITE_NAME}"
-    )
+    if welcome and not permits:
+        subject = f"Welcome to {settings.SITE_NAME}: your digest is set up"
+    elif welcome:
+        subject = f"Welcome: {noun} from the past {welcome} — {settings.SITE_NAME}"
+    else:
+        subject = f"{noun.replace('permit', 'new permit', 1)} — {settings.SITE_NAME}"
     msg = EmailMultiAlternatives(
         subject=subject,
         body=render_to_string("digests/email.txt", context),
@@ -150,8 +153,9 @@ WELCOME_PERIODS = (("week", 7), ("month", 30))
 
 def send_welcome(user, now=None) -> str:
     """Right after someone confirms: recent permits for their areas, so the first email is useful today
-    instead of next Monday. Leaves the digest schedule alone. Returns the period it covered ("week" or
-    "month"), or "" when nothing was sent."""
+    instead of next Monday. Leaves the digest schedule alone. Everyone gets one: with nothing to show (a quiet
+    area, or no area picked yet), it says so and when the next digest comes. Returns the period it covered
+    ("week" or "month"), "empty" for the email with no permits, or "" when nothing was sent."""
     now = now or timezone.now()
     pref = DigestPreference.objects.filter(user=user, is_enabled=True).first()
     if pref is None or not can_receive(user):
@@ -164,10 +168,9 @@ def send_welcome(user, now=None) -> str:
             period = name
             break
     if not permits:
-        log.info("no welcome email for user %s: nothing in their areas in the past month", user.pk)
-        return ""
+        period = "month"
     sponsor = None
-    if plan.sponsors:
+    if plan.sponsors and permits:
         sponsor = placement.pick(
             list(pref.jurisdictions or ())[: plan.max_areas], list(pref.targets or ())[: plan.max_targets]
         )
@@ -178,7 +181,7 @@ def send_welcome(user, now=None) -> str:
         return ""
     if sponsor is not None:
         placement.record_impression(sponsor)
-    return period
+    return period if permits else "empty"
 
 
 def send_due(now=None, dry_run: bool = False) -> dict[str, int]:
