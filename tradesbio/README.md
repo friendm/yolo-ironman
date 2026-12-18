@@ -17,7 +17,8 @@ DJANGO_DEBUG=1 python manage.py migrate
 DJANGO_DEBUG=1 python manage.py runserver
 ```
 
-Sign-in emails print to the console unless `RESEND_API_KEY` is set. Tests: `cd tradesbio && pytest -q`.
+Sign-in emails print to the console unless `RESEND_API_KEY` is set. To check email on Railway, run
+`python manage.py send_test_email you@example.com`: it sends one straight away and shows the settings and any error. Tests: `cd tradesbio && pytest -q`.
 
 ## Railway variables (service `tradesbio`)
 
@@ -28,7 +29,7 @@ Sign-in emails print to the console unless `RESEND_API_KEY` is set. Tests: `cd t
 | `DJANGO_ALLOWED_HOSTS` | `tradesbio.com,www.tradesbio.com` |
 | `SITE_URL` | `https://tradesbio.com` |
 | `RESEND_API_KEY` | a Resend key that can send from the from-address domain |
-| `DEFAULT_FROM_EMAIL` | `TradesBio <hello@tradesbio.com>` (the domain must be verified in Resend) |
+| `DEFAULT_FROM_EMAIL` | `TradesBio <hello@mail.tradesbio.com>` (the domain must be verified in Resend) |
 | `ADMIN_URL` | optional secret admin path, e.g. `manage-<random>`; no admin without it |
 | `SENTRY_DSN` | optional |
 | `GOOGLE_ANALYTICS_ID` | optional, TradesBio's own GA4 ID (`G-...`), not New Pulls'. Loads on TradesBio's own pages only |

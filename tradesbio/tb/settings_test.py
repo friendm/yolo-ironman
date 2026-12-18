@@ -14,3 +14,4 @@ STORAGES = {
 LICENSE_PHOTOS_ENABLED = True
 CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
 PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
+DEFAULT_FROM_EMAIL = "TradesBio <hello@mail.tradesbio.com>"

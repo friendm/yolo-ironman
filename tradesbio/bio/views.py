@@ -1,3 +1,4 @@
+import hashlib
 import io
 import logging
 import re
@@ -9,11 +10,12 @@ from django.contrib.auth import get_user_model, login, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.tokens import PasswordResetTokenGenerator
 from django.core.cache import cache
-from django.core.mail import send_mail
+from django.core.mail import EmailMultiAlternatives
 from django.db import IntegrityError, transaction
 from django.db.models import F, Max, Sum
 from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils.encoding import force_bytes, force_str
 from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
@@ -63,26 +65,58 @@ def _allowed(key: str, limit: int, seconds: int) -> bool:
         return True
 
 
-def _send_login_link(request, user) -> bool:
-    """Email a sign-in link. At most one a minute per address and 20 an hour per IP address."""
-    if not _allowed(f"login-mail:{user.pk}", 1, 60) or not _allowed(f"login-ip:{_client_ip(request)}", 20, 3600):
-        return False
+SENT, TOO_SOON, TOO_MANY = "sent", "too_soon", "too_many"
+
+
+def _request_login_link(request, email: str, user) -> str:
+    """Email a sign-in link to `user` (None for an unknown address) and say what happened.
+
+    At most one a minute per address and 20 an hour per IP address. The limits count the address typed, whether
+    or not it has an account, so the answer is the same either way and doesn't reveal who has a page."""
+    if not _allowed(f"login-ip:{_client_ip(request)}", 20, 3600):
+        return TOO_MANY
+    if not _allowed(f"login-mail:{hashlib.sha256(email.encode()).hexdigest()}", 1, 60):
+        return TOO_SOON
+    if user is not None:
+        _send_login_email(request, user)
+    return SENT
+
+
+def _send_login_email(request, user) -> None:
     uid = urlsafe_base64_encode(force_bytes(user.pk))
-    link = settings.SITE_URL + reverse("bio:login_confirm", args=[uid, login_tokens.make_token(user)])
-    body = (
-        f"Tap to sign in to {settings.SITE_NAME}:\n\n{link}\n\n"
-        f"The link works once and expires in {settings.LOGIN_LINK_MINUTES} minutes. "
-        "If you didn't ask for it, you can ignore this email."
+    # The address the visitor is using (tradesbio.com, or the Railway address before the domain is set up), so
+    # the link always works. Django has already checked the host against ALLOWED_HOSTS.
+    link = request.build_absolute_uri(reverse("bio:login_confirm", args=[uid, login_tokens.make_token(user)]))
+    context = {
+        "SITE_NAME": settings.SITE_NAME,
+        "link": link,
+        "minutes": settings.LOGIN_LINK_MINUTES,
+        "is_new": not getattr(getattr(user, "page", None), "setup_done", True),
+    }
+    message = EmailMultiAlternatives(
+        f"Your {settings.SITE_NAME} sign-in link",
+        render_to_string("bio/emails/sign_in.txt", context),
+        to=[user.email],
     )
+    message.attach_alternative(render_to_string("bio/emails/sign_in.html", context), "text/html")
+    _warn_if_email_is_not_set_up()
     # After the response, so "check your email" shows straight away; a failed send is logged (tb/background.py).
-    run_in_background(
-        send_mail, f"Your {settings.SITE_NAME} sign-in link", body, None, [user.email], label="sign-in email"
-    )
-    return True
+    run_in_background(message.send, label="sign-in email")
 
 
-def _check_email_page(request, email):
-    return render(request, "bio/check_email.html", {"email": email})
+def _warn_if_email_is_not_set_up() -> None:
+    """In production, say loudly in the logs (and Sentry) when sign-in emails can't reach anyone."""
+    if settings.DEBUG:
+        return
+    if settings.EMAIL_BACKEND.endswith("console.EmailBackend"):
+        log.error("RESEND_API_KEY isn't set on this service: sign-in emails are only printed to this log")
+    elif "@localhost" in settings.DEFAULT_FROM_EMAIL:
+        log.error("DEFAULT_FROM_EMAIL isn't set: Resend will refuse emails from %s", settings.DEFAULT_FROM_EMAIL)
+
+
+def _check_email_page(request, email, status=SENT):
+    context = {"email": email, "status": status, "minutes": settings.LOGIN_LINK_MINUTES}
+    return render(request, "bio/check_email.html", context, status=429 if status == TOO_MANY else 200)
 
 
 def home(request):
@@ -104,8 +138,7 @@ def home(request):
                 return render(request, "bio/home.html", {"form": form}, status=400)
         # An existing account just gets a sign-in link, and the reply is the same either way, so the form
         # doesn't reveal which emails have accounts.
-        _send_login_link(request, user)
-        return _check_email_page(request, email)
+        return _check_email_page(request, email, _request_login_link(request, email, user))
     return render(request, "bio/home.html", {"form": form}, status=400 if form.errors else 200)
 
 
@@ -116,9 +149,7 @@ def login_view(request):
     if request.method == "POST" and form.is_valid():
         email = form.cleaned_data["email"]
         user = User.objects.filter(username=email, is_active=True).first()
-        if user is not None:
-            _send_login_link(request, user)
-        return _check_email_page(request, email)
+        return _check_email_page(request, email, _request_login_link(request, email, user))
     return render(request, "bio/login.html", {"form": form})
 
 
