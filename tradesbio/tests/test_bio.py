@@ -1,10 +1,13 @@
+import io
 import re
+from urllib.parse import urlsplit
 
 import pytest
 from bio.models import Link, Page
 from django.contrib.auth import get_user_model
 from django.core import mail
 from django.core.cache import cache
+from django.core.management import call_command
 from django.test import override_settings
 from django.urls import reverse
 
@@ -23,7 +26,7 @@ def make_page(handle="mikeselectric", email="mike@example.com", **fields):
 
 
 def sign_in_link(body: str) -> str:
-    return re.search(r"https?://\S+", body).group(0).split("tradesbio.com", 1)[-1]
+    return urlsplit(re.search(r"https?://\S+", body).group(0)).path
 
 
 @pytest.mark.django_db
@@ -256,7 +259,7 @@ def test_a_failed_sign_in_email_is_logged_not_shown(client, caplog, monkeypatch)
     def broken(*args, **kwargs):
         raise ConnectionError("email service down")
 
-    monkeypatch.setattr(bio.views, "send_mail", broken)
+    monkeypatch.setattr(bio.views.EmailMultiAlternatives, "send", broken)
     response = client.post("/", {"email": "down@example.com", "handle": "down-roofing"})
     assert response.status_code == 200
     assert "sign-in email failed" in caplog.text
@@ -511,3 +514,53 @@ def test_setup_license_step_takes_a_photo_and_other_steps_do_not_show_it(client)
     client.post("/setup/about", {"page-bio": "Licensed and insured."})
     page.refresh_from_db()
     assert page.license_photo and page.bio == "Licensed and insured."
+
+
+@pytest.mark.django_db
+def test_send_another_resends_the_link(client):
+    response = client.post("/", {"email": "again@example.com", "handle": "again-plumbing"})
+    html = response.content.decode()
+    assert 'name="email" value="again@example.com"' in html and "Send another link" in html
+    cache.clear()  # a minute later
+    client.post(reverse("bio:login"), {"email": "again@example.com"})
+    assert len(mail.outbox) == 2
+
+
+@pytest.mark.django_db
+def test_too_soon_says_so_the_same_way_for_unknown_emails(client):
+    client.post("/", {"email": "soon@example.com", "handle": "soon-roofing"})
+    known = client.post(reverse("bio:login"), {"email": "soon@example.com"}).content.decode()
+    client.post(reverse("bio:login"), {"email": "nobody@example.com"})
+    unknown = client.post(reverse("bio:login"), {"email": "nobody@example.com"}).content.decode()
+    assert "less than a minute ago" in known
+
+    def same(html, email):
+        return re.sub(r'name="csrfmiddlewaretoken" value="[^"]+"', "", html.replace(email, "X"))
+
+    assert same(known, "soon@example.com") == same(unknown, "nobody@example.com")
+    assert len(mail.outbox) == 1
+
+
+@pytest.mark.django_db
+@override_settings(ALLOWED_HOSTS=["tradesbio.up.railway.app"])
+def test_sign_in_link_uses_the_address_the_visitor_is_on(client):
+    client.post("/", {"email": "host@example.com", "handle": "host-hvac"}, HTTP_HOST="tradesbio.up.railway.app")
+    message = mail.outbox[0]
+    assert "http://tradesbio.up.railway.app/login/" in message.body
+    html = message.alternatives[0][0]
+    assert "Sign in to" in html and "http://tradesbio.up.railway.app/login/" in html
+
+
+@pytest.mark.django_db
+@override_settings(DEBUG=False, EMAIL_BACKEND="django.core.mail.backends.console.EmailBackend")
+def test_missing_email_key_is_logged(client, caplog):
+    client.post("/", {"email": "nokey@example.com", "handle": "nokey-tile"})
+    assert "RESEND_API_KEY" in caplog.text
+
+
+@override_settings(DEFAULT_FROM_EMAIL="TradesBio <hello@mail.tradesbio.com>")
+def test_send_test_email_command():
+    out = io.StringIO()
+    call_command("send_test_email", "me@example.com", stdout=out)
+    assert "Sent to me@example.com" in out.getvalue()
+    assert mail.outbox[0].to == ["me@example.com"]

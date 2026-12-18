@@ -3,7 +3,19 @@
 {% block content %}
 <div class="card narrow center">
   <h1>Check your email</h1>
-  <p>If <strong>{{ email }}</strong> has a page, a sign-in link is on its way. It works once and expires soon.</p>
-  <p class="fine">Nothing after a few minutes? Check spam, or <a href="{% url 'bio:login' %}">send another</a>.</p>
+  {% if status == "too_soon" %}
+  <p>We sent a link to <strong>{{ email }}</strong> less than a minute ago, so we didn't send another yet. Give it a minute, then try again.</p>
+  {% elif status == "too_many" %}
+  <p class="error">That's a lot of sign-in emails from here. Please wait an hour and try again.</p>
+  {% else %}
+  <p>If <strong>{{ email }}</strong> has a page, a sign-in link is on its way. It works once and expires in {{ minutes }} minutes.</p>
+  {% endif %}
+  <p class="fine">Nothing after a few minutes? Check your spam or promotions folder, then send another.</p>
+  <form method="post" action="{% url 'bio:login' %}">
+    {% csrf_token %}
+    <input type="hidden" name="email" value="{{ email }}">
+    <button class="btn btn-block" type="submit">Send another link</button>
+  </form>
+  <p class="fine">Wrong address? <a href="{% url 'bio:login' %}">Use a different email</a>.</p>
 </div>
 {% endblock %}
