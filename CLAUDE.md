@@ -9,6 +9,12 @@
 - Say in the final message what was merged, with the PR link, and anything the owner must still do by hand
   (Railway variables, DNS, third-party dashboards).
 
+## Owner to-do list
+
+- `docs/OWNER_TODO.md` lists what only the owner can do (Railway variables, Stripe, Reddit, affiliates, legal).
+  Read it when the owner asks what's left. Add every new manual step to it in the same PR as the change that
+  needs it, and tick items off when the owner says they're done.
+
 ## Ground rules
 
 - Scrape politely: obey robots.txt (`permits/http.py` PoliteSession), never get around a block or CAPTCHA.
