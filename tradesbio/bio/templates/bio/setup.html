@@ -119,6 +119,7 @@
       <p class="demo-name">{{ page.title }}</p>
       {% if page.trade or page.service_area %}<p class="demo-sub">{{ page.trade }}{% if page.trade and page.service_area %} · {% endif %}{{ page.service_area }}</p>{% endif %}
       {% if page.license or page.license_photo %}<p class="license">{% if page.license %}License {{ page.license }}{% else %}Licensed{% endif %}{% if page.license_photo %} · View license{% endif %}</p>{% endif %}
+    {% if page.insurance %}<p class="license insured">Insured · {{ page.insurance }}</p>{% endif %}
       <div class="demo-actions">{% if page.phone_digits %}<span>Call</span>{% if page.show_text %}<span>Text</span>{% endif %}{% endif %}{% if page.email %}<span>Email</span>{% endif %}<span>Save</span></div>
       {% if page.bio %}<p class="demo-sub">{{ page.bio|truncatechars:120 }}</p>{% endif %}
       {% for link in preview_links|slice:":4" %}<span class="demo-link">{{ link.label }}</span>{% endfor %}

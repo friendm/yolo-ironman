@@ -45,6 +45,11 @@ class Page(models.Model):
     email = models.EmailField("contact email", blank=True)
     license = models.CharField("license number", max_length=60, blank=True)
     license_photo = models.ImageField("license photo", upload_to="licenses/", blank=True)
+    insurance = models.CharField(
+        max_length=120,
+        blank=True,
+        help_text="For example: General liability $2M, workers' comp. Insured with State Farm.",
+    )
     logo = models.ImageField(upload_to="logos/", blank=True, help_text="Shown instead of the initials.")
     theme = models.CharField(max_length=10, choices=THEMES, default="slate")
     is_live = models.BooleanField("page is public", default=True)

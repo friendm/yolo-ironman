@@ -88,21 +88,24 @@ STEPS: tuple[Step, ...] = (
     ),
     Step(
         slug="license",
-        title="License",
-        heading="Are you licensed?",
+        title="License and insurance",
+        heading="Are you licensed and insured?",
         why=(
-            "Homeowners are often told to check a contractor's license before hiring. Showing your number up front "
-            "saves them a step and sets you apart from unlicensed competition. Some states also require licensed "
-            "contractors to show their number in advertising."
+            "Homeowners are often told to check a contractor's license and insurance before hiring. Showing both up "
+            "front saves them a step, sets you apart from unlicensed or uninsured competition, and tells them "
+            "they're covered if something goes wrong on the job. Some states also require licensed contractors to "
+            "show their number in advertising."
         ),
         tips=(
             "Copy the number exactly as it appears on your license.",
             "Add a photo of your license card too, so customers can see it with a tap. It's public, so cover anything "
             "private like a home address or date of birth.",
+            "For insurance, list the cover customers ask about: general liability and its limit, workers' comp, "
+            "bonding. The insurer's name helps too.",
             "In the Links step you can add your state's license lookup, so customers can check it themselves.",
-            "Your trade doesn't need a license? Skip this step.",
+            "Your trade doesn't need a license? Just fill in your insurance, or skip this step.",
         ),
-        fields=("license", "license_photo"),
+        fields=("license", "license_photo", "insurance"),
     ),
     Step(
         slug="about",

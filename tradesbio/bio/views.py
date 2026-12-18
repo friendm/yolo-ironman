@@ -433,7 +433,15 @@ def vcard(request, handle):
     if page.email:
         lines.append(f"EMAIL;TYPE=WORK:{page.email}")
     lines.append(f"URL:{page.public_url}")
-    note = " · ".join(v for v in [page.service_area, f"License {page.license}" if page.license else ""] if v)
+    note = " · ".join(
+        v
+        for v in [
+            page.service_area,
+            f"License {page.license}" if page.license else "",
+            f"Insured: {page.insurance}" if page.insurance else "",
+        ]
+        if v
+    )
     if note:
         lines.append(f"NOTE:{_vcard_escape(note)}")
     photo = _vcard_photo(page)
