@@ -34,14 +34,38 @@ def analytics_enabled(request) -> bool:
     return bool(settings.GOOGLE_ANALYTICS_ID) and not opted_out(request)
 
 
+REDDIT_EVENTS_KEY = "reddit_events"
+
+
+def reddit_enabled(request) -> bool:
+    """The Reddit Ads pixel, off for the same visitors as Google's tag."""
+    return bool(settings.REDDIT_PIXEL_ID) and not opted_out(request)
+
+
+def reddit_event(request, name: str, value: float | None = None, conversion_id: str = "") -> None:
+    """Report a conversion (SignUp, Purchase) to Reddit on the next page this visitor sees. Kept in the session,
+    so it survives the redirects after a sign-up or a checkout; conversion_id lets Reddit drop repeats."""
+    if not settings.REDDIT_PIXEL_ID:
+        return
+    event = {"name": name, "conversion_id": conversion_id}
+    if value is not None:
+        event.update(value=value, currency="USD")
+    request.session[REDDIT_EVENTS_KEY] = [*request.session.get(REDDIT_EVENTS_KEY, []), event][-5:]
+
+
 def ads(request):
-    """Template context: ADS.enabled / ADS.id (Google Ads), ADS.ga_id (Analytics, or ""), ADS.load (either)."""
-    ads_on, ga_on = enabled(request), analytics_enabled(request)
+    """Template context: ADS.enabled / ADS.id (Google Ads), ADS.ga_id (Analytics, or ""), ADS.load (either),
+    ADS.reddit_id (the Reddit pixel, or "") and ADS.reddit_events (conversions to report on this page)."""
+    ads_on, ga_on, reddit_on = enabled(request), analytics_enabled(request), reddit_enabled(request)
+    session = getattr(request, "session", None)
+    events = session.pop(REDDIT_EVENTS_KEY, []) if session is not None and REDDIT_EVENTS_KEY in session else []
     return {
         "ADS": {
             "enabled": ads_on,
             "id": settings.GOOGLE_ADS_ID,
             "ga_id": settings.GOOGLE_ANALYTICS_ID if ga_on else "",
             "load": ads_on or ga_on,
+            "reddit_id": settings.REDDIT_PIXEL_ID if reddit_on else "",
+            "reddit_events": events if reddit_on else [],
         }
     }

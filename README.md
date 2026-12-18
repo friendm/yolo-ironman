@@ -195,6 +195,9 @@ domains, regions) live in `.railway/railway.ts` and are applied with `railway co
    - The Advertise page (self-serve sponsor slots) is off by default until the digest has enough readers: its
      links and the "sponsored" mentions are hidden and `/advertise/` is a 404. Set `ADVERTISE_ENABLED=1` to open
      it. Sponsors added in the admin still run either way.
+   - Reddit Ads pixel (optional): `REDDIT_PIXEL_ID` (Reddit Ads → Events Manager → your pixel's ID, `a2_…`).
+     Records page visits, sign-ups (`SignUp`) and Pro or sponsor payments (`Purchase`, with the value), and is off
+     for visitors who opt out or send Global Privacy Control, like Google's tag.
    - "Continue with Google / Microsoft" (optional; each button appears once both of its values are set):
      `GOOGLE_OAUTH_CLIENT_ID` / `GOOGLE_OAUTH_CLIENT_SECRET` (Google Cloud console → APIs & Services → Credentials →
      OAuth client ID, type Web application) and `MICROSOFT_OAUTH_CLIENT_ID` / `MICROSOFT_OAUTH_CLIENT_SECRET`
