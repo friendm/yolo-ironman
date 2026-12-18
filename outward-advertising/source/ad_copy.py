@@ -12,7 +12,7 @@ GWINNETT = "Gwinnett County (unincorporated), GA"
 
 
 def landing(source: str, campaign: str, area: str | None = None, targets=()) -> str:
-    """The free sign-up form, pre-filled with the area and lead types the ad is about, plus UTM tags
+    """The landing page or free sign-up form, pre-filled with the area and lead types the ad is about, plus UTM tags
     (the site saves these with the account; Google's gclid is added by auto-tagging)."""
     q = [("area", area)] if area else []
     q += [("target", t) for t in targets]
@@ -21,7 +21,10 @@ def landing(source: str, campaign: str, area: str | None = None, targets=()) -> 
         ("utm_medium", "paid_social" if source == "reddit" else "cpc"),
         ("utm_campaign", campaign),
     ]
-    return f"{SITE}/free/?{urlencode(q)}"
+    # Reddit clicks land on a page that explains the digest first (marketing/reddit.html); search ads go
+    # straight to the form, since the searcher already knows what they want.
+    page = "reddit/" if source == "reddit" else "free/"
+    return f"{SITE}/{page}?{urlencode(q)}"
 
 
 # Google responsive search ads: up to 15 headlines (30 chars) and 4 descriptions (90 chars) per ad,
