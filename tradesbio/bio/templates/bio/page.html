@@ -20,7 +20,7 @@
   <div class="owner-bar">{% if not page.is_live %}Only you can see this page: it's hidden. {% endif %}<a href="{% url 'bio:edit' %}">Edit page</a></div>
   {% endif %}
   <main class="bio">
-    <div class="avatar" aria-hidden="true">{{ page.initials }}</div>
+    {% include "bio/_avatar.html" %}
     <h1>{{ page.title }}</h1>
     {% if page.trade or page.service_area %}<p class="sub">{{ page.trade }}{% if page.trade and page.service_area %} · {% endif %}{{ page.service_area }}</p>{% endif %}
     {% if page.license or page.license_photo %}<p class="license">{% if page.license %}License {{ page.license }}{% else %}Licensed{% endif %}{% if page.license_photo %} · <a href="{{ page.license_photo_url }}" target="_blank" rel="noopener">View license</a>{% endif %}</p>{% endif %}

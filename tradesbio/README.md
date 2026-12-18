@@ -34,10 +34,10 @@ Sign-in emails print to the console unless `RESEND_API_KEY` is set. To check ema
 | `SENTRY_DSN` | optional |
 | `GOOGLE_ANALYTICS_ID` | optional, TradesBio's own GA4 ID (`G-...`), not New Pulls'. Loads on TradesBio's own pages only |
 
-### License photos
+### Logos and license photos
 
-Tradespeople can upload a photo of their license. Photos need a bucket (Railway's disk is wiped on every
-deploy); without one the upload box is hidden. The New Pulls bucket can be shared: TradesBio's files go in its
+Tradespeople can upload a logo (shown instead of their initials and in the saved contact) and a photo of
+their license. Both need a bucket (Railway's disk is wiped on every deploy); without one the upload box is hidden. The New Pulls bucket can be shared: TradesBio's files go in its
 own `tradesbio/` folder. Add these variable references to the `tradesbio` service (use your bucket's name):
 
 ```

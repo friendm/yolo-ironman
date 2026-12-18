@@ -26,4 +26,5 @@ urlpatterns = [
     path("<str:handle>/contact.vcf", views.vcard, name="vcard"),
     path("<str:handle>/qr.<str:fmt>", views.qr, name="qr"),
     path("<str:handle>/license/<str:name>", views.license_photo, name="license_photo"),
+    path("<str:handle>/logo/<str:name>", views.logo, name="logo"),
 ]

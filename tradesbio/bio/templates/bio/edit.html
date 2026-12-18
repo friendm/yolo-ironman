@@ -33,6 +33,7 @@
     {% for e in form.non_field_errors %}<p class="error">{{ e }}</p>{% endfor %}
     {% for field in form %}
       {% if field.name == "license_photo" and page.license_photo %}<p class="photo-now"><img src="{{ page.license_photo_url }}" alt="Your license photo" width="96"> <span class="muted small">Your license photo. Choose a new file to replace it.</span></p>{% endif %}
+      {% if field.name == "logo" and page.logo %}<p class="photo-now"><img class="logo-now" src="{{ page.logo_url }}" alt="Your logo" width="64" height="64"> <span class="muted small">Your logo. Choose a new file to replace it.</span></p>{% endif %}
       {% include "bio/_field.html" %}
     {% endfor %}
     <button class="btn btn-primary" type="submit">Save</button>
