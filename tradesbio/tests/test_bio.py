@@ -221,12 +221,14 @@ def test_vcard_and_qr_codes(client):
 
 
 @pytest.mark.django_db
-def test_delete_account_needs_the_handle_typed(client):
+def test_delete_account_needs_delete_typed(client):
     page = make_page()
     client.force_login(page.owner)
-    client.post("/edit/delete-account", {"confirm": "wrong"})
+    for attempt in ("wrong", "mikeselectric", "delete"):
+        response = client.post("/edit/delete-account", {"confirm": attempt})
+        assert response.status_code == 400 and "Type DELETE in capital letters" in response.content.decode()
     assert Page.objects.exists()
-    client.post("/edit/delete-account", {"confirm": "mikeselectric"})
+    client.post("/edit/delete-account", {"confirm": "DELETE"})
     assert not Page.objects.exists() and not User.objects.exists()
 
 

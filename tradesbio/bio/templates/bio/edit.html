@@ -84,8 +84,17 @@
       </div>
     </section>
 
-    <p class="small"><a class="muted" href="{% url 'bio:setup' %}">Walk me through setup again</a></p>
-    <p class="small"><a class="muted" href="{% url 'bio:delete_account' %}">Delete my page and account</a></p>
+    <section class="card">
+      <h2>Need a hand?</h2>
+      <p class="muted small">Go through each part of your page step by step, with tips on why each one wins you jobs.</p>
+      <a class="btn" href="{% url 'bio:setup' %}">Walk me through setup again</a>
+    </section>
+
+    <section class="card danger-zone">
+      <h2>Delete your page</h2>
+      <p class="muted small">Removes your page, its links and your account for good. Printed QR codes will stop working.</p>
+      <a class="btn btn-danger-outline" href="{% url 'bio:delete_account' %}">Delete my page and account</a>
+    </section>
   </div>
 </div>
 {% endblock %}

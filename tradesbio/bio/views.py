@@ -320,7 +320,7 @@ def link_move(request, link_id, direction):
 def delete_account(request):
     page = _owner_page(request)
     if request.method == "POST":
-        if request.POST.get("confirm", "").strip().lower() == page.handle:
+        if request.POST.get("confirm", "").strip() == "DELETE":
             user = request.user
             photo = page.license_photo
             logout(request)
@@ -328,7 +328,7 @@ def delete_account(request):
             images.delete(photo)
             messages.success(request, "Your page and account are deleted.")
             return redirect("bio:home")
-        messages.error(request, "Type your page name exactly to confirm.")
+        return render(request, "bio/delete.html", {"page": page, "wrong": True}, status=400)
     return render(request, "bio/delete.html", {"page": page})
 
 
