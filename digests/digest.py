@@ -103,14 +103,15 @@ def build_email(
     pref: DigestPreference, permits: list[Permit], plan: Plan | None = None, sponsor=None, welcome: str = ""
 ) -> EmailMultiAlternatives:
     plan = plan or plan_for(pref.user)
+    house = placement.house_ad("welcome" if welcome else "digest") if sponsor is None and plan.sponsors else None
     unsubscribe_url = settings.SITE_URL + reverse("digests:unsubscribe", args=[unsubscribe_token(pref)])
     shown = permits[: min(MAX_PERMITS, plan.max_permits or MAX_PERMITS)]
     context = {
         "plan": plan,
         "forward_url": f"{settings.SITE_URL}{reverse('free_signup')}?ref={pref.user.get_referral_code()}",
         "MAILING_ADDRESS": settings.MAILING_ADDRESS,
-        "sponsor": sponsor,
-        "sponsor_url": placement.click_url(sponsor) if sponsor else None,
+        "sponsor": sponsor or house,
+        "sponsor_url": placement.click_url(sponsor) if sponsor else (house.url if house else None),
         "upgrade_url": settings.SITE_URL + reverse("billing:subscribe"),
         "PRICE_DISPLAY": settings.PRICE_DISPLAY,
         "PRO_ENABLED": settings.PRO_ENABLED,

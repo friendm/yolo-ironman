@@ -83,3 +83,37 @@ def test_report_page_shows_totals(client):
     page = client.get(path).content.decode()
     assert "Acme Rentals" in page and "50.0%" in page and 'name="robots" content="noindex"' in page
     assert client.get("/sponsors/report/forged/").status_code == 404
+
+
+def test_tradesbio_fills_the_slot_when_no_sponsor_fits(mailoutbox, settings):
+    settings.TRADESBIO_URL = "https://tradesbio.com"
+    free_user(targets=["new_homes"])
+    paid = factories.user("pro@example.com", active=True)
+    DigestPreference.objects.filter(pk=paid.digest.pk).update(created_at=timezone.now() - timedelta(days=1))
+    factories.permit("NEW-1", record_type="Residential New")
+    assert digest.send_due(now=factories.next_monday())["sent"] == 2
+    by_to = {m.to[0]: m for m in mailoutbox}
+    free_mail = by_to["free@example.com"]
+    assert "Sponsored by TradesBio" in free_mail.body
+    assert "https://tradesbio.com/?utm_source=newpulls&utm_medium=email&utm_campaign=digest" in free_mail.body
+    html = free_mail.alternatives[0][0]
+    assert "Sponsored · TradesBio" in html and "Make your free page" in html
+    assert "TradesBio" not in by_to["pro@example.com"].body  # Pro has no sponsors
+    assert not SponsorDay.objects.exists()
+
+
+def test_a_paying_sponsor_beats_tradesbio(mailoutbox, settings):
+    settings.TRADESBIO_URL = "https://tradesbio.com"
+    sponsor()
+    free_user(targets=["new_homes"])
+    factories.permit("NEW-1", record_type="Residential New")
+    digest.send_due(now=factories.next_monday())
+    assert "Acme Rentals" in mailoutbox[0].body and "TradesBio" not in mailoutbox[0].body
+
+
+def test_tradesbio_ad_can_be_turned_off(mailoutbox, settings):
+    settings.TRADESBIO_URL = ""
+    free_user(targets=["new_homes"])
+    factories.permit("NEW-1", record_type="Residential New")
+    digest.send_due(now=factories.next_monday())
+    assert "Sponsored" not in mailoutbox[0].body

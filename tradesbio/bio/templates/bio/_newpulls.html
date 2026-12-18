@@ -1,0 +1,9 @@
+{# Cross-sell for New Pulls, shown once setup is done. campaign: where it was shown. #}
+{% if NEWPULLS_URL %}
+<section class="card leads-card">
+  <p class="kicker">Get leads today</p>
+  <h2>Your page wins the customers who find you. New Pulls finds the jobs.</h2>
+  <p class="muted small">New Pulls emails you every new building permit in your area: the job, the street, the job value and the contractor who pulled it, so you can call them before anyone else. Free weekly digest, no card.</p>
+  <a class="btn btn-primary" href="{{ NEWPULLS_URL }}/free/?utm_source=tradesbio&amp;utm_medium=referral&amp;utm_campaign={{ campaign }}" target="_blank" rel="noopener">Get free leads on New Pulls</a>
+</section>
+{% endif %}

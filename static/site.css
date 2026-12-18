@@ -406,3 +406,6 @@ textarea.copy { width: 100%; padding: 12px; border-radius: var(--radius-sm); bor
 
 .footer-note { color: var(--faint); font-size: 12px; margin: 14px 0 0; max-width: 760px; }
 .agree { margin-top: 10px; }
+
+.plan.soon { border-style: dashed; }
+.plan.soon .chip { color: var(--muted); }

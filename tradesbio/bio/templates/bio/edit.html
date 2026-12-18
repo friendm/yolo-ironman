@@ -85,6 +85,8 @@
       </div>
     </section>
 
+    {% if page.setup_done %}{% include "bio/_newpulls.html" with campaign="editor" %}{% endif %}
+
     <section class="card">
       <h2>Need a hand?</h2>
       <p class="muted small">Go through each part of your page step by step, with tips on why each one wins you jobs.</p>

@@ -109,6 +109,8 @@
       {% endif %}
     </section>
 
+    {% if step.slug == "share" %}{% include "bio/_newpulls.html" with campaign="setup" %}{% endif %}
+
     <p class="small muted setup-exit">You can change anything later. <a href="{% url 'bio:edit' %}">Go to my page editor</a></p>
   </div>
 

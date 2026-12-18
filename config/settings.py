@@ -280,6 +280,9 @@ STRIPE_PRICE_ID = os.environ.get("STRIPE_PRICE_ID", "")
 STRIPE_PRICE_ID_ALL = os.environ.get("STRIPE_PRICE_ID_ALL", "")
 # Shown on the pricing page; the amounts actually charged are whatever the Stripe prices are set to.
 PRICE_DISPLAY = os.environ.get("PRICE_DISPLAY", "$49/month")
+# The sister site advertised in the sponsor slot of free digests when no paying sponsor fits
+# (sponsors/placement.house_ad). Set TRADESBIO_URL to an empty value to leave the slot empty instead.
+TRADESBIO_URL = os.environ.get("TRADESBIO_URL", "https://tradesbio.com").strip().rstrip("/")
 PRICE_DISPLAY_ALL = os.environ.get("PRICE_DISPLAY_ALL", "$149/month")
 # Days between changes of a one-metro plan's metro.
 METRO_CHANGE_DAYS = int(os.environ.get("METRO_CHANGE_DAYS", "30"))

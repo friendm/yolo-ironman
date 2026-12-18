@@ -15,6 +15,6 @@
     {% include "accounts/_social_buttons.html" with next="" %}
     <p class="small">You'll pick your area and lead types next.</p>
   </div>{% endif %}
-  {% if PRO_ENABLED %}<p class="small">Want it daily, with contractor phone numbers and every area in your metro? <a href="{% url 'signup' %}">Pro is {{ PRICE_DISPLAY }} per metro</a>.</p>{% endif %}
+  {% if PRO_ENABLED %}<p class="small">Want it daily, with contractor phone numbers and every area in your metro? <a href="{% url 'signup' %}">Pro is {{ PRICE_DISPLAY }} per metro</a>.</p>{% else %}<p class="small">Free every Monday. Daily emails are coming soon with Premium.</p>{% endif %}
 </div>
 {% endblock %}

@@ -810,3 +810,19 @@ def test_describe_states():
     assert states.describe(["GA", "SC", "NC"]) == "Georgia, South Carolina and North Carolina"
     assert states.describe(["GA", "SC", "NC", "TN"]) == "GA, SC, NC and TN"
     assert states.join(["sc", "GA", "GA", "nope"]) == "GA,SC"
+
+
+@pytest.mark.django_db
+def test_new_pulls_is_offered_after_setup(client, settings):
+    settings.NEWPULLS_URL = "https://newpulls.com"
+    page = make_page()
+    client.force_login(page.owner)
+    html = client.get("/setup/share").content.decode()
+    assert "Get leads today" in html
+    assert "https://newpulls.com/free/?utm_source=tradesbio&amp;utm_medium=referral&amp;utm_campaign=setup" in html
+    assert "Get leads today" not in client.get("/setup/business").content.decode()
+    assert "Get leads today" not in client.get("/edit").content.decode()  # not until setup is done
+    client.post("/setup/share")
+    assert "utm_campaign=editor" in client.get("/edit").content.decode()
+    settings.NEWPULLS_URL = ""
+    assert "Get leads today" not in client.get("/edit").content.decode()
