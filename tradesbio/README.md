@@ -32,6 +32,9 @@ Sign-in emails print to the console unless `RESEND_API_KEY` is set. To check ema
 | `DEFAULT_FROM_EMAIL` | `TradesBio <hello@mail.tradesbio.com>` (the domain must be verified in Resend) |
 | `ADMIN_URL` | optional secret admin path, e.g. `manage-<random>`; no admin without it |
 | `SENTRY_DSN` | optional |
+| `LEGAL_NAME` | optional, the business that runs TradesBio (e.g. `Acme LLC`), shown in the terms and footer |
+| `LEGAL_STATE` | optional, the state whose law governs the terms; the governing-law section is hidden until set |
+| `CONTACT_EMAIL` | optional, for privacy requests and "Report this page" links |
 | `GOOGLE_ANALYTICS_ID` | optional, TradesBio's own GA4 ID (`G-...`), not New Pulls'. Loads on TradesBio's own pages only |
 
 ### Logos and license photos

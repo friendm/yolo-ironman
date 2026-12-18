@@ -403,3 +403,6 @@ textarea.copy { width: 100%; padding: 12px; border-radius: var(--radius-sm); bor
 .faq p { color: var(--muted); margin: 10px 0 0; }
 .center { text-align: center; }
 @media (max-width: 820px) { .landing-hero { grid-template-columns: 1fr; padding-top: 28px; } }
+
+.footer-note { color: var(--faint); font-size: 12px; margin: 14px 0 0; max-width: 760px; }
+.agree { margin-top: 10px; }

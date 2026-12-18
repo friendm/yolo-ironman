@@ -356,6 +356,10 @@ REFERRAL_CREDIT_CENTS = int(os.environ.get("REFERRAL_CREDIT_CENTS", "4900"))
 REFERRAL_PRO_DAYS = int(os.environ.get("REFERRAL_PRO_DAYS", "30"))
 # Where privacy questions and requests go (shown on the privacy policy).
 PRIVACY_CONTACT_EMAIL = os.environ.get("PRIVACY_CONTACT_EMAIL", "")
+# Who the Terms of Service are with (e.g. "New Pulls LLC"), and the state whose law governs them (e.g. "Georgia").
+# Without a state the governing-law clause is left out.
+LEGAL_NAME = os.environ.get("LEGAL_NAME", "").strip() or SITE_NAME
+LEGAL_STATE = os.environ.get("LEGAL_STATE", "").strip()
 
 # Content-Security-Policy. Pages use no inline scripts or styles, so everything is 'self'. Stripe's
 # hosts are allowed as form targets because subscribe and billing forms redirect to them. Google's

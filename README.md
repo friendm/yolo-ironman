@@ -221,6 +221,9 @@ domains, regions) live in `.railway/railway.ts` and are applied with `railway co
      after every daily ingest and also raises a Sentry warning per problem source. The same check is in the
      admin under Ingest runs → **Source health**.
    - `MAILING_ADDRESS`: your postal address, printed in every digest's footer (required for commercial email)
+   - Legal pages (`/terms/`, `/privacy/`): `LEGAL_NAME` (the business that runs the site, e.g. `Acme LLC`;
+     defaults to the site name), `LEGAL_STATE` (whose law governs the terms, e.g. `Georgia`; the governing-law
+     section is left out until it's set) and `PRIVACY_CONTACT_EMAIL`
    - `SPONSOR_REVIEW_EMAIL` (who reviews new sponsorships); optionally `SPONSOR_WEEKLY_PRICE_CENTS`,
      `SPONSOR_MAX_PER_SLOT`, `SPONSOR_MAX_WEEKS` and the `FREE_*` limits
    - Email: `RESEND_API_KEY` (resend.com → API Keys; sends over HTTPS) and `DEFAULT_FROM_EMAIL`, e.g.

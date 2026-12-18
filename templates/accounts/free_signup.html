@@ -8,6 +8,7 @@
   <form method="post">{% csrf_token %}
     {% include "_form.html" %}
     <button type="submit" class="button">Send me the free digest</button>
+    <p class="small agree">By signing up you agree to the <a href="{% url 'marketing:terms' %}">Terms</a> and <a href="{% url 'marketing:privacy' %}">Privacy policy</a>.</p>
   </form>
   {% if SOCIAL_PROVIDERS %}<div class="social-after">
     <div class="or"><span>or sign up with</span></div>

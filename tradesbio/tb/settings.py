@@ -22,6 +22,12 @@ def env_list(name: str, default: str = "") -> list[str]:
 
 
 SITE_NAME = "TradesBio"
+# Shown in the terms and privacy pages. LEGAL_NAME is the business that runs the site (e.g. "Acme LLC"),
+# LEGAL_STATE the state whose law governs the terms, CONTACT_EMAIL where people send privacy questions and
+# reports about a page. Each part that needs a blank value stays off the pages.
+LEGAL_NAME = os.environ.get("LEGAL_NAME", "").strip() or SITE_NAME
+LEGAL_STATE = os.environ.get("LEGAL_STATE", "").strip()
+CONTACT_EMAIL = os.environ.get("CONTACT_EMAIL", "").strip()
 SITE_URL = os.environ.get("SITE_URL", "https://tradesbio.com").rstrip("/")
 
 # Debug pages show settings, so they can never be on in production, whatever DJANGO_DEBUG says.

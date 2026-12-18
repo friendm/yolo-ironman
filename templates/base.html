@@ -48,10 +48,12 @@
         <a href="{% url 'free_signup' %}">Free digest</a>
         {% if PRO_ENABLED %}<a href="{% url 'signup' %}">Pro</a>{% endif %}
         {% if ADVERTISE_ENABLED %}<a href="{% url 'sponsors:advertise' %}">Advertise</a>{% endif %}
+        <a href="{% url 'marketing:terms' %}">Terms</a>
         <a href="{% url 'marketing:privacy' %}">Privacy</a>
         <a href="{% url 'marketing:opt_out' %}">Do Not Sell or Share My Info</a>
-        <span>&copy; {% now "Y" %}</span>
+        <span>&copy; {% now "Y" %} {{ LEGAL.name }}</span>
       </div>
+      <p class="footer-note">Permit data comes from public city and county records and may be incomplete or out of date. Check with the issuing office before relying on it.</p>
     </div>
   </footer>
 </body>

@@ -27,6 +27,6 @@
     {% if messages %}<ul class="messages">{% for m in messages %}<li class="msg msg-{{ m.tags }}">{{ m }}</li>{% endfor %}</ul>{% endif %}
     {% block content %}{% endblock %}
   </main>
-  <footer class="foot"><a href="{% url 'bio:about' %}">About &amp; privacy</a> · © {% now "Y" %} {{ SITE_NAME }}</footer>
+  <footer class="foot"><a href="{% url 'bio:about' %}">About &amp; privacy</a> · <a href="{% url 'bio:terms' %}">Terms</a> · © {% now "Y" %} {{ LEGAL.name }}</footer>
 </body>
 </html>

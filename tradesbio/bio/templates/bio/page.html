@@ -55,6 +55,9 @@
       </div>
     </section>
   </main>
-  <footer class="made"><a href="{% url 'bio:home' %}">Get your free page on {{ SITE_NAME }}</a></footer>
+  <footer class="made">
+    <p class="disclaimer">Details on this page come from the business. {{ SITE_NAME }} doesn't check licenses, insurance or reviews{% if page.license %}; you can look the license up with your state's licensing board{% endif %}.</p>
+    <a href="{% url 'bio:home' %}">Get your free page on {{ SITE_NAME }}</a>{% if LEGAL.contact %} · <a href="mailto:{{ LEGAL.contact }}?subject=Report%20{{ request.get_host|urlencode }}%2F{{ page.handle|urlencode }}">Report this page</a>{% endif %}
+  </footer>
 </body>
 </html>

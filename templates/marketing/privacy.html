@@ -3,7 +3,8 @@
 {% block content %}
 <article class="card wide prose">
   <h1>Privacy policy</h1>
-  <p class="small">Last updated December 15, 2026.</p>
+  <p class="small">Last updated December 18, 2026.</p>
+  <p>This policy explains what {{ LEGAL.name }} ("we") collects through {{ SITE_NAME }} and what we do with it. Using {{ SITE_NAME }} is also covered by our <a href="{% url 'marketing:terms' %}">Terms of service</a>.</p>
 
   <h2>What we collect</h2>
   <ul>
@@ -40,5 +41,23 @@
 
   <h2>Keeping it</h2>
   <p>We keep account data while your account is open and delete it within 90 days of a deletion request, except where we must keep payment records.</p>
+
+  <h2>Your state privacy rights</h2>
+  <p>Depending on where you live (for example California, Colorado, Connecticut, Virginia or Texas), you may have the right to know what personal information we hold about you, to get a copy, to correct it, to delete it, and to opt out of "sale" or "sharing" for targeted advertising. We don't sell personal information for money. Use the opt-out link above, or contact us to use the other rights. We'll verify the request comes from you (usually by email to the address on the account), and we won't treat you differently for using them. You can also have an authorized agent ask for you.</p>
+
+  <h2>Permit records and the people in them</h2>
+  <p>Permit records can name contractors and, in some places, property owners. We don't show owners' names, house numbers or contractor phone numbers on public pages. If you're named in a record and want something removed from {{ SITE_NAME }}, contact us; we'll consider it even though the record itself stays public at the city or county.</p>
+
+  <h2>Security</h2>
+  <p>The site uses HTTPS, passwords are stored hashed, and staff access needs two-factor sign-in. No system is perfectly secure; if a breach affects your information, we'll tell you as the law requires.</p>
+
+  <h2>Children</h2>
+  <p>{{ SITE_NAME }} is a business tool for adults. It isn't meant for anyone under 18, and we don't knowingly collect information from children under 13.</p>
+
+  <h2>Changes</h2>
+  <p>We'll update the date at the top when this policy changes, and email account holders about significant changes.</p>
+
+  <h2>Contact</h2>
+  <p>{% if contact %}Email <a href="mailto:{{ contact }}">{{ contact }}</a>.{% else %}Reply to any email from us.{% endif %}{% if LEGAL.address %} By mail: {{ LEGAL.name }}, {{ LEGAL.address }}.{% endif %}</p>
 </article>
 {% endblock %}
