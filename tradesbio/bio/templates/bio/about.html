@@ -3,16 +3,32 @@
 {% block content %}
 <article class="card prose">
   <h1>About {{ SITE_NAME }}</h1>
-  <p>{{ SITE_NAME }} gives tradespeople one simple page to share: phone, reviews, photos, license and anything else they want to link to. It's free.</p>
-  <h2>Privacy</h2>
+  <p>{{ SITE_NAME }} gives tradespeople one simple page to share: phone, reviews, photos, license and anything else they want to link to. It's free. Using it is covered by our <a href="{% url 'bio:terms' %}">Terms of service</a>.</p>
+
+  <h2 id="privacy">Privacy</h2>
+  <p class="fine">Last updated December 18, 2026. This policy explains what {{ LEGAL.name }} ("we") collects through {{ SITE_NAME }} and what we do with it.</p>
+  <h3>What we collect</h3>
   <ul>
-    <li>Your page shows only what you type into it. Leave anything blank and it stays off the page.</li>
-    <li>We keep your sign-in email to send you sign-in links. We don't sell it or email you marketing.</li>
-    <li>We count page views and link clicks on your page as plain numbers. We don't keep a record of who visited, and your public page has no tracking cookies or ads.</li>
-    {% if GA_ID %}<li>On {{ SITE_NAME }}'s own pages (the home page, sign-up, your editor and this page) we use Google Analytics to see how the site is used. It sets cookies and doesn't receive your email or your page's details. We honor Global Privacy Control.</li>{% endif %}
-    <li>You can hide your page at any time, or delete it and your account from the edit page.</li>
+    <li><strong>Your sign-in email.</strong> We use it to send you sign-in links and, rarely, notices about your account or these terms. We don't sell it or email you marketing.</li>
+    <li><strong>What you put on your page.</strong> Your business name, trade, area, phone, email, license, insurance, bio, links, logo and license photo. Anything you add is public: anyone with the link can see it, and search engines may index it. Leave a field blank and it stays off the page.</li>
+    <li><strong>Counts.</strong> We count page views and link clicks on your page as plain numbers. We don't keep a record of who visited, and your public page has no tracking cookies, scripts or ads.</li>
+    <li><strong>Technical data.</strong> Our servers briefly see visitors' IP addresses, for example to stop someone requesting hundreds of sign-in emails. We don't keep them with your page.</li>
+    {% if GA_ID %}<li><strong>Analytics.</strong> On {{ SITE_NAME }}'s own pages (the home page, sign-up, your editor and these pages) we use Google Analytics to see how the site is used. It sets cookies and doesn't receive your email or your page's details. We honor Global Privacy Control.</li>{% endif %}
   </ul>
+  <h3>Who handles it for us</h3>
+  <p>Our hosting provider runs the site and database, a cloud storage provider stores uploaded logos and license photos, and an email provider delivers sign-in emails. {% if GA_ID %}Google provides the analytics above. {% endif %}Each handles data only to provide its service to us. We don't sell personal information, and we share it with others only if the law requires it or to protect people from fraud or harm.</p>
+  <h3>Your choices</h3>
+  <ul>
+    <li>Change or remove anything on your page at any time, or hide the whole page.</li>
+    <li>Delete your page and account from the edit page. That removes your page, links, logo and license photo straight away; backups roll off within 30 days.</li>
+    <li>Depending on where you live (for example California), you may have the right to know what we hold about you, get a copy, correct it or delete it. {% if LEGAL.contact %}Email <a href="mailto:{{ LEGAL.contact }}">{{ LEGAL.contact }}</a>{% else %}Most of this you can do yourself in the editor; for anything else, reply to any email from us{% endif %}. We answer within 30 days and won't treat you differently for asking.</li>
+  </ul>
+  <h3>Children</h3>
+  <p>{{ SITE_NAME }} is for businesses run by adults. It isn't meant for anyone under 18, and we don't knowingly collect information from children under 13.</p>
+  <h3>Changes</h3>
+  <p>We'll update the date above when this policy changes and email page owners about significant changes.</p>
+
   <h2>Rules</h2>
-  <p>Pages must be for a real business. We hide pages that impersonate someone, link to scams or malware, or break the law.</p>
+  <p>Pages must be for a real business. We hide pages that impersonate someone, make false claims, link to scams or malware, or break the law. The full rules are in the <a href="{% url 'bio:terms' %}">Terms</a>.{% if LEGAL.contact %} To report a page, email <a href="mailto:{{ LEGAL.contact }}">{{ LEGAL.contact }}</a>.{% endif %}</p>
 </article>
 {% endblock %}

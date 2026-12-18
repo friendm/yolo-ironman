@@ -9,6 +9,10 @@ def privacy(request):
     return render(request, "marketing/privacy.html", {"contact": settings.PRIVACY_CONTACT_EMAIL})
 
 
+def terms(request):
+    return render(request, "marketing/terms.html")
+
+
 def bot(request):
     """What NewPullsBot is: the page its User-Agent points to, for site operators."""
     from permits.http import BOT_NAME, MIN_DELAY

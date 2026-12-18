@@ -19,6 +19,7 @@
     {% include "_form.html" %}
     <button type="submit" class="button large">Continue to secure payment</button>
   </form>
+  <p class="small agree"><strong>Renews automatically every month</strong> at {{ PRICE_DISPLAY }} per metro (plus any tax) until you cancel. Cancel any time from your account; Pro stays on until the end of the month you've paid for. By continuing you agree to the <a href="{% url 'marketing:terms' %}">Terms</a>, including the Pro subscription terms.</p>
   <p class="small">You'll enter your card on Stripe's page; we never see your card number. You can move your plan to another metro once a month.</p>
 </div>
 <details class="card narrow metro-list">

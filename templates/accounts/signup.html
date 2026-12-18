@@ -8,6 +8,7 @@
   <form method="post">{% csrf_token %}
     {% include "_form.html" %}
     <button type="submit" class="button">Continue to payment</button>
+    <p class="small agree">Pro renews monthly until you cancel. By continuing you agree to the <a href="{% url 'marketing:terms' %}">Terms</a> and <a href="{% url 'marketing:privacy' %}">Privacy policy</a>.</p>
   </form>
   <p class="small">Already have an account? <a href="{% url 'login' %}">Sign in</a>.</p>
 </div>

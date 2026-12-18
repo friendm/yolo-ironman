@@ -1,0 +1,67 @@
+{% extends "bio/base.html" %}
+{% block title %}Terms of service · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<article class="card prose">
+  <h1>Terms of service</h1>
+  <p class="fine">Last updated December 18, 2026.</p>
+  <p>These terms are an agreement between you and {{ LEGAL.name }} ("we", "us") about using {{ SITE_NAME }}. By creating a page or using the site you agree to them. If you don't agree, please don't use {{ SITE_NAME }}. Our <a href="{% url 'bio:about' %}#privacy">Privacy policy</a> explains what we do with your information.</p>
+
+  <h2>Who can use it</h2>
+  <p>You must be at least 18 and able to make a binding agreement. If you make a page for a business, you confirm you're allowed to act for that business, and "you" includes it.</p>
+
+  <h2>Your page and what you put on it</h2>
+  <ul>
+    <li>You're responsible for everything on your page: names, phone numbers, links, photos, logos and claims about your business.</li>
+    <li>It must be true. Only list a license or insurance you actually hold and keep current, and only use photos, logos and reviews you have the right to use. Remove or update anything that stops being true.</li>
+    <li>You keep ownership of your content. You give us a worldwide, non-exclusive, royalty-free permission to host, copy, show, resize and share it (for example in previews, contact cards and QR codes) to run {{ SITE_NAME }}. That permission ends when you delete the content or your account, except for copies in backups, which roll off.</li>
+    <li>Keep your sign-in email secure. Anyone who can open your email can sign in to your page.</li>
+  </ul>
+
+  <h2>What's not allowed</h2>
+  <p>Don't use {{ SITE_NAME }} to:</p>
+  <ul>
+    <li>impersonate a person or business, or claim a license, insurance, certification or affiliation you don't have;</li>
+    <li>post anything illegal, hateful, harassing, sexually explicit, or that infringes someone else's rights;</li>
+    <li>link to scams, malware, phishing or misleading offers, or send spam using your page;</li>
+    <li>squat on names you don't intend to use, or claim a name to mislead people about who runs the page;</li>
+    <li>break, overload, scrape or try to get around the security of the site.</li>
+  </ul>
+  <p>We can hide or remove any page or content, change a page's name, or close an account if we believe it breaks these terms or puts people at risk. We'll usually tell you why, unless doing so would be unsafe or unlawful.</p>
+
+  <h2>We don't check businesses</h2>
+  <p>{{ SITE_NAME }} doesn't verify licenses, insurance, reviews, prices or anything else a business puts on its page, and we don't recommend or endorse any business. If you're hiring someone you found here, check their license with your state's licensing board, ask for proof of insurance, and make your own decision. Any deal is between you and the business.</p>
+
+  <h2>Reporting a page or a copyright problem</h2>
+  <p>If a page is fake, uses your work without permission, or breaks these rules, {% if LEGAL.contact %}email <a href="mailto:{{ LEGAL.contact }}">{{ LEGAL.contact }}</a>{% else %}contact us{% endif %} with the page link and what's wrong. For a copyright complaint, include your contact details, the work you own, where it appears, a statement that you believe in good faith the use isn't authorized, and a statement, under penalty of perjury, that your notice is accurate and you're the owner or allowed to act for them. We remove infringing content and close the accounts of repeat infringers.</p>
+
+  <h2>A free service that may change</h2>
+  <p>{{ SITE_NAME }} is free. We may add, change or remove features, and we may stop offering the service; if we do, we'll try to give page owners reasonable notice first. If we ever offer paid features, they'll have their own terms that we'll show you before you pay.</p>
+
+  <h2>Our name</h2>
+  <p>The {{ SITE_NAME }} name, logo and site design are ours. These terms don't give you any right to use them except to link to your page.</p>
+
+  <h2>Ending your use</h2>
+  <p>You can delete your page and account at any time from the edit page. The sections of these terms that by their nature should last (such as ownership, disclaimers, limits of liability and indemnity) still apply after that.</p>
+
+  <h2>Disclaimers</h2>
+  <p>{{ SITE_NAME }} is provided "as is" and "as available". To the fullest extent the law allows, we make no warranties of any kind, express or implied, including merchantability, fitness for a particular purpose, non-infringement, or that the site will always be available, secure or error-free. We're not responsible for what businesses or other users put on their pages or for websites they link to.</p>
+
+  <h2>Limit of liability</h2>
+  <p>To the fullest extent the law allows, {{ LEGAL.name }} won't be liable for any indirect, incidental, special, consequential or punitive damages, or for lost profits, revenue, data or business, arising from {{ SITE_NAME }} or these terms. Our total liability for any claim is limited to $100. Some places don't allow some of these limits, so they may not all apply to you.</p>
+
+  <h2>Indemnity</h2>
+  <p>If someone makes a claim against us because of your page, your content or your breaking these terms or the law, you'll cover our reasonable costs of dealing with it, including legal fees.</p>
+
+  {% if LEGAL.state %}<h2>Governing law</h2>
+  <p>These terms are governed by the laws of the State of {{ LEGAL.state }} and applicable U.S. federal law, without regard to conflict-of-law rules. Any dispute will be handled in the state or federal courts located in {{ LEGAL.state }}, and you and we agree to those courts' jurisdiction.</p>{% endif %}
+
+  <h2>Changes to these terms</h2>
+  <p>We may update these terms. We'll change the date at the top, and for significant changes we'll email page owners before they take effect. Using {{ SITE_NAME }} after that means you accept the new terms.</p>
+
+  <h2>Everything else</h2>
+  <p>These terms and the Privacy policy are the whole agreement between us about {{ SITE_NAME }}. If part of them can't be enforced, the rest still applies. If we don't enforce something straight away, we haven't given up the right to. You can't transfer these terms without our agreement; we can transfer them if the business changes hands.</p>
+
+  <h2>Contact</h2>
+  <p>{% if LEGAL.contact %}Email <a href="mailto:{{ LEGAL.contact }}">{{ LEGAL.contact }}</a>.{% else %}Reply to any email from us.{% endif %}</p>
+</article>
+{% endblock %}

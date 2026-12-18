@@ -34,6 +34,12 @@ def site(request):
         "PRO_ENABLED": settings.PRO_ENABLED,
         "ADVERTISE_ENABLED": settings.ADVERTISE_ENABLED,
         "REDDIT_PIXEL": bool(settings.REDDIT_PIXEL_ID),
+        "LEGAL": {
+            "name": settings.LEGAL_NAME,
+            "state": settings.LEGAL_STATE,
+            "contact": settings.PRIVACY_CONTACT_EMAIL,
+            "address": settings.MAILING_ADDRESS,
+        },
         "SOCIAL_PROVIDERS": _social(),
         "PRICE_DISPLAY": settings.PRICE_DISPLAY,
         "PRICE_DISPLAY_ALL": settings.PRICE_DISPLAY_ALL if settings.STRIPE_PRICE_ID_ALL else "",

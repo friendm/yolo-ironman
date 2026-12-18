@@ -473,6 +473,14 @@ def about(request):
     return render(request, "bio/about.html")
 
 
+def terms(request):
+    return render(request, "bio/terms.html")
+
+
+def privacy(request):
+    return redirect(reverse("bio:about") + "#privacy", permanent=True)
+
+
 def robots(request):
     return HttpResponse("User-agent: *\nDisallow: /go/\nDisallow: /edit\nDisallow: /login\n", content_type="text/plain")
 

@@ -702,3 +702,45 @@ def test_public_page_shows_its_qr_code_and_share_buttons(client):
     assert "<script" not in html  # public pages stay script-free
     image = client.get(qr)
     assert image.status_code == 200 and image["Content-Type"] == "image/svg+xml"
+
+
+@pytest.mark.django_db
+def test_terms_page_and_footer(client, settings):
+    settings.LEGAL_NAME = "Acme Pages LLC"
+    settings.LEGAL_STATE = "Florida"
+    settings.CONTACT_EMAIL = "help@example.com"
+    page = client.get(reverse("bio:terms")).content.decode()
+    assert "Terms of service" in page
+    assert "Acme Pages LLC" in page
+    assert "laws of the State of Florida" in page
+    assert "help@example.com" in page
+    assert "doesn&#x27;t verify licenses" in page or "doesn't verify licenses" in page
+    home = client.get("/").content.decode()
+    assert reverse("bio:terms") in home
+    assert "By claiming a page you agree" in home
+
+
+@pytest.mark.django_db
+def test_terms_without_state_has_no_governing_law(client, settings):
+    settings.LEGAL_STATE = ""
+    assert "Governing law" not in client.get(reverse("bio:terms")).content.decode()
+
+
+@pytest.mark.django_db
+def test_privacy_section_and_redirect(client):
+    page = client.get(reverse("bio:about")).content.decode()
+    assert 'id="privacy"' in page and "under 13" in page
+    response = client.get("/privacy")
+    assert response.status_code == 301 and response["Location"].endswith("/about#privacy")
+
+
+@pytest.mark.django_db
+def test_public_page_disclaimer_and_report_link(client, settings):
+    settings.CONTACT_EMAIL = "help@example.com"
+    make_page(license="EC123", is_live=True, setup_done=True)
+    html = client.get("/mikeselectric", **BROWSER).content.decode()
+    assert "check licenses, insurance or reviews" in html
+    assert "mailto:help@example.com?subject=Report" in html
+    assert "<script" not in html
+    settings.CONTACT_EMAIL = ""
+    assert "Report this page" not in client.get("/mikeselectric", **BROWSER).content.decode()

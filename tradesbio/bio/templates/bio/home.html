@@ -16,6 +16,7 @@
       {% include "bio/_field.html" with field=form.email %}
       <button class="btn btn-primary btn-block" type="submit">Get my free page</button>
       <p class="fine">No password. We email you a sign-in link. Already have a page? <a href="{% url 'bio:login' %}">Sign in</a>.</p>
+      <p class="fine">By claiming a page you agree to the <a href="{% url 'bio:terms' %}">Terms</a> and <a href="{% url 'bio:about' %}#privacy">Privacy policy</a>.</p>
     </form>
   </div>
   <div class="hero-demo" aria-hidden="true">

@@ -2,7 +2,12 @@ from django.conf import settings
 
 
 def site(request):
-    return {"SITE_NAME": settings.SITE_NAME, "SITE_URL": settings.SITE_URL, "GA_ID": analytics_id(request)}
+    return {
+        "SITE_NAME": settings.SITE_NAME,
+        "SITE_URL": settings.SITE_URL,
+        "GA_ID": analytics_id(request),
+        "LEGAL": {"name": settings.LEGAL_NAME, "state": settings.LEGAL_STATE, "contact": settings.CONTACT_EMAIL},
+    }
 
 
 def analytics_id(request) -> str:

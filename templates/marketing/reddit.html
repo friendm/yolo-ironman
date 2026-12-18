@@ -22,6 +22,7 @@
       <button type="submit" class="button large">Send me this week's leads</button>
     </form>
     <p class="small">You'll get a link to confirm your email, then this week's permits straight away.</p>
+    <p class="small agree">By signing up you agree to the <a href="{% url 'marketing:terms' %}">Terms</a> and <a href="{% url 'marketing:privacy' %}">Privacy policy</a>.</p>
     {% if SOCIAL_PROVIDERS %}<div class="social-after">
       <div class="or"><span>or sign up with</span></div>
       {% include "accounts/_social_buttons.html" with next="" %}

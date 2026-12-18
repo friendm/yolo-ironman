@@ -21,6 +21,7 @@
   <form method="post" enctype="multipart/form-data">{% csrf_token %}
     {% include "_form.html" %}
     <div class="form-actions">
+      <p class="small agree">By paying you agree to the <a href="{% url 'marketing:terms' %}">Terms</a>, including the sponsor terms.</p>
       <button type="submit" class="button" name="action" value="pay">Continue to payment</button>
       <button type="submit" class="button secondary" name="action" value="preview">Preview</button>
     </div>
