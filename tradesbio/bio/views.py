@@ -1,3 +1,4 @@
+import base64
 import hashlib
 import io
 import logging
@@ -333,10 +334,11 @@ def delete_account(request):
     if request.method == "POST":
         if request.POST.get("confirm", "").strip() == "DELETE":
             user = request.user
-            photo = page.license_photo
+            files = [page.license_photo, page.logo]
             logout(request)
             user.delete()
-            images.delete(photo)
+            for stored in files:
+                images.delete(stored)
             messages.success(request, "Your page and account are deleted.")
             return redirect("bio:home")
         return render(request, "bio/delete.html", {"page": page, "wrong": True}, status=400)
@@ -362,13 +364,22 @@ def page_view(request, handle):
 
 
 def license_photo(request, handle, name):
-    """A page's license photo, read from storage, for anyone who can see the page. The random file name changes
-    on every upload, so it can be cached for a long time."""
+    return _stored_image(request, handle, name, "license_photo")
+
+
+def logo(request, handle, name):
+    return _stored_image(request, handle, name, "logo")
+
+
+def _stored_image(request, handle, name, field):
+    """A page's logo or license photo, read from storage, for anyone who can see the page. The random file name
+    changes on every upload, so it can be cached for a long time."""
     page = _public_page(request, handle)
-    if not page.license_photo or page.license_photo.name.rsplit("/", 1)[-1] != name:
-        raise Http404("Unknown photo")
+    stored = getattr(page, field)
+    if not stored or stored.name.rsplit("/", 1)[-1] != name:
+        raise Http404("Unknown image")
     try:
-        handle_ = page.license_photo.open("rb")
+        handle_ = stored.open("rb")
     except (FileNotFoundError, OSError) as exc:
         raise Http404("Photo missing") from exc
     response = FileResponse(handle_, content_type="image/png" if name.endswith(".png") else "image/jpeg")
@@ -395,6 +406,22 @@ def _vcard_escape(value: str) -> str:
     return value.replace("\\", "\\\\").replace("\n", "\\n").replace(",", "\\,").replace(";", "\\;")
 
 
+def _vcard_photo(page) -> str:
+    """The logo inside the contact card, so it shows next to their name in the phone's contacts. Folded into
+    75-character lines, as vCard 3.0 asks."""
+    if not page.logo:
+        return ""
+    try:
+        with page.logo.open("rb") as f:
+            data = base64.b64encode(f.read()).decode()
+    except OSError:
+        log.warning("couldn't read the logo of %s for its contact card", page.handle, exc_info=True)
+        return ""
+    kind = "PNG" if page.logo.name.endswith(".png") else "JPEG"
+    line = f"PHOTO;ENCODING=b;TYPE={kind}:{data}"
+    return "\r\n ".join(line[i : i + 74] for i in range(0, len(line), 74))
+
+
 @cache_control(max_age=300)
 def vcard(request, handle):
     page = _public_page(request, handle)
@@ -409,6 +436,9 @@ def vcard(request, handle):
     note = " · ".join(v for v in [page.service_area, f"License {page.license}" if page.license else ""] if v)
     if note:
         lines.append(f"NOTE:{_vcard_escape(note)}")
+    photo = _vcard_photo(page)
+    if photo:
+        lines.append(photo)
     lines.append("END:VCARD")
     response = HttpResponse("\r\n".join(lines) + "\r\n", content_type="text/vcard; charset=utf-8")
     response["Content-Disposition"] = f'attachment; filename="{page.handle}.vcf"'

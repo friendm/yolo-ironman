@@ -581,3 +581,84 @@ def test_a_link_missing_its_address_says_which_box_and_keeps_the_name(client, wh
     assert not page.links.exists()
     # Shown once: a reload gives a clean form again.
     assert "Paste or type the web address" not in client.get(response.url).content.decode()
+
+
+def _logo(size=300, transparent=True):
+    from django.core.files.uploadedfile import SimpleUploadedFile
+    from PIL import Image
+
+    out = io.BytesIO()
+    Image.new("RGBA" if transparent else "RGB", (size, size), (249, 115, 22, 255)).save(out, "PNG")
+    return SimpleUploadedFile("logo.png", out.getvalue(), content_type="image/png")
+
+
+@pytest.mark.django_db
+def test_logo_replaces_the_initials_and_goes_in_the_contact_card(client):
+    page = make_page(name="Mike's Electric")
+    client.force_login(page.owner)
+    assert ">ME<" in client.get("/mikeselectric", **BROWSER).content.decode()
+    response = client.post("/edit", _edit_data(page, **{"page-logo": _logo()}))
+    assert response.status_code == 302
+    page.refresh_from_db()
+    assert page.logo.name.startswith("logos/") and page.logo.name.endswith(".png")  # see-through stays PNG
+    public = client.get("/mikeselectric", **BROWSER).content.decode()
+    assert page.logo_url in public and ">ME<" not in public and "has-logo" in public
+    client.logout()
+    image = client.get(page.logo_url)
+    assert image.status_code == 200 and image["Content-Type"] == "image/png"
+    assert image["Content-Security-Policy"] == "default-src 'none'; sandbox"
+    card = client.get(reverse("bio:vcard", args=["mikeselectric"])).content.decode()
+    assert "PHOTO;ENCODING=b;TYPE=PNG:" in card
+    assert all(len(line) <= 75 for line in card.split("\r\n"))
+
+
+@pytest.mark.django_db
+def test_logo_can_be_removed_and_keeps_the_license_photo(client):
+    from django.core.files.storage import default_storage
+
+    page = make_page()
+    client.force_login(page.owner)
+    client.post("/edit", _edit_data(page, **{"page-logo": _logo(), "page-license_photo": _photo()}))
+    page.refresh_from_db()
+    logo, license_photo = page.logo.name, page.license_photo.name
+    assert logo and license_photo
+    client.post("/edit", _edit_data(page, **{"page-remove_logo": "on"}))
+    page.refresh_from_db()
+    assert not page.logo and not default_storage.exists(logo)
+    assert page.license_photo.name == license_photo and default_storage.exists(license_photo)
+
+
+@pytest.mark.django_db
+def test_logo_must_be_a_real_image_of_a_usable_size(client):
+    page = make_page()
+    client.force_login(page.owner)
+    response = client.post("/edit", _edit_data(page, **{"page-logo": _logo(size=40)}))
+    assert response.status_code == 400 and "at least 100 pixels" in response.content.decode()
+    page.refresh_from_db()
+    assert not page.logo
+
+
+@pytest.mark.django_db
+def test_setup_look_step_takes_a_logo(client):
+    page = make_page()
+    client.force_login(page.owner)
+    html = client.get("/setup/look").content.decode()
+    assert 'name="page-logo"' in html and "replaces the initials" in html
+    response = client.post("/setup/look", {"page-theme": "slate", "page-logo": _logo(transparent=False)})
+    assert response.status_code == 302
+    page.refresh_from_db()
+    assert page.logo.name.endswith(".jpg") and page.theme == "slate"
+    assert page.logo_url in client.get("/setup/share").content.decode()  # the preview shows it
+
+
+@pytest.mark.django_db
+def test_deleting_the_account_deletes_the_logo(client):
+    from django.core.files.storage import default_storage
+
+    page = make_page()
+    client.force_login(page.owner)
+    client.post("/edit", _edit_data(page, **{"page-logo": _logo()}))
+    page.refresh_from_db()
+    name = page.logo.name
+    client.post("/edit/delete-account", {"confirm": "DELETE"})
+    assert not default_storage.exists(name)

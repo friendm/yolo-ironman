@@ -1,4 +1,4 @@
-"""License photos: checked, cleaned and stored, then served by the site itself (a copy of New Pulls'
+"""Logos and license photos: checked, cleaned and stored, then served by the site itself (a copy of New Pulls'
 sponsors/images.py, since TradesBio deploys only its own folder).
 
 Every upload is decoded and re-encoded with Pillow: only real JPEG, PNG or WebP pictures get through, camera
@@ -32,8 +32,12 @@ def enabled() -> bool:
     return bool(settings.LICENSE_PHOTOS_ENABLED)
 
 
-def clean(upload) -> ContentFile:
-    """Validate an uploaded file and return a cleaned copy, ready to assign to Page.license_photo."""
+LOGO_MIN_SIDE = 100  # small logos are fine: they're shown in a 92-pixel circle
+LOGO_MAX_SIDE = 512
+
+
+def clean(upload, min_side: int = MIN_SIDE, max_side: int = MAX_SIDE) -> ContentFile:
+    """Validate an uploaded file and return a cleaned copy, ready to assign to Page.license_photo or Page.logo."""
     if upload.size > MAX_BYTES:
         raise ValidationError("Use a photo under 5 MB.")
     try:
@@ -47,15 +51,15 @@ def clean(upload) -> ContentFile:
         raise ValidationError("Upload a JPEG, PNG or WebP image.")
     if width * height > MAX_PIXELS:
         raise ValidationError("That image is too large. Use one under 40 megapixels.")
-    if min(width, height) < MIN_SIDE:
-        raise ValidationError(f"Use an image at least {MIN_SIDE} pixels on each side.")
+    if min(width, height) < min_side:
+        raise ValidationError(f"Use an image at least {min_side} pixels on each side.")
     upload.seek(0)
     with Image.open(upload) as img:
         img = ImageOps.exif_transpose(img)  # phone photos: apply the rotation, then the EXIF is dropped
-        img.thumbnail((MAX_SIDE, MAX_SIDE), Image.Resampling.LANCZOS)
-        alpha = img.mode in ("RGBA", "LA") or (img.mode == "P" and "transparency" in img.info)
+        img.thumbnail((max_side, max_side), Image.Resampling.LANCZOS)
+        alpha = img.mode in ("RGBA", "LA", "PA") or (img.mode == "P" and "transparency" in img.info)
         out = io.BytesIO()
-        if alpha:  # a scan saved with transparency stays PNG
+        if alpha:  # a logo or scan with a see-through background stays PNG
             img.convert("RGBA").save(out, "PNG", optimize=True)
             ext = "png"
         else:
@@ -70,4 +74,4 @@ def delete(field_file) -> None:
         try:
             field_file.storage.delete(field_file.name)
         except Exception:
-            log.warning("couldn't delete old license photo %s", field_file.name, exc_info=True)
+            log.warning("couldn't delete old image %s", field_file.name, exc_info=True)

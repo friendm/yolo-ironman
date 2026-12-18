@@ -45,6 +45,7 @@ class Page(models.Model):
     email = models.EmailField("contact email", blank=True)
     license = models.CharField("license number", max_length=60, blank=True)
     license_photo = models.ImageField("license photo", upload_to="licenses/", blank=True)
+    logo = models.ImageField(upload_to="logos/", blank=True, help_text="Shown instead of the initials.")
     theme = models.CharField(max_length=10, choices=THEMES, default="slate")
     is_live = models.BooleanField("page is public", default=True)
     is_disabled = models.BooleanField(default=False, help_text="Hidden by an admin (abuse). The owner can't undo it.")
@@ -82,6 +83,13 @@ class Page(models.Model):
         if not self.license_photo:
             return ""
         return reverse("bio:license_photo", args=[self.handle, self.license_photo.name.rsplit("/", 1)[-1]])
+
+    @property
+    def logo_url(self) -> str:
+        """Served by the site (bio:logo), like the license photo."""
+        if not self.logo:
+            return ""
+        return reverse("bio:logo", args=[self.handle, self.logo.name.rsplit("/", 1)[-1]])
 
     @property
     def phone_digits(self) -> str:

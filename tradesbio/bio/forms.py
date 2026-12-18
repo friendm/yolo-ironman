@@ -42,6 +42,15 @@ class LoginForm(forms.Form):
 
 
 class PageForm(forms.ModelForm):
+    logo = forms.ImageField(
+        label="Logo (optional)",
+        required=False,
+        help_text=(
+            "Shown in the circle at the top of your page instead of your initials. JPEG, PNG or WebP, up to 5 MB."
+        ),
+        widget=forms.FileInput,
+    )
+    remove_logo = forms.BooleanField(label="Remove my logo (show initials)", required=False)
     license_photo = forms.ImageField(
         label="Photo of your license (optional)",
         required=False,
@@ -65,39 +74,55 @@ class PageForm(forms.ModelForm):
         labels = {"handle": "Page name"}
         help_texts = {"handle": "Your address: tradesbio.com/<name>. Changing it breaks QR codes you've printed."}
 
-    field_order = ["handle", "name", "trade", "service_area", "bio", "phone", "show_text", "email", "license",
-                   "license_photo", "remove_license_photo", "theme", "is_live"]  # fmt: skip
+    field_order = ["handle", "name", "trade", "logo", "remove_logo", "service_area", "bio", "phone", "show_text",
+                   "email", "license", "license_photo", "remove_license_photo", "theme", "is_live"]  # fmt: skip
+
+    # Uploaded images: the field, and the smallest and largest size kept (bio/images.py).
+    IMAGES = {
+        "logo": (images.LOGO_MIN_SIDE, images.LOGO_MAX_SIDE),
+        "license_photo": (images.MIN_SIDE, images.MAX_SIDE),
+    }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        if not images.enabled():  # no durable storage: number only
-            del self.fields["license_photo"], self.fields["remove_license_photo"]
-            return
-        self.fields["license_photo"].widget.attrs["accept"] = images.ACCEPT
-        if not self.instance.license_photo:
-            del self.fields["remove_license_photo"]
+        for name in self.IMAGES:
+            if not images.enabled():  # no durable storage: no uploads
+                del self.fields[name], self.fields[f"remove_{name}"]
+                continue
+            self.fields[name].widget.attrs["accept"] = images.ACCEPT
+            if not getattr(self.instance, name):
+                del self.fields[f"remove_{name}"]
 
     def clean_handle(self):
         return clean_handle_value(self.cleaned_data["handle"], self.instance)
 
+    def _clean_image(self, name):
+        upload = self.cleaned_data.get(name)
+        return images.clean(upload, *self.IMAGES[name]) if upload else None
+
+    def clean_logo(self):
+        return self._clean_image("logo")
+
     def clean_license_photo(self):
-        upload = self.cleaned_data.get("license_photo")
-        return images.clean(upload) if upload else None
+        return self._clean_image("license_photo")
 
     def save(self, commit=True):
         page = super().save(commit=False)
-        old = Page.objects.filter(pk=page.pk).values_list("license_photo", flat=True).first() if page.pk else ""
-        new_photo = self.cleaned_data.get("license_photo")
-        if new_photo:
-            page.license_photo = new_photo
-        elif self.cleaned_data.get("remove_license_photo"):
-            page.license_photo = ""
-        else:
-            page.license_photo = old or ""
+        names = list(self.IMAGES)
+        saved = Page.objects.filter(pk=page.pk).values(*names).first() if page.pk else None
+        old = saved or dict.fromkeys(names, "")
+        for name in names:
+            if self.cleaned_data.get(name):
+                setattr(page, name, self.cleaned_data[name])
+            elif self.cleaned_data.get(f"remove_{name}"):
+                setattr(page, name, "")
+            else:  # not on this form, or left empty: keep what's there
+                setattr(page, name, old[name] or "")
         if commit:
             page.save()
-            if old and old != page.license_photo.name:
-                images.delete(Page(license_photo=old).license_photo)
+            for name in names:
+                if old[name] and old[name] != getattr(page, name).name:
+                    images.delete(getattr(Page(**{name: old[name]}), name))
         return page
 
     def clean_phone(self):
@@ -142,7 +167,7 @@ def step_form(fields: tuple[str, ...]) -> type[forms.ModelForm]:
     base = forms.modelform_factory(Page, form=PageForm, fields=list(fields), widgets=widgets)
     # PageForm declares the photo fields itself, so a factory form would show them on every step; keep them to
     # the step that asks for the photo (its "remove" box goes with it).
-    wanted = set(fields) | ({"remove_license_photo"} if "license_photo" in fields else set())
+    wanted = set(fields) | {f"remove_{name}" for name in PageForm.IMAGES if name in fields}
 
     class StepForm(base):
         def __init__(self, *args, **kwargs):

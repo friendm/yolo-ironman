@@ -134,13 +134,18 @@ STEPS: tuple[Step, ...] = (
     ),
     Step(
         slug="look",
-        title="Colours",
-        heading="Pick your colours",
+        title="Logo and colours",
+        heading="Make it look like your business",
         why=(
-            "Matching your truck, uniform or logo makes your page feel like your business, so customers know it's "
-            "really you. Every theme is high-contrast and easy to read outdoors."
+            "Your logo and colours matching your truck, uniform and cards make the page feel like your business, so "
+            "customers know it's really you. Every theme is high-contrast and easy to read outdoors."
         ),
-        fields=("theme",),
+        tips=(
+            "Add your logo and it replaces the initials at the top of your page. A square logo on a plain "
+            "background looks best in the circle.",
+            "No logo yet? Skip it: your initials look clean too.",
+        ),
+        fields=("logo", "theme"),
     ),
     Step(
         slug="share",
