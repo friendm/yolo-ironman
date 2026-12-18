@@ -278,3 +278,6 @@ fieldset.field.choices legend { font-weight: 600; font-size: 15px; padding: 0; m
 .leads-card { border: 2px solid var(--accent); margin-top: 16px; }
 .leads-card h2 { font-size: 19px; margin: 4px 0 8px; }
 .leads-card .kicker { margin: 0; }
+
+.domain-card ol { padding-left: 20px; margin: 10px 0 14px; }
+.domain-card ol li { margin-bottom: 6px; }

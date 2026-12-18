@@ -32,6 +32,9 @@ Sign-in emails print to the console unless `RESEND_API_KEY` is set. To check ema
 | `DEFAULT_FROM_EMAIL` | `TradesBio <hello@mail.tradesbio.com>` (the domain must be verified in Resend) |
 | `ADMIN_URL` | optional secret admin path, e.g. `manage-<random>`; no admin without it |
 | `SENTRY_DSN` | optional |
+| `DOMAIN_AFFILIATE_URL` | optional, your domain affiliate link (e.g. GoDaddy via CJ Affiliate). Shows a "Want your own web address?" card in the editor after setup, with an affiliate disclosure |
+| `DOMAIN_AFFILIATE_NAME` | optional, the company that link goes to; default `GoDaddy` |
+| `NEWPULLS_URL` | optional, default `https://newpulls.com`; empty hides the "Get leads today" card |
 | `LEGAL_NAME` | optional, the business that runs TradesBio (e.g. `Acme LLC`), shown in the terms and footer |
 | `LEGAL_STATE` | optional, the state whose law governs the terms; the governing-law section is hidden until set |
 | `CONTACT_EMAIL` | optional, for privacy requests and "Report this page" links |

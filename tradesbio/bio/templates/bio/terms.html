@@ -37,7 +37,10 @@
   <h2>A free service that may change</h2>
   <p>{{ SITE_NAME }} is free. We may add, change or remove features, and we may stop offering the service; if we do, we'll try to give page owners reasonable notice first. If we ever offer paid features, they'll have their own terms that we'll show you before you pay.</p>
 
-  <h2>Our name</h2>
+  {% if DOMAIN.url %}<h2>Links to other companies</h2>
+  <p>We suggest a few outside services, such as {{ DOMAIN.name }} for buying a domain. Some of these are affiliate links: we may earn a fee if you buy through them, at no extra cost to you. Those companies' own terms and privacy policies apply to anything you do with them.</p>
+
+  {% endif %}<h2>Our name</h2>
   <p>The {{ SITE_NAME }} name, logo and site design are ours. These terms don't give you any right to use them except to link to your page.</p>
 
   <h2>Ending your use</h2>

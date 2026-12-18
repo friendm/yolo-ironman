@@ -826,3 +826,23 @@ def test_new_pulls_is_offered_after_setup(client, settings):
     assert "utm_campaign=editor" in client.get("/edit").content.decode()
     settings.NEWPULLS_URL = ""
     assert "Get leads today" not in client.get("/edit").content.decode()
+
+
+@pytest.mark.django_db
+def test_domain_card_hidden_until_an_affiliate_link_is_set(client, settings):
+    settings.DOMAIN_AFFILIATE_URL = ""
+    page = make_page(setup_done=True)
+    client.force_login(page.owner)
+    assert "Want your own web address?" not in client.get("/edit").content.decode()
+    assert "affiliate" not in client.get("/terms").content.decode()
+
+    settings.DOMAIN_AFFILIATE_URL = "https://www.anrdoezrs.net/click-123-456"
+    html = client.get("/edit").content.decode()
+    assert "Want your own web address?" in html
+    assert 'href="https://www.anrdoezrs.net/click-123-456" target="_blank" rel="sponsored noopener"' in html
+    assert "may earn a fee" in html
+    assert page.public_url in html
+    assert "affiliate links" in client.get("/terms").content.decode()
+
+    Page.objects.update(setup_done=False)
+    assert "Want your own web address?" not in client.get("/edit").content.decode()
