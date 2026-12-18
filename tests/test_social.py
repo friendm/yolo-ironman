@@ -56,7 +56,9 @@ def test_new_google_user_gets_a_confirmed_account_and_the_free_pages_prefill(mai
     assert user.email_confirmed_at is not None and not user.has_usable_password()
     assert user.digest.jurisdictions == ["City of Atlanta, GA"] and user.digest.targets == ["roofing"]
     assert resp.url == reverse("digests:preferences")
-    assert request.user == user and mailoutbox == []  # Google verified it: no confirmation email
+    # Google verified the address: no confirmation email, just the welcome (no roofing permits yet, so it says so).
+    assert request.user == user and len(mailoutbox) == 1
+    assert mailoutbox[0].subject.startswith("Welcome to") and "Confirm" not in mailoutbox[0].subject
 
 
 def test_google_signs_in_to_my_confirmed_account_and_keeps_my_password():

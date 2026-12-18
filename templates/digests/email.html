@@ -1,12 +1,20 @@
 {% extends "emails/_base.html" %}
 {% block width %}680{% endblock %}
-{% block preheader %}{% if welcome %}Your first {{ count }} lead{{ count|pluralize }} from the past {{ welcome }} are inside.{% else %}{{ count }} new permit{{ count|pluralize }} in your areas{% endif %}{% if groups %}: {% for jurisdiction, permits in groups %}{{ jurisdiction }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}.{% endblock %}
+{% block preheader %}{% if welcome and not count %}Your digest is set up. Here's what happens next{% elif welcome %}Your first {{ count }} lead{{ count|pluralize }} from the past {{ welcome }} are inside.{% else %}{{ count }} new permit{{ count|pluralize }} in your areas{% endif %}{% if groups %}: {% for jurisdiction, permits in groups %}{{ jurisdiction }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}.{% endblock %}
 {% block content %}
 {% if welcome %}
 <div style="font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#6d5dfc;margin-bottom:6px;">You're in</div>
 <h1 style="margin:0 0 8px;font-size:24px;line-height:1.25;color:#14121f;">Welcome to {{ SITE_NAME }}</h1>
+{% if not areas %}
+<p style="margin:0 0 6px;">Your digest is almost ready: <strong>pick the city or county you work in</strong> and we'll email you its new permits. Your regular digest arrives <strong>{{ next_digest }}</strong>.</p>
+<p style="margin:12px 0 8px;"><a href="{{ preferences_url }}" style="display:inline-block;background:#6d5dfc;color:#ffffff;font-weight:700;text-decoration:none;padding:12px 20px;border-radius:10px;">Pick your area</a></p>
+{% elif not count %}
+<p style="margin:0 0 6px;">Your digest is set up for <strong>{{ areas|join:", " }}</strong>{% if lead_types %} ({{ lead_types|join:", " }}){% endif %}. There were no matching permits in the past month, so there's nothing to send yet. We check for new permits every morning, and your regular digest arrives <strong>{{ next_digest }}</strong> whenever there's something new.</p>
+<p style="margin:0 0 4px;font-size:14px;">Want more leads? <a href="{{ preferences_url }}" style="color:#6d5dfc;font-weight:600;">Add lead types or change your area</a>.</p>
+{% else %}
 <p style="margin:0 0 6px;">Here are the <strong>{{ count }} permit{{ count|pluralize }}</strong> from the past {{ welcome }} that match your areas and lead types, so you can start calling today. Your regular digest arrives <strong>{{ next_digest }}</strong>.</p>
 <p style="margin:0 0 4px;font-size:14px;"><a href="{{ preferences_url }}" style="color:#6d5dfc;font-weight:600;">Change areas or lead types</a></p>
+{% endif %}
 {% else %}
 <h1 style="margin:0 0 4px;font-size:22px;line-height:1.25;color:#14121f;">{{ count }} new permit{{ count|pluralize }}</h1>
 {% endif %}
