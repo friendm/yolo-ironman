@@ -43,3 +43,57 @@ def opt_out(request):
         "marketing/opt_out.html",
         {"opted_out": opted_out(request), "gpc": request.headers.get("Sec-GPC") == "1"},
     )
+
+
+# Where a Reddit ad sends people when it doesn't name an area (the ads run in Atlanta first).
+LANDING_DEFAULT_AREA = "City of Atlanta, GA"
+LANDING_ROWS = 6
+
+
+def reddit(request):
+    """The landing page for Reddit ads: what the digest is, real permits from the ad's area, and the free
+    sign-up form, pre-filled from the ad's link (?area=…&target=…). The utm tags on the link are saved by
+    AttributionMiddleware like on any page. Kept out of search results: it's for ad clicks."""
+    from accounts.forms import FreeSignupForm
+    from accounts.social import PREFILL_KEY
+    from digests.models import metro_area_choices
+    from permits.leads import TARGETS
+    from records.public import WINDOW_DAYS, _split, area_summary, area_url
+
+    offered = {value for _metro, options in metro_area_choices() for value, _label in options}
+    area = request.GET.get("area", "")
+    if area not in offered:
+        area = LANDING_DEFAULT_AREA if LANDING_DEFAULT_AREA in offered else ""
+    targets = [t for t in request.GET.getlist("target") if t in TARGETS]
+    initial = {"area": area, "targets": targets}
+    # "Continue with Google / Microsoft" keeps the area and lead types, as on the sign-up page.
+    request.session[PREFILL_KEY] = {"area": area or None, "targets": targets}
+
+    form = FreeSignupForm(initial=initial)
+    # Short names here (the sign-up page also says who each type is for), so the form fits beside the copy.
+    form.fields["targets"].choices = [(k, label) for k, (label, _who) in TARGETS.items()]
+
+    rows, total, by_target = [], 0, []
+    if area:
+        summary = area_summary(area)
+        focus = targets[0] if len(targets) == 1 else ""
+        rows = summary["rows"].get(focus, [])[:LANDING_ROWS]
+        total = summary["totals"].get(focus, 0)
+        by_target = sorted(
+            ((TARGETS[k][0], n) for k, n in summary["counts"].items() if k in TARGETS), key=lambda t: -t[1]
+        )[:6]
+    return render(
+        request,
+        "marketing/reddit.html",
+        {
+            "form": form,
+            "area": area,
+            "area_name": _split(area)[0] if area else "",
+            "area_page": area_url(area) if area else "",
+            "focus_label": TARGETS[targets[0]][0] if len(targets) == 1 else "",
+            "rows": rows,
+            "total": total,
+            "by_target": by_target,
+            "window_days": WINDOW_DAYS,
+        },
+    )
