@@ -4,6 +4,20 @@ from permits.leads import TARGETS
 
 from .models import DigestPreference, jurisdiction_choices
 
+# A digest covers one state; the one metro that crosses state lines can mix its states.
+CROSS_STATE_METROS = {"washington"}
+
+
+def one_state(areas) -> bool:
+    """Whether these areas are all in one state, or all in a metro that crosses state lines (Washington, DC)."""
+    from permits.metros import metro_of
+    from permits.sources import state_of
+
+    if len({state_of(a) for a in areas}) <= 1:
+        return True
+    metros = {metro_of(a) for a in areas}
+    return len(metros) == 1 and metros <= CROSS_STATE_METROS
+
 
 def target_choices() -> list[tuple[str, str]]:
     return [(key, f"{label} — {who}") for key, (label, who) in TARGETS.items()]
@@ -15,7 +29,7 @@ class PreferenceForm(forms.ModelForm):
         widget=forms.CheckboxSelectMultiple,
         required=True,
         label="Areas",
-        help_text="Pick the cities and counties you cover.",
+        help_text="Pick the cities and counties you cover, in one state.",
         error_messages={"required": "Pick at least one area."},
     )
 
@@ -40,6 +54,11 @@ class PreferenceForm(forms.ModelForm):
             self.fields[
                 "jurisdictions"
             ].help_text = f"Your Pro plan covers the {name(plan.metro)} metro: pick any of its cities and counties."
+        elif plan is not None and plan.paid:
+            self.fields["jurisdictions"].help_text = (
+                "Pick the cities and counties you cover, in one state. The Washington, DC metro can mix DC, "
+                "Maryland and Virginia."
+            )
         self.fields["jurisdictions"].choices = choices
         if plan is not None and not plan.paid:
             # The free plan's schedule is fixed; its limits are shown up front and checked below.
@@ -56,6 +75,10 @@ class PreferenceForm(forms.ModelForm):
         areas = self.cleaned_data["jurisdictions"]
         if self.plan and self.plan.max_areas and len(areas) > self.plan.max_areas:
             raise forms.ValidationError(f"The free plan covers {self.plan.max_areas} area. Upgrade to Pro for more.")
+        if not one_state(areas):
+            raise forms.ValidationError(
+                "Pick areas in one state. (The Washington, DC metro can mix DC, Maryland and Virginia.)"
+            )
         return areas
 
     def clean_targets(self):
