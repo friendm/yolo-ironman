@@ -1,3 +1,13 @@
+{% if field.field.widget.allow_multiple_selected %}
+<fieldset class="field choices{% if field.errors %} has-error{% endif %}">
+  <legend>{{ field.label }}{% if field.field.required %} <span class="req">(required)</span>{% endif %}</legend>
+  {% if field.help_text %}<small class="help">{{ field.help_text }}</small>{% endif %}
+  {% for e in field.errors %}<small class="error">{{ e }}</small>{% endfor %}
+  <div class="choice-grid">
+    {% for choice in field %}<label class="choice">{{ choice.tag }} <span>{{ choice.choice_label }}</span></label>{% endfor %}
+  </div>
+</fieldset>
+{% else %}
 <div class="field{% if field.errors %} has-error{% endif %}{% if field.field.widget.input_type == 'checkbox' %} check{% endif %}">
   {% if field.field.widget.input_type == 'checkbox' %}
     <label>{{ field }} {{ field.label }}</label>
@@ -8,3 +18,4 @@
   {% if field.help_text %}<small class="help">{{ field.help_text }}</small>{% endif %}
   {% for e in field.errors %}<small class="error">{{ e }}</small>{% endfor %}
 </div>
+{% endif %}

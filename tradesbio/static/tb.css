@@ -218,7 +218,7 @@ body.public { min-height: 100vh; display: flex; flex-direction: column; }
 .idea { justify-self: start; font: inherit; font-weight: 700; font-size: 14px; padding: 6px 12px; border-radius: 999px;
   border: 1px solid var(--accent); background: var(--surface); color: var(--text); cursor: pointer; }
 .idea:hover, .idea[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
-.themes { border: 0; padding: 0; margin: 0 0 8px; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.themes { border: 0; padding: 0; margin: 0 0 8px; display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
 .theme-choice { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--border);
   border-radius: 10px; font-weight: 600; cursor: pointer; }
 .theme-choice:has(input:checked) { border-color: var(--accent); outline: 2px solid var(--accent); }
@@ -263,3 +263,13 @@ body.public { min-height: 100vh; display: flex; flex-direction: column; }
 .photo-now { display: flex; gap: 12px; align-items: center; margin: 0 0 6px; }
 .photo-now img { border-radius: 8px; border: 1px solid var(--border); background: #fff; }
 input[type="file"] { font: inherit; max-width: 100%; }
+
+/* Multi-choice checkboxes (the states you work in). */
+fieldset.field.choices { border: 0; padding: 0; margin: 0 0 14px; min-width: 0; }
+fieldset.field.choices legend { font-weight: 600; font-size: 15px; padding: 0; margin-bottom: 4px; }
+.req { font-weight: 400; color: var(--muted); font-size: 13px; }
+.choice-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 2px 12px; max-height: 320px; overflow-y: auto; padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; margin-top: 6px; }
+.field .choice { display: flex; gap: 8px; align-items: center; font-size: 15px; font-weight: 400; padding: 5px 0; cursor: pointer; }
+.field .choice input { width: 18px; height: 18px; margin: 0; flex: none; }
+.has-error .choice-grid { border-color: var(--danger); }
+.serves { font-size: 14px; margin: 2px 0 6px; opacity: 0.85; }

@@ -184,6 +184,8 @@ def _owner_page(request) -> Page:
 @login_required
 def edit(request):
     page = _owner_page(request)
+    if request.method == "GET" and (gate := _required_step_redirect(request, page)):
+        return gate
     form = PageForm(request.POST or None, request.FILES or None, instance=page, prefix="page")
     if request.method == "POST" and form.is_valid():
         form.save()
@@ -202,6 +204,15 @@ def edit(request):
     return render(request, "bio/edit.html", context, status=400 if form.errors else 200)
 
 
+def _required_step_redirect(request, page):
+    """Send the owner to a required setup step they haven't filled in (the states they work in), or None."""
+    step = setup.missing_required(page)
+    if step is None:
+        return None
+    messages.info(request, "First, tell customers which states you work in. It's needed before you go on.")
+    return redirect("bio:setup_step", step.slug)
+
+
 @login_required
 def setup_start(request):
     page = _owner_page(request)
@@ -215,6 +226,9 @@ def setup_step(request, slug):
     step = setup.get(slug)
     if step is None:
         raise Http404
+    missing = setup.missing_required(page)
+    if missing and setup.STEPS.index(step) > setup.STEPS.index(missing):
+        return _required_step_redirect(request, page)
     previous, following = setup.neighbours(step)
     next_url = reverse("bio:setup_step", args=[following.slug]) if following else reverse("bio:edit")
     form = (
@@ -229,7 +243,7 @@ def setup_step(request, slug):
             page.save(update_fields=["setup_done", "updated_at"])
             messages.success(request, "You're all set. You can change anything here at any time.")
             return redirect("bio:edit")
-        if "skip" in request.POST:
+        if "skip" in request.POST and not step.required:
             return redirect(next_url)
         if form is not None and form.is_valid():
             form.save()
@@ -436,6 +450,7 @@ def vcard(request, handle):
     note = " · ".join(
         v
         for v in [
+            f"Works in {page.states_text}" if page.states else "",
             page.service_area,
             f"License {page.license}" if page.license else "",
             f"Insured: {page.insurance}" if page.insurance else "",
