@@ -89,6 +89,41 @@ def test_weekly_digest_waits_for_monday():
     assert not pref.is_due(monday + timedelta(days=1))
     pref.last_sent_at = monday - timedelta(days=2)
     assert not pref.is_due(monday)
+    # A new subscriber (nothing sent yet) also waits for Monday: the welcome email covers the days until then.
+    pref.last_sent_at = None
+    assert not pref.is_due(monday + timedelta(days=2)) and pref.is_due(monday)
+
+
+def test_a_new_free_subscriber_gets_the_welcome_now_then_the_digest_on_monday(client, mailoutbox):
+    """Signs up on a Wednesday: welcome email at once, nothing Thursday, the weekly digest on Monday, then
+    nothing until the Monday after."""
+    from records.models import Permit
+
+    from .test_free_plan import confirm_link, signup
+
+    welcome = factories.permit("WELCOME-1", jurisdiction="City of Atlanta, GA", record_type="Residential New")
+    Permit.objects.filter(pk=welcome.pk).update(first_seen_at=timezone.now() - timedelta(days=2))
+    signup(client)
+    link = confirm_link(mailoutbox[0])
+    client.get(link[link.index("/free/") :])
+    assert mailoutbox[-1].subject.startswith("Welcome:") and "WELCOME-1" in mailoutbox[-1].body
+    sent = len(mailoutbox)
+    # Replay the following days, as if they had signed up on a Wednesday.
+    wednesday = datetime(2026, 12, 2, 10, 0, tzinfo=ET)
+    DigestPreference.objects.update(created_at=wednesday)
+
+    def new_permit(record_id, when):
+        q = factories.permit(record_id, jurisdiction="City of Atlanta, GA", record_type="Residential New")
+        Permit.objects.filter(pk=q.pk).update(first_seen_at=when)
+
+    thursday, monday = wednesday + timedelta(days=1), datetime(2026, 12, 7, 6, 0, tzinfo=ET)
+    new_permit("THU-1", thursday - timedelta(hours=2))
+    assert digest.send_due(now=thursday)["sent"] == 0 and len(mailoutbox) == sent  # no digest the next morning
+    assert digest.send_due(now=monday)["sent"] == 1
+    assert "THU-1" in mailoutbox[-1].body and not mailoutbox[-1].subject.startswith("Welcome")
+    new_permit("TUE-1", monday + timedelta(days=1))
+    assert digest.send_due(now=monday + timedelta(days=2))["sent"] == 0
+    assert digest.send_due(now=monday + timedelta(days=7))["sent"] == 1 and "TUE-1" in mailoutbox[-1].body
 
 
 def test_daily_digest_tolerates_an_early_run():

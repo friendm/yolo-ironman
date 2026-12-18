@@ -56,7 +56,7 @@ def test_free_digest_carries_one_sponsor_and_counts_it(mailoutbox):
     paid = factories.user("pro@example.com", active=True)
     DigestPreference.objects.filter(pk=paid.digest.pk).update(created_at=timezone.now() - timedelta(days=1))
     factories.permit("NEW-1", record_type="Residential New")
-    assert digest.send_due()["sent"] == 2
+    assert digest.send_due(now=factories.next_monday())["sent"] == 2  # free digests go out on Mondays
     by_to = {m.to[0]: m for m in mailoutbox}
     free_mail = by_to["free@example.com"]
     assert "Sponsored by Acme Rentals" in free_mail.body and "Dumpsters delivered tomorrow" in free_mail.body
