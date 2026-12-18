@@ -1,0 +1,14 @@
+{# Affiliate offer for a custom domain; hidden until DOMAIN_AFFILIATE_URL is set. #}
+{% if DOMAIN.url %}
+<section class="card domain-card">
+  <h2>Want your own web address?</h2>
+  <p class="muted small">Put <strong>yourbusiness.com</strong> on your truck and cards, and have it open your {{ SITE_NAME }} page. A domain usually costs about $10 to $20 a year.</p>
+  <ol class="small">
+    <li>Buy your domain at {{ DOMAIN.name }}.</li>
+    <li>In {{ DOMAIN.name }}, open the domain's settings and choose <strong>Forwarding</strong> (sometimes called "Forward domain").</li>
+    <li>Forward it to <strong>{{ page.public_url }}</strong>, permanent (301), and save. It can take up to a day to start working.</li>
+  </ol>
+  <a class="btn" href="{{ DOMAIN.url }}" target="_blank" rel="sponsored noopener">Find a domain at {{ DOMAIN.name }}</a>
+  <p class="fine">{{ SITE_NAME }} may earn a fee if you buy through this link. It doesn't change your price.</p>
+</section>
+{% endif %}

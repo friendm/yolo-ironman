@@ -30,6 +30,10 @@ LEGAL_STATE = os.environ.get("LEGAL_STATE", "").strip()
 CONTACT_EMAIL = os.environ.get("CONTACT_EMAIL", "").strip()
 # The sister site recommended once an owner finishes setup ("Get leads today"). Empty turns the card off.
 NEWPULLS_URL = os.environ.get("NEWPULLS_URL", "https://newpulls.com").strip().rstrip("/")
+# Affiliate link for buying a domain (e.g. your GoDaddy link from CJ Affiliate). Empty hides the "Want your own web
+# address?" card in the editor; when set, the card and the terms carry an affiliate disclosure.
+DOMAIN_AFFILIATE_URL = os.environ.get("DOMAIN_AFFILIATE_URL", "").strip()
+DOMAIN_AFFILIATE_NAME = os.environ.get("DOMAIN_AFFILIATE_NAME", "GoDaddy").strip() or "GoDaddy"
 SITE_URL = os.environ.get("SITE_URL", "https://tradesbio.com").rstrip("/")
 
 # Debug pages show settings, so they can never be on in production, whatever DJANGO_DEBUG says.

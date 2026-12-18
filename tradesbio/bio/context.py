@@ -7,6 +7,7 @@ def site(request):
         "SITE_URL": settings.SITE_URL,
         "GA_ID": analytics_id(request),
         "NEWPULLS_URL": settings.NEWPULLS_URL,
+        "DOMAIN": {"url": settings.DOMAIN_AFFILIATE_URL, "name": settings.DOMAIN_AFFILIATE_NAME},
         "LEGAL": {"name": settings.LEGAL_NAME, "state": settings.LEGAL_STATE, "contact": settings.CONTACT_EMAIL},
     }
 
