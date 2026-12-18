@@ -566,3 +566,18 @@ def test_send_test_email_command():
     call_command("send_test_email", "me@example.com", stdout=out)
     assert "Sent to me@example.com" in out.getvalue()
     assert mail.outbox[0].to == ["me@example.com"]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("where, back", [({}, "/edit"), ({"return_to": "setup"}, "/setup/links")])
+def test_a_link_missing_its_address_says_which_box_and_keeps_the_name(client, where, back):
+    page = make_page()
+    client.force_login(page.owner)
+    response = client.post("/edit/links/add", {"link-label": "Google reviews", "link-url": "", **where})
+    assert response.url.startswith(back)
+    html = client.get(response.url).content.decode()
+    assert "Paste or type the web address this link should open." in html
+    assert 'value="Google reviews"' in html
+    assert not page.links.exists()
+    # Shown once: a reload gives a clean form again.
+    assert "Paste or type the web address" not in client.get(response.url).content.decode()

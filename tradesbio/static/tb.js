@@ -34,7 +34,8 @@
     button.addEventListener("click", () => {
       if (!label || !url) return;
       label.value = button.dataset.fillLabel;
-      if (button.dataset.fillPlaceholder) url.placeholder = button.dataset.fillPlaceholder;
+      // Only a hint: shown as "e.g. ..." so it doesn't look filled in. Their own address goes here.
+      if (button.dataset.fillPlaceholder) url.placeholder = `e.g. ${button.dataset.fillPlaceholder}`;
       document.querySelectorAll("[data-fill-label]").forEach((b) => b.setAttribute("aria-pressed", String(b === button)));
       url.focus();
     });

@@ -113,6 +113,7 @@ class LinkForm(forms.ModelForm):
     url = forms.CharField(
         label="Web address",
         max_length=500,
+        error_messages={"required": "Paste or type the web address this link should open."},
         widget=forms.TextInput(attrs={"placeholder": "g.page/your-business", "inputmode": "url"}),
     )
 
@@ -122,6 +123,7 @@ class LinkForm(forms.ModelForm):
         widgets = {
             "label": forms.TextInput(attrs={"placeholder": "Google reviews"}),
         }
+        error_messages = {"label": {"required": "Give the link a name, like “Google reviews”."}}
 
     def clean_url(self):
         url = self.cleaned_data["url"].strip()

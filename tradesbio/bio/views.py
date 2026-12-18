@@ -193,7 +193,7 @@ def edit(request):
         "page": page,
         "form": form,
         "links": links,
-        "link_form": LinkForm(prefix="link"),
+        "link_form": _link_form(request),
         "can_add": len(links) < Link.MAX_PER_PAGE,
         "total_clicks": page.links.aggregate(n=Sum("clicks"))["n"] or 0,
         "resume": None if page.setup_done else setup.resume_step(page),
@@ -247,7 +247,7 @@ def setup_step(request, slug):
         "form": form,
         "links": links,
         "preview_links": links,
-        "link_form": LinkForm(prefix="link"),
+        "link_form": _link_form(request),
         "link_ideas": [idea for idea in setup.LINK_IDEAS if idea.label not in {link.label for link in links}],
         "can_add": len(links) < Link.MAX_PER_PAGE,
         "themes": Page.THEMES,
@@ -269,12 +269,23 @@ def link_add(request):
         link.save()
         messages.success(request, f"Added “{link.label}”.")
     else:
-        for errors in form.errors.values():
-            for error in errors:
-                messages.error(request, error)
+        # Show the form again with what they typed and the problem under the right box.
+        request.session[LINK_DRAFT] = {k: request.POST.get(k, "") for k in ("link-label", "link-url")}
     if request.POST.get("return_to") == "setup":
         return redirect(reverse("bio:setup_step", args=["links"]) + "#add")
     return redirect(reverse("bio:edit") + "#links")
+
+
+LINK_DRAFT = "link_draft"
+
+
+def _link_form(request) -> LinkForm:
+    """A blank add-link form, or the one that just failed to add, with its errors."""
+    draft = request.session.pop(LINK_DRAFT, None)
+    form = LinkForm(draft, prefix="link") if draft else LinkForm(prefix="link")
+    if draft:
+        form.is_valid()
+    return form
 
 
 @login_required
