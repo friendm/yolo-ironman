@@ -5,6 +5,7 @@ from django import forms
 from django.core.validators import URLValidator
 
 from . import images
+from . import states as us_states
 from .models import Link, Page, validate_handle
 
 
@@ -62,10 +63,17 @@ class PageForm(forms.ModelForm):
         widget=forms.FileInput,
     )
     remove_license_photo = forms.BooleanField(label="Remove my license photo", required=False)
+    states = forms.MultipleChoiceField(
+        label="States you work in",
+        choices=us_states.STATES,
+        widget=forms.CheckboxSelectMultiple,
+        help_text="Tick every state you take jobs in. Shown on your page so customers know you cover them.",
+        error_messages={"required": "Pick at least one state you work in."},
+    )
 
     class Meta:
         model = Page
-        fields = ["handle", "name", "trade", "service_area", "bio", "phone", "show_text", "email", "license",
+        fields = ["handle", "name", "trade", "states", "service_area", "bio", "phone", "show_text", "email", "license",
                   "insurance", "theme", "is_live"]  # fmt: skip
         widgets = {
             "bio": forms.Textarea(attrs={"rows": 3, "maxlength": 300}),
@@ -74,8 +82,8 @@ class PageForm(forms.ModelForm):
         labels = {"handle": "Page name"}
         help_texts = {"handle": "Your address: tradesbio.com/<name>. Changing it breaks QR codes you've printed."}
 
-    field_order = ["handle", "name", "trade", "logo", "remove_logo", "service_area", "bio", "phone", "show_text",
-                   "email", "license", "license_photo", "remove_license_photo", "insurance", "theme",
+    field_order = ["handle", "name", "trade", "logo", "remove_logo", "states", "service_area", "bio", "phone",
+                   "show_text", "email", "license", "license_photo", "remove_license_photo", "insurance", "theme",
                    "is_live"]  # fmt: skip
 
     # Uploaded images: the field, and the smallest and largest size kept (bio/images.py).
@@ -86,6 +94,8 @@ class PageForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        if "states" in self.fields:  # stored as "GA,SC"; the checkboxes want a list
+            self.initial["states"] = self.instance.state_codes
         for name in self.IMAGES:
             if not images.enabled():  # no durable storage: no uploads
                 del self.fields[name], self.fields[f"remove_{name}"]
@@ -93,6 +103,9 @@ class PageForm(forms.ModelForm):
             self.fields[name].widget.attrs["accept"] = images.ACCEPT
             if not getattr(self.instance, name):
                 del self.fields[f"remove_{name}"]
+
+    def clean_states(self):
+        return us_states.join(self.cleaned_data["states"])
 
     def clean_handle(self):
         return clean_handle_value(self.cleaned_data["handle"], self.instance)

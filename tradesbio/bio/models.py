@@ -5,6 +5,8 @@ from django.core.exceptions import ValidationError
 from django.db import models
 from django.urls import reverse
 
+from . import states as us_states
+
 HANDLE_RE = re.compile(r"^[a-z0-9](?:[a-z0-9-]{1,28})[a-z0-9]$")
 
 # Handles that would clash with the site's own pages, or that could pass as official.
@@ -39,6 +41,12 @@ class Page(models.Model):
     name = models.CharField("business name", max_length=80, blank=True)
     trade = models.CharField(max_length=80, blank=True, help_text="For example: Licensed electrician.")
     service_area = models.CharField(max_length=120, blank=True, help_text="For example: Atlanta and Gwinnett.")
+    states = models.CharField(
+        "states you work in",
+        max_length=200,
+        blank=True,
+        help_text="Comma-separated state codes (bio/states.py). Owners must pick at least one; see bio/forms.py.",
+    )
     bio = models.TextField(max_length=300, blank=True)
     phone = models.CharField(max_length=20, blank=True)
     show_text = models.BooleanField("show a Text button", default=True)
@@ -81,6 +89,15 @@ class Page(models.Model):
     def initials(self) -> str:
         words = [w for w in re.split(r"[\s&-]+", self.title) if w and w[0].isalnum()]
         return "".join(w[0] for w in words[:2]).upper() or self.handle[:1].upper()
+
+    @property
+    def state_codes(self) -> list[str]:
+        return us_states.parse(self.states)
+
+    @property
+    def states_text(self) -> str:
+        """For people: "Georgia and South Carolina", or codes when there are more than three."""
+        return us_states.describe(self.state_codes)
 
     @property
     def license_photo_url(self) -> str:

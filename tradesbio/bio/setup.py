@@ -1,6 +1,7 @@
 """The guided setup: one topic per step, each saying why it matters, so a new owner ends up with a complete page.
 
-Every step can be skipped and revisited; nothing here is required to publish. A page is "set up" once its owner
+Every step can be skipped and revisited, except a required one (the states you work in): the setup and the
+editor won't go past it until it's filled in. A page is "set up" once its owner
 reaches the last step and presses Finish (Page.setup_done); until then signing in resumes the setup.
 """
 
@@ -18,6 +19,7 @@ class Step:
     tips: tuple[str, ...] = ()
     fields: tuple[str, ...] = ()
     example: str = ""
+    required: bool = False
 
 
 @dataclass(frozen=True)
@@ -48,14 +50,18 @@ STEPS: tuple[Step, ...] = (
         title="Where you work",
         heading="Where do you work?",
         why=(
-            "Customers want someone local. Saying where you work up front reassures nearby homeowners that you'll "
-            "show up, and saves you calls from people too far away."
+            "Customers want someone local. Saying which states you work in, and the cities or counties within them, "
+            "reassures nearby homeowners that you'll show up and saves you calls from people too far away. "
+            "Licenses are issued state by state, so customers also look for the state before they hire."
         ),
         tips=(
-            "List the cities or counties you cover, e.g. “Atlanta, Decatur and Gwinnett”.",
-            "Add “and surrounding areas” if you're happy to travel a little further.",
+            "Tick every state you take jobs in. You need at least one.",
+            "Only tick states where you're allowed to work: licensed there, if your trade needs a license.",
+            "Then list the cities or counties you cover, e.g. “Atlanta, Decatur and Gwinnett”. Add “and surrounding "
+            "areas” if you're happy to travel a little further.",
         ),
-        fields=("service_area",),
+        fields=("states", "service_area"),
+        required=True,
     ),
     Step(
         slug="phone",
@@ -221,11 +227,18 @@ def progress(page) -> list[dict]:
             done[step.slug] = page.links.exists()
         elif step.slug == "phone":
             done[step.slug] = bool(page.phone)
+        elif step.slug == "area":
+            done[step.slug] = bool(page.state_codes)
         elif step.slug in ("look", "share"):
             done[step.slug] = page.setup_done
         else:
             done[step.slug] = any(getattr(page, f) for f in step.fields)
     return [{"step": s, "number": i + 1, "done": done[s.slug]} for i, s in enumerate(STEPS)]
+
+
+def missing_required(page) -> Step | None:
+    """The first required step that isn't filled in yet, if any."""
+    return next((i["step"] for i in progress(page) if i["step"].required and not i["done"]), None)
 
 
 def resume_step(page) -> Step:

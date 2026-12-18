@@ -29,7 +29,7 @@
   <form method="post" class="card" enctype="multipart/form-data" novalidate>
     {% csrf_token %}
     <h2>Your details</h2>
-    <p class="muted small">Anything you leave blank stays off your page.</p>
+    <p class="muted small">Anything you leave blank stays off your page. The states you work in are required.</p>
     {% for e in form.non_field_errors %}<p class="error">{{ e }}</p>{% endfor %}
     {% for field in form %}
       {% if field.name == "license_photo" and page.license_photo %}<p class="photo-now"><img src="{{ page.license_photo_url }}" alt="Your license photo" width="96"> <span class="muted small">Your license photo. Choose a new file to replace it.</span></p>{% endif %}

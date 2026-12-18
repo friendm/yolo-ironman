@@ -22,6 +22,7 @@ def _clear_cache():
 
 def make_page(handle="mikeselectric", email="mike@example.com", **fields):
     user = User.objects.create_user(username=email, email=email)
+    fields.setdefault("states", "GA")
     return Page.objects.create(owner=user, handle=handle, **fields)
 
 
@@ -44,7 +45,7 @@ def test_signup_creates_page_and_emails_a_one_time_link(client):
     assert client.get(path).status_code == 200
     assert client.get("/edit").status_code == 302
     assert client.post(path).status_code == 302
-    assert client.get("/edit").status_code == 200
+    assert client.get("/edit").url == "/setup/area"  # a new page must say which states it covers first
 
     # The link works once.
     client.logout()
@@ -199,6 +200,7 @@ def test_edit_page_saves_details(client):
         "page-handle": "mikes-electric", "page-name": "Mike's Electric", "page-trade": "Electrician",
         "page-service_area": "Atlanta", "page-bio": "Panels and EV chargers.", "page-phone": "404-555-0100",
         "page-show_text": "on", "page-email": "", "page-license": "EN123", "page-theme": "navy", "page-is_live": "on",
+        "page-states": ["GA", "SC"],
     }  # fmt: skip
     response = client.post("/edit", data)
     assert response.status_code == 302
@@ -420,7 +422,7 @@ def _photo(name="license.jpg", size=(800, 500), fmt="JPEG", exif=True):
 def _edit_data(page, **extra):
     data = {f"page-{k}": v for k, v in {
         "handle": page.handle, "name": page.name, "trade": "", "service_area": "", "bio": "", "phone": "",
-        "email": "", "license": "EN-123", "theme": page.theme, "is_live": "on",
+        "email": "", "license": "EN-123", "theme": page.theme, "is_live": "on", "states": "GA",
     }.items()}  # fmt: skip
     data.update(extra)
     return data
@@ -744,3 +746,67 @@ def test_public_page_disclaimer_and_report_link(client, settings):
     assert "<script" not in html
     settings.CONTACT_EMAIL = ""
     assert "Report this page" not in client.get("/mikeselectric", **BROWSER).content.decode()
+
+
+@pytest.mark.django_db
+def test_setup_requires_states_and_has_no_skip(client):
+    page = make_page(states="")
+    client.force_login(page.owner)
+    html = client.get("/setup/area").content.decode()
+    assert 'name="page-states"' in html and 'value="GA"' in html
+    assert 'name="skip"' not in html
+    # Skipping or saving without a state doesn't move on.
+    assert client.post("/setup/area", {"skip": "1"}).status_code == 400
+    response = client.post("/setup/area", {"page-service_area": "Atlanta"})
+    assert response.status_code == 400
+    assert "Pick at least one state you work in." in response.content.decode()
+    # Later steps, the editor and finishing all send you back until a state is picked.
+    for path in ("/setup/phone", "/setup/share", "/edit"):
+        assert client.get(path).url == "/setup/area", path
+    assert client.post("/setup/share").url == "/setup/area"
+    page.refresh_from_db()
+    assert not page.setup_done
+    # Earlier steps stay open.
+    assert client.get("/setup/business").status_code == 200
+
+    response = client.post("/setup/area", {"page-states": ["SC", "GA", "XX"][:2], "page-service_area": "Atlanta"})
+    assert response.url == "/setup/phone"
+    page.refresh_from_db()
+    assert page.states == "GA,SC"  # stored in list order
+    assert client.get("/edit").status_code == 200
+
+
+@pytest.mark.django_db
+def test_unknown_state_is_refused(client):
+    page = make_page()
+    client.force_login(page.owner)
+    assert client.post("/setup/area", {"page-states": ["ZZ"]}).status_code == 400
+
+
+@pytest.mark.django_db
+def test_editor_requires_a_state(client):
+    page = make_page()
+    client.force_login(page.owner)
+    response = client.post("/edit", _edit_data(page, **{"page-states": []}))
+    assert response.status_code == 400
+    assert "Pick at least one state you work in." in response.content.decode()
+    html = client.get("/edit").content.decode()
+    assert re.search(r'value="GA"[^>]*checked', html)
+
+
+@pytest.mark.django_db
+def test_states_show_on_the_page_and_in_the_contact_card(client):
+    make_page(states="GA,SC", service_area="Atlanta")
+    html = client.get("/mikeselectric", **BROWSER).content.decode()
+    assert "Serving Georgia and South Carolina" in html
+    card = client.get("/mikeselectric/contact.vcf").content.decode()
+    assert "Works in Georgia and South Carolina" in card
+
+
+def test_describe_states():
+    from bio import states
+
+    assert states.describe(["GA"]) == "Georgia"
+    assert states.describe(["GA", "SC", "NC"]) == "Georgia, South Carolina and North Carolina"
+    assert states.describe(["GA", "SC", "NC", "TN"]) == "GA, SC, NC and TN"
+    assert states.join(["sc", "GA", "GA", "nope"]) == "GA,SC"
