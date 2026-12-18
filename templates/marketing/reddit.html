@@ -7,7 +7,7 @@
   <div class="landing-copy">
     <span class="eyebrow"><span class="dot"></span>Hey Reddit 👋 Free, no card</span>
     <h1>{% if focus_label %}<span class="gradient-text">{{ focus_label }} leads</span>{% if area_name %} in {{ area_name }}{% endif %}: every new permit, in your inbox every Monday.{% else %}Every new <span class="gradient-text">building permit</span>{% if area_name %} in {{ area_name }}{% endif %}, in your inbox every Monday.{% endif %}</h1>
-    <p class="lead left">We read the city and county permit portals every morning, sort each permit by the work it means for you, and send you the ones that fit: the job, the street, the job value and the contractor who pulled it.</p>
+    <p class="lead left">We read the city and county permit portals every morning, sort each permit by the work it means for you, and every Monday send you the week's permits that fit: the job, the street, the job value and the contractor who pulled it.</p>
     <ul class="landing-points">
       <li><b>Find jobs before anyone calls.</b> A permit is often filed weeks before the work starts.</li>
       <li><b>Only your kind of work.</b> New homes, build-outs, roofing, demo, pools and 12 more lead types.</li>
@@ -73,7 +73,7 @@
     <h2>The fine print, up front</h2>
   </div>
   <div class="faq">
-    <details class="card"><summary>Is it really free?</summary><p>Yes. The weekly digest for one area is free for good, no card needed.{% if PRO_ENABLED %} If you want it every morning, with contractor phone numbers and every area in your metro, Pro is {{ PRICE_DISPLAY }} per metro.{% endif %}</p></details>
+    <details class="card"><summary>Is it really free?</summary><p>Yes. The weekly digest for one area is free for good, no card needed.{% if PRO_ENABLED %} If you want it every morning, with contractor phone numbers and every area in your metro, Pro is {{ PRICE_DISPLAY }} per metro.{% else %} Daily emails are coming soon with Premium.{% endif %}</p></details>
     <details class="card"><summary>Where do the permits come from?</summary><p>Public building permit records that cities and counties publish online. We collect them politely (we follow each site's robots.txt), then sort and clean them up so you don't have to.</p></details>
     <details class="card"><summary>Who is this for?</summary><p>Subcontractors, suppliers, and service companies that sell to builders and homeowners: roofers, HVAC, plumbers, electricians, dumpsters and portable toilets, pool builders, cleaners, and more.</p></details>
     <details class="card"><summary>Will you spam me or sell my email?</summary><p>No. You get one digest a week, with a one-click unsubscribe in every email. We don't sell email addresses or give them to sponsors.</p></details>

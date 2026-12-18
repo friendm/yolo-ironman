@@ -273,3 +273,8 @@ fieldset.field.choices legend { font-weight: 600; font-size: 15px; padding: 0; m
 .field .choice input { width: 18px; height: 18px; margin: 0; flex: none; }
 .has-error .choice-grid { border-color: var(--danger); }
 .serves { font-size: 14px; margin: 2px 0 6px; opacity: 0.85; }
+
+/* New Pulls cross-sell. */
+.leads-card { border: 2px solid var(--accent); margin-top: 16px; }
+.leads-card h2 { font-size: 19px; margin: 4px 0 8px; }
+.leads-card .kicker { margin: 0; }

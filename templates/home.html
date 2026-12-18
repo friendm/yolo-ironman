@@ -1,11 +1,11 @@
 {% extends "base.html" %}{% load coverage %}
 {% block meta %}<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebSite", "name": "{{ SITE_NAME|escapejs }}", "url": "{{ SITE_URL|escapejs }}/"}, {"@type": "Organization", "name": "{{ SITE_NAME|escapejs }}", "url": "{{ SITE_URL|escapejs }}/", "logo": "{{ SITE_URL|escapejs }}/static/logo.png"}]}</script>
-<meta name="description" content="New building permits from {{ COVERAGE.jurisdictions }}+ US cities and counties, sorted by the work you sell to, in your inbox. Free weekly, or daily with contractor phone numbers.">{% endblock %}
+<meta name="description" content="New building permits from {{ COVERAGE.jurisdictions }}+ US cities and counties, sorted by the work you sell to. Pulled daily, emailed free every Monday.{% if PRO_ENABLED %} Daily emails with Pro.{% endif %}">{% endblock %}
 {% block content %}
 <section class="hero">
   <span class="eyebrow"><span class="dot"></span>Live in {{ COVERAGE.jurisdictions }}+ cities and counties</span>
   <h1><span class="gradient-text">Every new building permit,</span><br>sorted into leads.</h1>
-  <p class="lead">We pull permits from city and county portals every morning, tag each one by the kind of work it means for you, and email you the ones that fit, with the contractor attached.</p>
+  <p class="lead">We pull permits from city and county portals every morning, tag each one by the kind of work it means for you, and every Monday email you the week's permits that fit, with the contractor attached.</p>
   <div class="hero-actions">
     {% if user.is_authenticated %}
       <a class="button large" href="{% url 'account' %}">Go to your account</a>
@@ -14,7 +14,7 @@
       <a class="button secondary large" href="{% url 'public:index' %}">Browse permits</a>
     {% endif %}
   </div>
-  <p class="hero-note">No card. Free weekly digest for your area.{% if PRO_ENABLED %} Pro is {{ PRICE_DISPLAY }} per metro.{% endif %}</p>
+  <p class="hero-note">No card. Free weekly digest for your area, every Monday.{% if PRO_ENABLED %} Pro is {{ PRICE_DISPLAY }} per metro.{% else %} Daily emails are coming soon with Premium.{% endif %}</p>
 
   <div class="card preview" aria-label="A sample digest">
     <div class="preview-bar"><i></i><i></i><i></i><span>Your digest · New homes · Gwinnett County, GA</span></div>
@@ -79,7 +79,7 @@
     <div class="card feature">
       <div class="icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg></div>
       <h2>Fresh every morning</h2>
-      <p>Pulled from permit portals, open-data feeds and county reports daily, including applications still under review.</p>
+      <p>Pulled from permit portals, open-data feeds and county reports daily, including applications still under review. Your free digest rounds up the week every Monday.</p>
     </div>
     <div class="card feature">
       <div class="icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg></div>
@@ -126,9 +126,9 @@
 <section class="section" id="pricing">
   <div class="section-head">
     <span class="kicker">Pricing</span>
-    <h2>{% if PRO_ENABLED %}Start free. Upgrade when it pays.{% else %}Free. Every week.{% endif %}</h2>
+    <h2>{% if PRO_ENABLED %}Start free. Upgrade when it pays.{% else %}Free every week. Daily is coming soon.{% endif %}</h2>
   </div>
-  <div class="pricing{% if not PRO_ENABLED %} single{% endif %}">
+  <div class="pricing">
     <div class="card plan">
       <h3>Free</h3>
       <p class="price">$0 <small>forever</small></p>
@@ -153,6 +153,17 @@
         <li>CSV export, no sponsors</li>
       </ul>
       <a class="button" href="{% url 'signup' %}">Start Pro</a>
+    </div>
+{% else %}
+    <div class="card plan soon">
+      <h3>Premium <span class="chip">Coming soon</span></h3>
+      <p class="small">For teams that call on leads every day.</p>
+      <ul>
+        <li>Daily digest, every morning</li>
+        <li>More areas and every lead type</li>
+        <li>Contractor phone numbers and licenses</li>
+      </ul>
+      <p class="small muted">Sign up free now. We'll email you when Premium opens.</p>
     </div>
 {% endif %}
   </div>
