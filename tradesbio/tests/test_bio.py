@@ -662,3 +662,29 @@ def test_deleting_the_account_deletes_the_logo(client):
     name = page.logo.name
     client.post("/edit/delete-account", {"confirm": "DELETE"})
     assert not default_storage.exists(name)
+
+
+@pytest.mark.django_db
+def test_insurance_shows_on_the_page_and_in_the_contact_card(client):
+    page = make_page()
+    client.force_login(page.owner)
+    response = client.post("/edit", _edit_data(page, **{"page-insurance": "General liability $2M, workers' comp"}))
+    assert response.status_code == 302
+    public = client.get("/mikeselectric", **BROWSER).content.decode()
+    assert "Insured · General liability $2M, workers&#x27; comp" in public
+    card = client.get(reverse("bio:vcard", args=["mikeselectric"])).content.decode()
+    assert "Insured: General liability $2M" in card
+
+
+@pytest.mark.django_db
+def test_setup_license_step_asks_for_insurance(client):
+    page = make_page()
+    client.force_login(page.owner)
+    html = client.get("/setup/license").content.decode()
+    assert "License and insurance" in html and 'name="page-insurance"' in html and "workers&#x27; comp" in html
+    response = client.post("/setup/license", {"page-insurance": "Insured with State Farm"})
+    assert response.url == "/setup/about"
+    page.refresh_from_db()
+    assert page.insurance == "Insured with State Farm"
+    # Insurance alone counts the step as done (some trades need no license).
+    assert "Insured · Insured with State Farm" in client.get("/setup/about").content.decode()

@@ -24,6 +24,7 @@
     <h1>{{ page.title }}</h1>
     {% if page.trade or page.service_area %}<p class="sub">{{ page.trade }}{% if page.trade and page.service_area %} · {% endif %}{{ page.service_area }}</p>{% endif %}
     {% if page.license or page.license_photo %}<p class="license">{% if page.license %}License {{ page.license }}{% else %}Licensed{% endif %}{% if page.license_photo %} · <a href="{{ page.license_photo_url }}" target="_blank" rel="noopener">View license</a>{% endif %}</p>{% endif %}
+    {% if page.insurance %}<p class="license insured">Insured · {{ page.insurance }}</p>{% endif %}
 
     <nav class="actions" aria-label="Contact">
       {% if page.phone_digits %}<a href="tel:{{ page.phone_digits }}">Call</a>{% endif %}

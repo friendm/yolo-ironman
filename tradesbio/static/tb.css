@@ -246,6 +246,7 @@ body.public { min-height: 100vh; display: flex; flex-direction: column; }
 
 /* License photo */
 .license a { color: inherit; font-weight: 800; }
+.license.insured { display: table; margin: 6px auto 0; max-width: 100%; overflow-wrap: anywhere; }
 .photo-now { display: flex; gap: 12px; align-items: center; margin: 0 0 6px; }
 .photo-now img { border-radius: 8px; border: 1px solid var(--border); background: #fff; }
 input[type="file"] { font: inherit; max-width: 100%; }

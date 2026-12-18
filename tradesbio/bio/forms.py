@@ -65,8 +65,8 @@ class PageForm(forms.ModelForm):
 
     class Meta:
         model = Page
-        fields = ["handle", "name", "trade", "service_area", "bio", "phone", "show_text", "email", "license", "theme",
-                  "is_live"]  # fmt: skip
+        fields = ["handle", "name", "trade", "service_area", "bio", "phone", "show_text", "email", "license",
+                  "insurance", "theme", "is_live"]  # fmt: skip
         widgets = {
             "bio": forms.Textarea(attrs={"rows": 3, "maxlength": 300}),
             "phone": forms.TextInput(attrs={"type": "tel", "autocomplete": "tel"}),
@@ -75,7 +75,8 @@ class PageForm(forms.ModelForm):
         help_texts = {"handle": "Your address: tradesbio.com/<name>. Changing it breaks QR codes you've printed."}
 
     field_order = ["handle", "name", "trade", "logo", "remove_logo", "service_area", "bio", "phone", "show_text",
-                   "email", "license", "license_photo", "remove_license_photo", "theme", "is_live"]  # fmt: skip
+                   "email", "license", "license_photo", "remove_license_photo", "insurance", "theme",
+                   "is_live"]  # fmt: skip
 
     # Uploaded images: the field, and the smallest and largest size kept (bio/images.py).
     IMAGES = {
