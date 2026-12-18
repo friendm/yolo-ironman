@@ -3,7 +3,7 @@
 {% elif welcome %}Welcome to {{ SITE_NAME }}. Here are the {{ count }} permit{{ count|pluralize }} from the past {{ welcome }} that match your areas and lead types, so you don't have to wait. Your regular digest arrives {{ next_digest }}. Change areas or lead types: {{ preferences_url }}
 
 {% endif %}{% if count %}{{ count }} {% if welcome %}permit{{ count|pluralize }} from the past {{ welcome }}{% else %}new permit{{ count|pluralize }}{% endif %}{% if shown < count %} (showing the first {{ shown }}){% endif %}{% endif %}{% if PRO_ENABLED and not plan.paid %}
-Free weekly digest. Upgrade to Pro ({{ PRICE_DISPLAY }} per metro) for daily emails, contractor phone numbers, every area in your metro and every lead type, CSV export and no sponsors: {{ upgrade_url }}{% endif %}
+Free weekly digest. Upgrade to Premium ({{ PRICE_DISPLAY }} per metro) for daily emails, contractor phone numbers, every area in your metro and every lead type, CSV export and no sponsors: {{ upgrade_url }}{% endif %}
 {% if sponsor %}
 -- Sponsored by {{ sponsor.company }} --
 {{ sponsor.headline }}
@@ -22,7 +22,7 @@ Free weekly digest. Upgrade to Pro ({{ PRICE_DISPLAY }} per metro) for daily ema
   Value: ${{ p.job_value|floatformat:"0g" }}{% endif %}{% if p.link %}
   {{ p.link }}{% endif %}
 {% endfor %}{% endfor %}
-Know someone who'd want these leads? Send them your link (a free month of Pro for you if they subscribe): {{ forward_url }}
+Know someone who'd want these leads? Send them your link (a free month of Premium for you if they subscribe): {{ forward_url }}
 
 --
 Change areas, leads, keywords or frequency: {{ account_url }}

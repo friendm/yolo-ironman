@@ -16,7 +16,7 @@
 <h1 style="margin:0 0 4px;font-size:22px;line-height:1.25;color:#14121f;">{{ count }} new permit{{ count|pluralize }}</h1>
 {% endif %}
 {% if shown < count %}<p style="margin:6px 0 0;font-size:14px;color:#7c8193;">Showing the first {{ shown }}.</p>{% endif %}
-{% if PRO_ENABLED and not plan.paid %}<p style="margin:14px 0 4px;padding:12px 14px;background:#f7f6fd;border:1px solid #e6e3f4;border-radius:10px;font-size:14px;">You're on the free weekly digest. <a href="{{ upgrade_url }}" style="color:#6d5dfc;font-weight:700;">Upgrade to Pro ({{ PRICE_DISPLAY }} per metro)</a> for daily emails, contractor phone numbers and licenses, every area in your metro and every lead type, CSV export and no sponsors.</p>{% endif %}
+{% if PRO_ENABLED and not plan.paid %}<p style="margin:14px 0 4px;padding:12px 14px;background:#f7f6fd;border:1px solid #e6e3f4;border-radius:10px;font-size:14px;">You're on the free weekly digest. <a href="{{ upgrade_url }}" style="color:#6d5dfc;font-weight:700;">Upgrade to Premium ({{ PRICE_DISPLAY }} per metro)</a> for daily emails, contractor phone numbers and licenses, every area in your metro and every lead type, CSV export and no sponsors.</p>{% endif %}
 {% if sponsor %}{% include "sponsors/_email_block.html" %}{% endif %}
 {% for jurisdiction, permits in groups %}
 <h2 style="margin:26px 0 6px;padding-bottom:6px;border-bottom:2px solid #ece9fb;font-size:16px;color:#14121f;">{{ jurisdiction }} <span style="font-weight:400;color:#7c8193;">({{ permits|length }})</span></h2>
@@ -25,12 +25,12 @@
   {% if p.target_labels %}<div style="margin-bottom:4px;">{% for t in p.target_labels %}<span style="display:inline-block;background:#efecff;color:#4c3fd1;border-radius:999px;padding:2px 9px;margin:0 4px 2px 0;font-size:12px;font-weight:600;">{{ t }}</span>{% endfor %}</div>{% endif %}
   <div style="font-weight:700;font-size:15px;">{% if p.link %}<a href="{{ p.link }}" style="color:#14121f;text-decoration:underline;text-decoration-color:#c9c2fb;">{{ p.record_type|default:"Permit" }}</a>{% else %}{{ p.record_type|default:"Permit" }}{% endif %}{% if p.job_value %} <span style="color:#16a34a;">· ${{ p.job_value|floatformat:"0g" }}</span>{% endif %}</div>
   {% if p.address %}<div style="font-size:14px;margin-top:1px;">{{ p.address }}</div>{% endif %}
-  {% if p.contractor %}<div style="font-size:14px;margin-top:1px;"><span style="color:#7c8193;">Contractor:</span> <strong>{{ p.contractor.name }}</strong>{% if plan.contractor_contact %}{% if p.contractor.phone %} · <a href="tel:{{ p.contractor.phone }}" style="color:#6d5dfc;">{{ p.contractor.phone }}</a>{% endif %}{% if p.contractor.license_number %} · <span style="color:#7c8193;">{{ p.contractor.license_number }}</span>{% endif %}{% elif p.contractor.phone %} · <a href="{{ upgrade_url }}" style="color:#7c8193;">phone with Pro</a>{% endif %}</div>{% endif %}
+  {% if p.contractor %}<div style="font-size:14px;margin-top:1px;"><span style="color:#7c8193;">Contractor:</span> <strong>{{ p.contractor.name }}</strong>{% if plan.contractor_contact %}{% if p.contractor.phone %} · <a href="tel:{{ p.contractor.phone }}" style="color:#6d5dfc;">{{ p.contractor.phone }}</a>{% endif %}{% if p.contractor.license_number %} · <span style="color:#7c8193;">{{ p.contractor.license_number }}</span>{% endif %}{% elif p.contractor.phone %} · <a href="{{ upgrade_url }}" style="color:#7c8193;">phone with Premium</a>{% endif %}</div>{% endif %}
   {% if p.name and p.name != p.contractor.name %}<div style="font-size:14px;">{{ p.name }}</div>{% endif %}
   {% if p.description %}<div style="font-size:13px;color:#4a5060;margin-top:3px;">{{ p.description|truncatechars:300 }}</div>{% endif %}
   <div style="font-size:12px;color:#7c8193;margin-top:4px;">{{ p.record_id }} · {{ p.status|default:"—" }}{% if p.status_date %} {{ p.status_date|date:"M j" }}{% endif %}{% if p.opened_date %} · opened {{ p.opened_date|date:"M j, Y" }}{% endif %}</div>
 </td></tr></table>
 {% endfor %}{% endfor %}
-<p style="margin:22px 0 0;font-size:14px;color:#4a5060;">Know someone who'd want these leads? <a href="{{ forward_url }}" style="color:#6d5dfc;font-weight:600;">Forward them your link</a>.{% if PRO_ENABLED %} If they go Pro, you get a month free.{% endif %}</p>
+<p style="margin:22px 0 0;font-size:14px;color:#4a5060;">Know someone who'd want these leads? <a href="{{ forward_url }}" style="color:#6d5dfc;font-weight:600;">Forward them your link</a>.{% if PRO_ENABLED %} If they go Premium, you get a month free.{% endif %}</p>
 {% endblock %}
 {% block footer %}<a href="{{ account_url }}" style="color:#6d5dfc;">Change areas, leads, keywords or frequency</a> · <a href="{{ unsubscribe_url }}" style="color:#6d5dfc;">Unsubscribe</a>{% endblock %}

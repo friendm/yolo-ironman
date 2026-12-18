@@ -55,7 +55,7 @@ def export_csv(request):
     """Pro: the last 30 days of permits in the subscriber's areas and lead types, as CSV."""
     plan = plan_for(request.user)
     if not plan.paid:
-        messages.info(request, "CSV export is part of Pro.")
+        messages.info(request, "CSV export is part of Premium.")
         return redirect("billing:subscribe")
     pref, _ = DigestPreference.objects.get_or_create(user=request.user)
     if not pref.jurisdictions:

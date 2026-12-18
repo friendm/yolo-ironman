@@ -7,7 +7,7 @@
 <p class="lead left">New jobs near you, with the contractor on each one. These are from the last two weeks; the free digest sends you the new ones every week.</p>
 
 <div class="card cta">
-  <div><strong>Get these every week, free.</strong> One area, no card.{% if PRO_ENABLED %} Pro adds daily emails and contractor phone numbers.{% endif %}</div>
+  <div><strong>Get these every week, free.</strong> One area, no card.{% if PRO_ENABLED %} Premium adds daily emails and contractor phone numbers.{% endif %}</div>
   <a class="button compact" href="{{ signup_url }}">Send me these leads</a>
 </div>
 
@@ -19,7 +19,7 @@
       <td>{{ r.date|date:"M j"|default:"—" }}</td>
       <td>{{ r.type|default:"—" }}{% if r.labels %}<div class="small">{{ r.labels|join:" · " }}</div>{% endif %}{% if r.detail %}<div class="small">{{ r.detail|truncatechars:100 }}</div>{% endif %}</td>
       <td>{{ r.address|default:"—" }}</td>
-      <td>{{ r.contractor|default:"—" }}{% if PRO_ENABLED and r.has_phone %}<div class="small"><span class="locked">(404) 555-0100</span> · Pro</div>{% endif %}</td>
+      <td>{{ r.contractor|default:"—" }}{% if PRO_ENABLED and r.has_phone %}<div class="small"><span class="locked">(404) 555-0100</span> · Premium</div>{% endif %}</td>
       <td class="num">{% if r.value %}${{ r.value|floatformat:"0g" }}{% else %}—{% endif %}</td>
     </tr>{% endfor %}</tbody>
 </table></div>

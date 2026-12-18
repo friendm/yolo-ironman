@@ -85,7 +85,7 @@ def test_free_digest_waits_for_confirmation_then_is_weekly_limited_and_without_c
     body = mailoutbox[0].body
     assert "NEW-1" in body and "HVAC-1" not in body
     assert "Acme Homes" in body and "555-0100" not in body  # names, not phone numbers
-    assert "Upgrade to Pro" in body
+    assert "Upgrade to Premium" in body
 
     # Weekly on the free plan whatever the stored choice: not due again the next day.
     tomorrow = monday + timedelta(days=1)

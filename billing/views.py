@@ -118,7 +118,7 @@ def change_metro(request):
         if kept != pref.jurisdictions:
             pref.jurisdictions = kept
             pref.save(update_fields=["jurisdictions"])
-    messages.success(request, f"Your Pro plan now covers {metros.name(metro)}. Pick your areas there.")
+    messages.success(request, f"Your Premium plan now covers {metros.name(metro)}. Pick your areas there.")
     return redirect("digests:preferences")
 
 

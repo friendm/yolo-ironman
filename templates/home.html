@@ -1,6 +1,6 @@
 {% extends "base.html" %}{% load coverage %}
 {% block meta %}<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebSite", "name": "{{ SITE_NAME|escapejs }}", "url": "{{ SITE_URL|escapejs }}/"}, {"@type": "Organization", "name": "{{ SITE_NAME|escapejs }}", "url": "{{ SITE_URL|escapejs }}/", "logo": "{{ SITE_URL|escapejs }}/static/logo.png"}]}</script>
-<meta name="description" content="New building permits from {{ COVERAGE.jurisdictions }}+ US cities and counties, sorted by the work you sell to. Pulled daily, emailed free every Monday.{% if PRO_ENABLED %} Daily emails with Pro.{% endif %}">{% endblock %}
+<meta name="description" content="New building permits from {{ COVERAGE.jurisdictions }}+ US cities and counties, sorted by the work you sell to. Pulled daily, emailed free every Monday.{% if PRO_ENABLED %} Daily emails with Premium.{% endif %}">{% endblock %}
 {% block content %}
 <section class="hero">
   <span class="eyebrow"><span class="dot"></span>Live in {{ COVERAGE.jurisdictions }}+ cities and counties</span>
@@ -14,7 +14,7 @@
       <a class="button secondary large" href="{% url 'public:index' %}">Browse permits</a>
     {% endif %}
   </div>
-  <p class="hero-note">No card. Free weekly digest for your area, every Monday.{% if PRO_ENABLED %} Pro is {{ PRICE_DISPLAY }} per metro.{% else %} Daily emails are coming soon with Premium.{% endif %}</p>
+  <p class="hero-note">No card. Free weekly digest for your area, every Monday.{% if PRO_ENABLED %} Premium is {{ PRICE_DISPLAY }} per metro.{% else %} Daily emails are coming soon with Premium.{% endif %}</p>
 
   <div class="card preview" aria-label="A sample digest">
     <div class="preview-bar"><i></i><i></i><i></i><span>Your digest · New homes · Gwinnett County, GA</span></div>
@@ -51,7 +51,7 @@
     <div class="stat"><b>{{ COVERAGE.jurisdictions }}+</b><span>cities and counties</span></div>
     <div class="stat"><b>{{ COVERAGE.states }}{% if COVERAGE.dc %} + DC{% endif %}</b><span>states</span></div>
     <div class="stat"><b>17</b><span>lead types</span></div>
-    {% if PRO_ENABLED %}<div class="stat"><b>Daily</b><span>every morning with Pro</span></div>{% else %}<div class="stat"><b>$0</b><span>free, no card</span></div>{% endif %}
+    {% if PRO_ENABLED %}<div class="stat"><b>Daily</b><span>every morning with Premium</span></div>{% else %}<div class="stat"><b>$0</b><span>free, no card</span></div>{% endif %}
   </div>
 </section>
 
@@ -89,7 +89,7 @@
     <div class="card feature">
       <div class="icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9"/><path d="M16 3.1a4 4 0 0 1 0 7.8"/></svg></div>
       <h2>The contractor, attached</h2>
-      <p>Who's doing the work{% if PRO_ENABLED %}, their license and, with Pro, their phone number, so you can call the same day{% else %} and how big the job is, so you know who to call on{% endif %}.</p>
+      <p>Who's doing the work{% if PRO_ENABLED %}, their license and, with Premium, their phone number, so you can call the same day{% else %} and how big the job is, so you know who to call on{% endif %}.</p>
     </div>
     <div class="card feature">
       <div class="icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-5.4-7-11a7 7 0 0 1 14 0c0 5.6-7 11-7 11Z"/><circle cx="12" cy="10" r="2.5"/></svg></div>
@@ -99,7 +99,7 @@
     <div class="card feature">
       <div class="icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="M4 9h16M9 20V9"/></svg></div>
       {% if PRO_ENABLED %}<h2>Export to your CRM</h2>
-      <p>Pro subscribers get CSV exports by area and lead type, ready for your sales team.</p>{% elif ADVERTISE_ENABLED %}<h2>Free, sponsor-supported</h2>
+      <p>Premium subscribers get CSV exports by area and lead type, ready for your sales team.</p>{% elif ADVERTISE_ENABLED %}<h2>Free, sponsor-supported</h2>
       <p>No card and no trial. Each digest carries one short message from a local business, and that pays for it.</p>{% else %}<h2>Free, no card</h2>
       <p>No card and no trial. The weekly digest for your area is free.</p>{% endif %}
     </div>
@@ -143,7 +143,7 @@
     </div>
 {% if PRO_ENABLED %}
     <div class="card plan featured">
-      <h3>Pro <span class="chip">Most popular</span></h3>
+      <h3>Premium <span class="chip">Most popular</span></h3>
       <p class="price">{{ PRICE_DISPLAY }} <small>per metro</small></p>
       <p class="small">For teams that call on leads every day.{% if PRICE_DISPLAY_ALL %} Every metro: {{ PRICE_DISPLAY_ALL }}.{% endif %}</p>
       <ul>
@@ -152,7 +152,7 @@
         <li>Contractor phone numbers and licenses</li>
         <li>CSV export, no sponsors</li>
       </ul>
-      <a class="button" href="{% url 'signup' %}">Start Pro</a>
+      <a class="button" href="{% url 'signup' %}">Start Premium</a>
     </div>
 {% else %}
     <div class="card plan soon">

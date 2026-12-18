@@ -30,3 +30,11 @@ def test_home_says_pulled_daily_emailed_monday(client, settings):
     assert "Pulled daily, emailed free every Monday." in html
     assert "every Monday email you the week" in html
     assert "Premium" in html and "Coming soon" in html
+
+
+@pytest.mark.parametrize("name", ["home", "free_signup", "marketing:terms"])
+def test_paid_tier_is_called_premium(client, settings, name):
+    settings.PRO_ENABLED = True
+    text = _text(client.get(reverse(name)).content.decode())
+    assert "Premium" in text
+    assert not re.search(r"\bPro\b", text)

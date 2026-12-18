@@ -10,7 +10,7 @@
 <p class="small updated">{% if updated %}Latest permit {{ updated|date:"F j, Y" }} · {% endif %}{% if c.license_number %}License {{ c.license_number }} · {% endif %}from public permit records</p>
 <div class="card cta">
   <div><strong>Get every permit {{ display_name }} pulls, by email.</strong>
-  New jobs from this contractor in your digest, wherever they are.{% if PRO_ENABLED %} Pro adds their phone number.{% endif %}</div>
+  New jobs from this contractor in your digest, wherever they are.{% if PRO_ENABLED %} Premium adds their phone number.{% endif %}</div>
   {% if user.is_authenticated %}
     <form method="post" action="{% url 'contractors:follow' c.pk %}" class="inline">{% csrf_token %}
       {% if following %}<input type="hidden" name="action" value="unfollow"><button class="button secondary compact" type="submit">Following ✓ · Unfollow</button>
