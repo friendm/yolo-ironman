@@ -688,3 +688,17 @@ def test_setup_license_step_asks_for_insurance(client):
     assert page.insurance == "Insured with State Farm"
     # Insurance alone counts the step as done (some trades need no license).
     assert "Insured · Insured with State Farm" in client.get("/setup/about").content.decode()
+
+
+@pytest.mark.django_db
+def test_public_page_shows_its_qr_code_and_share_buttons(client):
+    make_page(name="Mike's Electric")
+    html = client.get("/mikeselectric", **BROWSER).content.decode()
+    qr = reverse("bio:qr", args=["mikeselectric", "svg"])
+    assert f'src="{qr}"' in html and "Scan with a phone camera" in html
+    assert 'href="sms:?&amp;body=Mike%27s%20Electric%3A%20https%3A//tradesbio.com/mikeselectric"' in html
+    assert 'href="mailto:?subject=Mike%27s%20Electric&amp;body=' in html
+    assert reverse("bio:qr", args=["mikeselectric", "png"]) + "?download=1" in html
+    assert "<script" not in html  # public pages stay script-free
+    image = client.get(qr)
+    assert image.status_code == 200 and image["Content-Type"] == "image/svg+xml"

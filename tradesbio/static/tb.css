@@ -168,6 +168,18 @@ body.public { min-height: 100vh; display: flex; flex-direction: column; }
   background: var(--card-bg); color: var(--card-ink); overflow-wrap: anywhere; transition: transform 0.12s ease; }
 .links a:hover, .actions a:hover { transform: translateY(-1px); }
 .links a:focus-visible, .actions a:focus-visible { outline: 3px solid var(--pill-bg); outline-offset: 3px; }
+/* QR code and share buttons at the bottom of a public page: the code sits on white so any phone can scan it. */
+.share-card { margin: 28px auto 0; max-width: 320px; padding: 20px 18px; border-radius: 18px; background: var(--card-bg);
+  color: var(--card-ink); }
+.share-card h2 { font-size: 1.05rem; margin: 0 0 12px; overflow-wrap: anywhere; }
+.share-card img { display: block; margin: 0 auto; width: 168px; height: 168px; background: #fff; padding: 8px;
+  border-radius: 12px; }
+.share-hint { font-size: 14px; opacity: 0.85; margin: 10px 0 2px; }
+.share-url { font-size: 14px; font-weight: 700; margin: 0 0 12px; overflow-wrap: anywhere; }
+.share-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.share-actions a { min-height: 40px; padding: 8px 16px; border-radius: 999px; border: 0;
+  font: inherit; font-size: 14px; font-weight: 800; text-decoration: none; cursor: pointer;
+  background: var(--pill-bg); color: var(--pill-ink); display: inline-flex; align-items: center; }
 .made { text-align: center; padding: 20px 16px 32px; font-size: 13px; }
 .made a { color: var(--page-ink); opacity: 0.75; }
 
