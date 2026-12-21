@@ -5,6 +5,7 @@ def site(request):
     return {
         "SITE_NAME": settings.SITE_NAME,
         "SITE_URL": settings.SITE_URL,
+        "GTM": request.headers.get("Sec-GPC") != "1",  # Google Tag Manager
         "GA_ID": analytics_id(request),
         "NEWPULLS_URL": settings.NEWPULLS_URL,
         "DOMAIN": {"url": settings.DOMAIN_AFFILIATE_URL, "name": settings.DOMAIN_AFFILIATE_NAME},

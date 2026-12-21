@@ -29,6 +29,12 @@ Railway: project `innovative-energy`. New Pulls = web service `yolo-ironman` + c
       `python manage.py send_test_email you@example.com` and check it arrives (not in spam).
 - [ ] **Bucket checks**: run `python manage.py check_bucket` in the console of `yolo-ironman` and of TradesBio.
 
+## Google Tag Manager
+
+- [ ] **Publish the container** (added 2026-12-21): in Tag Manager, open `GTM-TFMHNJX8`, add your tags and press
+      Submit. Use Preview on newpulls.com and tradesbio.com to check they fire. If a site has `GOOGLE_ANALYTICS_ID`
+      set in Railway, don't also add that same Analytics ID in Tag Manager, or visits count twice.
+
 ## Reddit ads
 
 - [ ] **Point ads at the landing page**: in Reddit Ads, change each ad's destination URL to the `/reddit/`

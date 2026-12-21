@@ -54,13 +54,15 @@ def reddit_event(request, name: str, value: float | None = None, conversion_id: 
 
 
 def ads(request):
-    """Template context: ADS.enabled / ADS.id (Google Ads), ADS.ga_id (Analytics, or ""), ADS.load (either),
-    ADS.reddit_id (the Reddit pixel, or "") and ADS.reddit_events (conversions to report on this page)."""
+    """Template context: ADS.gtm (Google Tag Manager), ADS.enabled / ADS.id (Google Ads), ADS.ga_id
+    (Analytics, or ""), ADS.load (either of those two), ADS.reddit_id (the Reddit pixel, or "") and
+    ADS.reddit_events (conversions to report on this page)."""
     ads_on, ga_on, reddit_on = enabled(request), analytics_enabled(request), reddit_enabled(request)
     session = getattr(request, "session", None)
     events = session.pop(REDDIT_EVENTS_KEY, []) if session is not None and REDDIT_EVENTS_KEY in session else []
     return {
         "ADS": {
+            "gtm": not opted_out(request),
             "enabled": ads_on,
             "id": settings.GOOGLE_ADS_ID,
             "ga_id": settings.GOOGLE_ANALYTICS_ID if ga_on else "",

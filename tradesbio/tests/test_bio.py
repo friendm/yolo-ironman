@@ -394,9 +394,19 @@ def test_google_analytics_on_tradesbio_pages_but_not_public_pages(client, settin
 def test_google_analytics_off_without_an_id_or_with_global_privacy_control(client, settings):
     settings.GOOGLE_ANALYTICS_ID = ""
     assert "ga.js" not in client.get("/").content.decode()
-    assert "Google Analytics" not in client.get("/about").content.decode()
     settings.GOOGLE_ANALYTICS_ID = "G-TBTEST123"
     assert "ga.js" not in client.get("/", HTTP_SEC_GPC="1").content.decode()
+
+
+@pytest.mark.django_db
+def test_tag_manager_on_tradesbio_pages_but_not_public_pages_or_with_global_privacy_control(client):
+    response = client.get("/")
+    assert "gtm.js" in response.content.decode()
+    assert "script-src 'self' https://www.googletagmanager.com" in response["Content-Security-Policy"]
+    assert "Google Tag Manager" in client.get("/about").content.decode()
+    assert "gtm.js" not in client.get("/", HTTP_SEC_GPC="1").content.decode()
+    make_page()
+    assert "gtm.js" not in client.get("/mikeselectric", **BROWSER).content.decode()
 
 
 # License photos

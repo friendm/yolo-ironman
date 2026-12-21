@@ -382,12 +382,13 @@ _ADS_CONNECT = (
 # Google Analytics 4: its tag script, and the hits it sends.
 _GA_SCRIPT = " https://www.googletagmanager.com"
 _GA_HOSTS = " https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com"
+# Google Tag Manager (static/js/gtm.js) is always on, so the policy always allows it and Google Analytics. Any
+# other vendor's tag added in Tag Manager needs its hosts added here, or the browser blocks it.
 # Reddit Ads pixel: its script, and where it sends events (hosts named in Reddit's and integrators' docs).
 REDDIT_PIXEL_ID = os.environ.get("REDDIT_PIXEL_ID", "").strip()
 _RD_SCRIPT = " https://www.redditstatic.com"
 _RD_HOSTS = " https://alb.reddit.com https://pixel-config.reddit.com https://pixel.reddit.com"
 _ADS = bool(GOOGLE_ADS_ID)
-_GA = bool(GOOGLE_ANALYTICS_ID)
 _RD = bool(REDDIT_PIXEL_ID)
 
 
@@ -400,15 +401,12 @@ def _csp_hosts(*parts: str) -> str:
 CONTENT_SECURITY_POLICY = "; ".join(
     [
         "default-src 'self'",
-        "script-src 'self'"
-        + _csp_hosts(_ADS_SCRIPT if _ADS else "", _GA_SCRIPT if _GA else "", _RD_SCRIPT if _RD else ""),
+        "script-src 'self'" + _csp_hosts(_ADS_SCRIPT if _ADS else "", _GA_SCRIPT, _RD_SCRIPT if _RD else ""),
         "style-src 'self'",
         # blob: the ad image preview
-        "img-src 'self' data: blob:"
-        + _csp_hosts(_ADS_IMG if _ADS else "", _GA_HOSTS if _GA else "", _RD_HOSTS if _RD else ""),
+        "img-src 'self' data: blob:" + _csp_hosts(_ADS_IMG if _ADS else "", _GA_HOSTS, _RD_HOSTS if _RD else ""),
         "font-src 'self'",
-        "connect-src 'self'"
-        + _csp_hosts(_ADS_CONNECT if _ADS else "", _GA_HOSTS if _GA else "", _RD_HOSTS if _RD else ""),
+        "connect-src 'self'" + _csp_hosts(_ADS_CONNECT if _ADS else "", _GA_HOSTS, _RD_HOSTS if _RD else ""),
         "frame-src " + ("https://td.doubleclick.net https://www.googletagmanager.com" if _ADS else "'none'"),
         "object-src 'none'",
         "base-uri 'none'",
