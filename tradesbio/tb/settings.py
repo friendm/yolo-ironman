@@ -168,12 +168,10 @@ SERVER_EMAIL = DEFAULT_FROM_EMAIL
 # Google Analytics 4 for TradesBio's own pages (home, sign-up, setup, editor, about), not the tradespeople's
 # public pages. Its own property, separate from New Pulls: Admin > Data streams > the tradesbio.com stream.
 GOOGLE_ANALYTICS_ID = os.environ.get("GOOGLE_ANALYTICS_ID", "").strip()
-_GA_SCRIPT = " https://www.googletagmanager.com" if GOOGLE_ANALYTICS_ID else ""
-_GA_HOSTS = (
-    " https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com"
-    if GOOGLE_ANALYTICS_ID
-    else ""
-)
+# Google Tag Manager (static/gtm.js) is always on, so the policy always allows it and Google Analytics. Any other
+# vendor's tag added in Tag Manager needs its hosts added here, or the browser blocks it.
+_GA_SCRIPT = " https://www.googletagmanager.com"
+_GA_HOSTS = " https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com"
 
 CONTENT_SECURITY_POLICY = "; ".join(
     [

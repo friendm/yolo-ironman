@@ -134,3 +134,12 @@ def test_csp_lists_each_google_host_once():
     from config.settings import _csp_hosts
 
     assert _csp_hosts(" https://a https://b", " https://b https://c") == " https://a https://b https://c"
+
+
+def test_tag_manager_loads_on_every_page_unless_opted_out(client):
+    response = client.get(reverse("home"))
+    assert "js/gtm.js" in response.content.decode()
+    assert "script-src 'self' https://www.googletagmanager.com" in response["Content-Security-Policy"]
+    assert "gtm.js" not in client.get(reverse("home"), HTTP_SEC_GPC="1").content.decode()
+    client.post(reverse("marketing:opt_out"))
+    assert "gtm.js" not in client.get(reverse("home")).content.decode()

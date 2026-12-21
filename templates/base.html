@@ -12,6 +12,7 @@
   <link rel="icon" type="image/png" sizes="64x64" href="{% static 'favicon.png' %}">
   <link rel="apple-touch-icon" href="{% static 'apple-touch-icon.png' %}">
   <link rel="stylesheet" href="{% static 'site.css' %}">
+  {% if ADS.gtm %}<script src="{% static 'js/gtm.js' %}" defer></script>{% endif %}
   {% if ADS.load %}{% if ADS.enabled and conversion %}<meta name="ads-conversion" content="{{ conversion.send_to }}"{% if conversion.value is not None %} data-value="{{ conversion.value }}" data-currency="{{ conversion.currency }}"{% endif %}{% if conversion.transaction_id %} data-transaction="{{ conversion.transaction_id }}"{% endif %}>{% endif %}
   <script src="{% static 'js/ads.js' %}" data-ads-id="{% if ADS.enabled %}{{ ADS.id }}{% endif %}" data-ga-id="{{ ADS.ga_id }}" defer></script>{% endif %}
   {% if ADS.reddit_id %}{% for e in ADS.reddit_events %}<meta name="reddit-event" content="{{ e.name }}"{% if e.value is not None %} data-value="{{ e.value }}" data-currency="{{ e.currency }}"{% endif %}{% if e.conversion_id %} data-conversion-id="{{ e.conversion_id }}"{% endif %}>{% endfor %}
