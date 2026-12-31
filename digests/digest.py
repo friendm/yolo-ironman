@@ -100,8 +100,14 @@ def permits_for(pref: DigestPreference, now, plan: Plan | None = None, since=Non
 
 
 def build_email(
-    pref: DigestPreference, permits: list[Permit], plan: Plan | None = None, sponsor=None, welcome: str = ""
+    pref: DigestPreference,
+    permits: list[Permit],
+    plan: Plan | None = None,
+    sponsor=None,
+    welcome: str = "",
+    quiet: bool = False,
 ) -> EmailMultiAlternatives:
+    """The digest email. `welcome` names the period of a first email; `quiet` is the weekly "nothing new" note."""
     plan = plan or plan_for(pref.user)
     house = placement.house_ad("welcome" if welcome else "digest") if sponsor is None and plan.sponsors else None
     unsubscribe_url = settings.SITE_URL + reverse("digests:unsubscribe", args=[unsubscribe_token(pref)])
@@ -123,13 +129,18 @@ def build_email(
         "account_url": settings.SITE_URL + reverse("account"),
         "unsubscribe_url": unsubscribe_url,
         "welcome": welcome,
+        "quiet": quiet and not permits,
         "areas": list(pref.jurisdictions or ()),
         "lead_types": [TARGETS[t][0] for t in (pref.targets or ()) if t in TARGETS],
-        "next_digest": "Monday" if plan.frequency == DigestPreference.WEEKLY else "tomorrow",
+        "next_digest": ("next Monday" if quiet else "Monday")
+        if plan.frequency == DigestPreference.WEEKLY
+        else "tomorrow",
         "preferences_url": settings.SITE_URL + reverse("digests:preferences"),
     }
     noun = f"{len(permits)} permit{'s' if len(permits) != 1 else ''}"
-    if welcome and not permits:
+    if quiet and not permits:
+        subject = f"Quiet week: no new permits in your areas — {settings.SITE_NAME}"
+    elif welcome and not permits:
         subject = f"Welcome to {settings.SITE_NAME}: your digest is set up"
     elif welcome:
         subject = f"Welcome: {noun} from the past {welcome} — {settings.SITE_NAME}"
@@ -186,12 +197,19 @@ def send_welcome(user, now=None) -> str:
     return period if permits else "empty"
 
 
+def _has_subject(pref: DigestPreference, plan: Plan) -> bool:
+    """Whether the subscriber picked something to hear about: an area their plan covers, or a contractor."""
+    if plan.area_filter(list(pref.jurisdictions or ())[: plan.max_areas]):
+        return True
+    return pref.pk is not None and pref.contractors.exists()
+
+
 def send_due(now=None, dry_run: bool = False) -> dict[str, int]:
     """Email every enabled subscriber whose digest is due: paying subscribers on their own schedule,
     confirmed free users on the free plan's. Nothing new means no email, and the window stays open
     until there is something to send."""
     now = now or timezone.now()
-    stats = {"sent": 0, "empty": 0, "not_due": 0, "failed": 0, "unconfirmed": 0}
+    stats = {"sent": 0, "quiet": 0, "empty": 0, "not_due": 0, "failed": 0, "unconfirmed": 0}
     prefs = DigestPreference.objects.filter(is_enabled=True, user__is_active=True).select_related(
         "user", "user__subscription"
     )
@@ -205,7 +223,22 @@ def send_due(now=None, dry_run: bool = False) -> dict[str, int]:
             continue
         permits = permits_for(pref, now, plan)
         if not permits:
-            stats["empty"] += 1
+            # Weekly subscribers hear from us anyway, so a slow week doesn't look like a broken service. Daily
+            # ones would get one of these most days, so they get nothing; nor does anyone with no areas picked.
+            weekly = (plan.frequency or pref.frequency) == DigestPreference.WEEKLY
+            if not weekly or not _has_subject(pref, plan):
+                stats["empty"] += 1
+                continue
+            if not dry_run:
+                try:
+                    build_email(pref, [], plan, quiet=True).send()
+                except Exception:
+                    log.exception("quiet-week email to user %s failed", pref.user_id)
+                    stats["failed"] += 1
+                    continue
+                pref.last_sent_at = now
+                pref.save(update_fields=["last_sent_at"])
+            stats["quiet"] += 1
             continue
         if dry_run:
             stats["sent"] += 1

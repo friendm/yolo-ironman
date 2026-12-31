@@ -1,5 +1,9 @@
 {% autoescape off %}{% if welcome and not count %}Welcome to {{ SITE_NAME }}. Your digest is set up for {{ areas|join:", " }}{% if lead_types %} ({{ lead_types|join:", " }}){% endif %}. There were no matching permits in the past month, so there's nothing to send yet. We check for new permits every morning, and your regular digest arrives {{ next_digest }} whenever there's something new. Add lead types or change your area: {{ preferences_url }}
 
+{% elif quiet %}Quiet week: no new permits matched your digest since we last wrote ({% if areas %}{{ areas|join:", " }}{% else %}the contractors you follow{% endif %}{% if lead_types %}; {{ lead_types|join:", " }}{% endif %}). Some weeks are slow, especially around holidays. We check for new permits every morning, and your next digest arrives {{ next_digest }}.
+
+Want more leads? Add lead types or nearby areas: {{ preferences_url }}
+
 {% elif welcome %}Welcome to {{ SITE_NAME }}. Here are the {{ count }} permit{{ count|pluralize }} from the past {{ welcome }} that match your areas and lead types, so you don't have to wait. Your regular digest arrives {{ next_digest }}. Change areas or lead types: {{ preferences_url }}
 
 {% endif %}{% if count %}{{ count }} {% if welcome %}permit{{ count|pluralize }} from the past {{ welcome }}{% else %}new permit{{ count|pluralize }}{% endif %}{% if shown < count %} (showing the first {{ shown }}){% endif %}{% endif %}{% if PRO_ENABLED and not plan.paid %}
